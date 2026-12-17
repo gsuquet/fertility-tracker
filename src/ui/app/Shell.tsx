@@ -6,6 +6,7 @@ import type { Tab } from '../state/nav';
 import { Calendar } from '../calendar/Calendar';
 import { Chart } from '../chart/Chart';
 import { GuideSheet } from '../guide/GuideSheet';
+import { Insights } from '../insights/Insights';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
 import { Toast } from './Toast';
@@ -112,6 +113,9 @@ export function Shell() {
           </Match>
           <Match when={nav.tab() === 'calendar'}>
             <Calendar />
+          </Match>
+          <Match when={nav.tab() === 'insights'}>
+            <Insights />
           </Match>
         </Switch>
       </main>
