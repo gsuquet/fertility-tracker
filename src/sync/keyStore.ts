@@ -1,4 +1,4 @@
-/** The device record of the sync in IndexedDB. See docs/reference/sync-client.md. */
+/** The device record of the sync in IndexedDB. */
 import type { Member } from '../domain/vault/vaultObject';
 import { STORAGE_BLOCKED } from '../utils/syncFailure';
 

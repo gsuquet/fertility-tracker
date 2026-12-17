@@ -1,5 +1,5 @@
 /**
- * The recovery code (ADR 0012): 128 random bits in Crockford base32 with a check character.
+ * The recovery code: 128 random bits in Crockford base32 with a check character.
  * HKDF derives the lookup id, the lookup key, the wrapping key and the access token from it.
  */
 import { randomBytes, sha256, toBase64Url, utf8 } from './bytes';

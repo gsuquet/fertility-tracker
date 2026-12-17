@@ -1,7 +1,7 @@
 /**
  * The trust of the sync state. A version without the sync writes the observations without their
  * mark. Its list can lack days of the vault, so the sync state must go: the next sync is then a
- * first sync, and the vault wins on each date. See docs/reference/data-storage.md.
+ * first sync, and the vault wins on each date.
  */
 import { readStorage, removeStorage } from './storage';
 import { STORAGE_OBSERVATIONS_MARK_KEY, STORAGE_SYNC_STATE_KEY } from './storageKeys';

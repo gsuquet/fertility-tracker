@@ -1,5 +1,5 @@
 /**
- * The new sign-in of Cloudflare Access. See docs/reference/screens/settings.md#sign-in-of-cloudflare-access.
+ * The new sign-in of Cloudflare Access.
  */
 
 /** The path of the sign-in. The service worker gets it from the network, not from its app shell. */

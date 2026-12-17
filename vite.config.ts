@@ -1,7 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import solid from '@solidjs/vite-plugin';
 import { readFileSync } from 'fs';
-import { resolveCommitHash } from './scripts/version/commitHash.ts';
 import { serviceWorkerPlugin } from './scripts/pwa/serviceWorkerPlugin.ts';
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
@@ -12,7 +11,6 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
-    __COMMIT_HASH__: JSON.stringify(resolveCommitHash(process.env)),
   },
   test: {
     globals: true,

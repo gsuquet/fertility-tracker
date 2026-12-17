@@ -17,8 +17,6 @@ repos:
       - id: check-toml
       - id: check-yaml
       - id: end-of-file-fixer
-        # Playwright writes the ARIA snapshots without a last newline (ADR 0006)
-        exclude: ^docs/reference/screens/snapshots/
       - id: mixed-line-ending
         args: [--fix=lf]
       - id: trailing-whitespace
@@ -43,12 +41,6 @@ repos:
         entry: npm run --silent typecheck
         language: system
         files: \.(ts|tsx)$
-        pass_filenames: false
-      - id: docs-check
-        name: docs check (STE, Diátaxis, links)
-        entry: .mise/tasks/docs
-        language: system
-        files: (\.md$|^scripts/docs/)
         pass_filenames: false
       # Runs on the commit message. CI checks the pull request title with the same script.
       - id: conventional-commit

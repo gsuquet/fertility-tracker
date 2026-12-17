@@ -1,5 +1,5 @@
 /**
- * The canonical form of a day for the sync (ADR 0012). Two devices that have the same data give
+ * The canonical form of a day for the sync. Two devices that have the same data give
  * the same canonical day, so the merge compares days and not the order of their fields.
  */
 import type {

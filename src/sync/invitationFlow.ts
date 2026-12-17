@@ -1,4 +1,4 @@
-/** The invitation on the owner device and on the new device. See docs/reference/sync-client.md. */
+/** The invitation on the owner device and on the new device. */
 import { randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
 import {
   checkAnswer,

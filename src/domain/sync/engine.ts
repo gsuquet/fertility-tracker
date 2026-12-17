@@ -1,5 +1,5 @@
 /**
- * One sync with a vault store (ADR 0012). The engine has no network code and no storage code:
+ * One sync with a vault store. The engine has no network code and no storage code:
  * the vault store reads and writes the content, and the application saves the result.
  */
 import type { Observation, ObservationInput } from '../../types/crms';

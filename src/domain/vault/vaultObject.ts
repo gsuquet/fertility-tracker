@@ -1,5 +1,5 @@
 /**
- * The vault object (ADR 0012): a signed header, and the vault days encrypted with the data key.
+ * The vault object: a signed header, and the vault days encrypted with the data key.
  * A member refuses a vault with a wrong signature, an untrusted signing key or an older counter.
  */
 import { parseVaultDays, serializeVaultDays } from '../sync/vaultContent';

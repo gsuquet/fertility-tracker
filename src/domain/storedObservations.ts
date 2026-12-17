@@ -106,7 +106,7 @@ export const readStoredState = () => {
 
 /**
  * The stored state. At a damaged load, without the observations key or without their mark, the
- * sync state goes at once: the next sync is a first sync, and the vault wins on each date (ADR 0012).
+ * sync state goes at once: the next sync is a first sync, and the vault wins on each date.
  */
 export const loadStoredState = () => {
   const stored = readStorage(STORAGE_KEY);

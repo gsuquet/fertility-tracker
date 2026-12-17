@@ -1,6 +1,6 @@
 /**
  * The name of a member, which its user types. The keyring keeps it encrypted with the data key
- * (ADR 0012, Device names). See docs/reference/vault-format.md#device-name.
+ * (docs/vault-format.md#device-name).
  */
 import { utf8 } from './bytes';
 import { unwrapWithKey, wrapWithKey } from './keyWrap';

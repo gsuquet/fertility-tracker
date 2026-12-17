@@ -1,4 +1,4 @@
-/** The invitation link of the sync: `#invite=<id>.<secret>`. See docs/reference/screens/settings.md#join-dialog. */
+/** The invitation link of the sync: `#invite=<id>.<secret>`. */
 import { KEPT_INVITE_KEY } from './signIn';
 
 /** The fragment that the join dialog kept during a sign-in, or null. It removes it. */

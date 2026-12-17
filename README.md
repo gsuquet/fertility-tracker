@@ -15,17 +15,15 @@ Fertility Tracker is a web application to chart fertility signs with the Creight
 - Get the Peak Day automatically, or set it yourself.
 - See your cycles as a paper chart, a monthly calendar or statistics.
 - Print a 35-day chart for your practitioner, or save it as a PDF file.
-- Make a backup file and restore it.
+- Make a backup file, with an optional password, and restore it. The app also keeps recent copies in the browser.
+- Sync your devices and share a read-only chart with a partner, end-to-end encrypted.
 - Use the application in English or French, with a light or dark theme.
 
-Your data stays in your browser. The application has no account and no server database. Optional sync with your devices and a partner sends only an encrypted copy that the server cannot read. It loads no file from a different site, also not the font. Read [Privacy and data storage](docs/explanation/privacy-and-data-storage.md).
+Your data stays in your browser. The application has no account and no server database. Optional sync with your devices and a partner sends only an encrypted copy that the server cannot read. It loads no file from a different site, also not the font.
 
 ## Start
 
-- To learn the application, do the tutorial [Chart your first cycle](docs/tutorials/chart-your-first-cycle.md).
-- To run the code on your computer, read [Install and run locally](docs/how-to/install-and-run-locally.md).
-
-The short procedure for contributors:
+To run the code on your computer:
 
 ```bash
 git clone https://github.com/gsuquet/fertility-tracker.git
@@ -38,22 +36,18 @@ mise run dev          # http://localhost:5173
 
 ## Documentation
 
-All the documentation is in [docs/](docs/README.md). It has tutorials, how-to guides, reference pages and explanations. The specification is the set of reference pages. [SPEC.md](SPEC.md) gives the page of each source file.
+The code and its tests are the specification. A few pages give what must stay stable:
+
+- [Data format](docs/data-format.md): the browser storage and the backup files.
+- [Vault format](docs/vault-format.md), [Sync rules](docs/sync-rules.md) and [Relay API](docs/relay-api.md): the encrypted sync.
+- [Legal and medical limits](docs/legal-and-medical-limits.md).
 
 ## Contribute
 
 1. Make a branch from `main`.
-2. Write the change in its reference page. [SPEC.md](SPEC.md) gives the page of each source file.
-3. Write a test first, then the code. Read [Write a test first](docs/how-to/write-a-test-first.md).
-4. Increase the version and add the release notes. Read [Release a new version](docs/how-to/release-a-new-version.md).
-5. Run all the quality gates:
-
-   ```bash
-   mise run validate
-   ```
-
-6. Commit with a [Conventional Commits](docs/reference/commit-messages.md) message.
-7. Open a pull request to `main`, with a title in the same format. The CI workflow must pass.
+2. Follow the rules in [AGENTS.md](AGENTS.md): a test first, 100% coverage, and readable data of earlier versions.
+3. Run all the quality gates with `mise run validate`, and the browser tests with `mise run e2e`.
+4. Open a pull request to `main`, with a Conventional Commits title. The CI workflow must pass.
 
 Report a problem or ask for a feature in [GitHub Issues](https://github.com/gsuquet/fertility-tracker/issues).
 

@@ -1,6 +1,6 @@
 /**
  * A QR code (ISO/IEC 18004) for the invitation link: byte mode, error correction level M,
- * versions 1 to 10. See docs/reference/screens/settings.md#qr-code.
+ * versions 1 to 10.
  */
 
 /** The blocks of each version at level M: error correction codewords, then [count, data codewords]. */
