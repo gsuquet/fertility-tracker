@@ -62,7 +62,7 @@ export function lastSyncText(
  * The record of this device and the actions on it, shared by the devices page and the partner
  * page. The record loads when the page opens.
  */
-function createSyncPanel() {
+function useSyncPanel() {
   const { i18n, sync, data } = useApp();
   const [record, setRecord] = createSignal<DeviceRecord | null | undefined>(undefined);
   const [blocked, setBlocked] = createSignal(false);
@@ -217,7 +217,7 @@ function createSyncPanel() {
   };
 }
 
-type Panel = ReturnType<typeof createSyncPanel>;
+type Panel = ReturnType<typeof useSyncPanel>;
 
 /** The failure of an action, or of the last sync, with a way to try again. */
 function SyncAlert(props: { panel: Panel; now: number }) {
@@ -410,12 +410,12 @@ export const nameOf = (
   member: DeviceEntry
 ): string => (member.kind === 'recovery' ? s.deviceRecovery : (member.name ?? s.deviceNoName));
 
-function Members(props: { panel: Panel; role?: DeviceRecord['role'] }) {
+function Members(props: { panel: Panel; only?: DeviceRecord['role'] }) {
   const p = props.panel;
   const s = p.s;
   const shown = () =>
     (p.members() ?? []).filter(
-      m => !props.role || (m.kind !== 'recovery' && m.role === props.role)
+      m => !props.only || (m.kind !== 'recovery' && m.role === props.only)
     );
   return (
     <Show when={shown().length}>
@@ -486,7 +486,7 @@ function SyncNow(props: { panel: Panel; now: number }) {
 /** The devices that share the chart, and the sync of this device. */
 export function DevicesPage(props: { now?: number }) {
   const { i18n, sync } = useApp();
-  const p = createSyncPanel();
+  const p = useSyncPanel();
   const s = p.s;
   const now = () => props.now ?? Date.now();
   return (
@@ -573,7 +573,7 @@ export function DevicesPage(props: { now?: number }) {
 /** The partner who reads the chart, or the chart of a partner on this device. */
 export function PartnerPage() {
   const { nav } = useApp();
-  const p = createSyncPanel();
+  const p = useSyncPanel();
   const s = p.s;
   return (
     <>
@@ -598,7 +598,7 @@ export function PartnerPage() {
         </Match>
         <Match when={p.record()?.role === 'owner'}>
           <p class="card settings-disclaimer">{s().partnerNote}</p>
-          <Members panel={p} role="reader" />
+          <Members panel={p} only="reader" />
           <button
             type="button"
             class="button-primary"
