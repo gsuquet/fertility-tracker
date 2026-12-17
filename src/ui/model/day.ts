@@ -2,7 +2,7 @@ import { getCycleDayOn } from '../../domain/cycleBoundaryDetector';
 import { showsEmptyStamp } from '../../domain/stampCalculator';
 import type { Cycle, Observation } from '../../types/crms';
 import type { StampKind } from '../components/stamp';
-import type { GuideKey } from '../state/nav';
+import type { StampKey } from '../state/nav';
 
 export type Phase =
   | 'none'
@@ -76,7 +76,7 @@ export function dayView(observations: Observation[], cycles: Cycle[], date: stri
 }
 
 /** The page of the guide that explains the stamp of a day. */
-export const guideKeyOf = (day: DayView): GuideKey => {
+export const guideKeyOf = (day: Pick<DayView, 'obs' | 'count' | 'kind'>): StampKey => {
   if (day.obs?.isPeakDay) return 'P';
   const keys = { RED: 'R', DARK_GREEN: 'G', WHITE_BABY: 'W', YELLOW: 'Y' } as const;
   if (day.count) return 'L';

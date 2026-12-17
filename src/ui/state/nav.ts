@@ -3,7 +3,8 @@ import { getTodayStr } from '../../utils/dateUtils';
 
 export type Tab = 'today' | 'chart' | 'calendar' | 'insights';
 /** A stamp of the guide: R, G, W, P, L, Y or E, or `all` for the whole guide. */
-export type GuideKey = 'R' | 'G' | 'W' | 'P' | 'L' | 'Y' | 'E' | 'all';
+export type StampKey = 'R' | 'G' | 'W' | 'P' | 'L' | 'Y' | 'E';
+export type GuideKey = StampKey | 'all';
 
 export interface Toast {
   text: string;

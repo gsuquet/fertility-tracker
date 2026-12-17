@@ -4,10 +4,9 @@ import { useApp } from '../app/context';
 import { Dialog } from '../components/Dialog';
 import { Stamp } from '../components/Stamp';
 import type { StampKind } from '../components/stamp';
-import type { GuideKey } from '../state/nav';
+import type { GuideKey, StampKey } from '../state/nav';
 import './guide.css';
 
-type StampKey = Exclude<GuideKey, 'all'>;
 const KEYS: StampKey[] = ['R', 'G', 'W', 'P', 'L', 'Y', 'E'];
 const KINDS: Record<StampKey, StampKind> = {
   R: 'RED',

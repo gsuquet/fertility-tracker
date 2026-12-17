@@ -1,0 +1,157 @@
+import { fireEvent, screen, within } from '@solidjs/testing-library';
+import userEvent from '@testing-library/user-event';
+import { flush } from 'solid-js';
+import { addDays, getTodayStr } from '../../../utils/dateUtils';
+import { STORAGE_CHART_HINT_SEEN_KEY } from '../../../utils/storageKeys';
+import { Shell } from '../../app/Shell';
+import { storeObservations } from '../../test/data';
+import { renderWithApp } from '../../test/render';
+
+const today = getTodayStr();
+
+const openChart = () => {
+  storeObservations([
+    { id: 'a', date: addDays(today, -4), bleeding: 'H' },
+    {
+      id: 'b',
+      date: addDays(today, -3),
+      stretch: '10',
+      modifiers: ['K'],
+      intercourse: true,
+      codeString: '10K I',
+    },
+    { id: 'c', date: addDays(today, -2), stretch: '0', notes: 'only' },
+    { id: 'd', date: addDays(today, -1), notes: 'no code' },
+  ]);
+  const result = renderWithApp(() => <Shell />);
+  result.app.nav.go('chart');
+  flush();
+  return result;
+};
+const cells = () => screen.getAllByRole('button', { name: /, cycle 1 day / });
+
+describe('Chart', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('shows a row for each cycle with codes, tags and missing days', () => {
+    openChart();
+    expect(screen.getByRole('heading', { name: 'Cycle 1 (now)' })).toBeInTheDocument();
+    expect(cells()).toHaveLength(5);
+    expect(cells()[1]).toHaveAccessibleName(/cycle 1 day 2, Peak Day$/);
+    expect(cells()[2]).toHaveAccessibleName(/day 3, Count 1$/);
+    expect(within(cells()[1] as HTMLElement).getByText('Peak')).toBeInTheDocument();
+    expect(within(cells()[3] as HTMLElement).getByText('–')).toBeInTheDocument();
+    expect(within(cells()[4] as HTMLElement).getByText('Today')).toBeInTheDocument();
+    expect(screen.queryByText(/not logged/)).toBeNull();
+  });
+
+  it('counts the days not logged', () => {
+    storeObservations([{ id: 'a', date: addDays(today, -3), bleeding: 'H' }]);
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    expect(screen.getByText('2 days not logged')).toBeInTheDocument();
+  });
+
+  it('switches to stamps and lines up on the Peak Day', async () => {
+    openChart();
+    await userEvent.click(screen.getByRole('button', { name: 'Stamps' }));
+    expect(screen.queryByText('10K I')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Peak' }));
+    expect(screen.getByText('P')).toBeInTheDocument();
+    expect(screen.getByText('−1')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Day 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Codes' }));
+    expect(screen.getByText('10K I')).toBeInTheDocument();
+  });
+
+  it('explains a stamp on a long press, once the hint is read', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    openChart();
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    flush();
+    expect(localStorage.getItem(STORAGE_CHART_HINT_SEEN_KEY)).toBe('true');
+    expect(screen.queryByText(/^Long-press/)).toBeNull();
+
+    const peak = cells()[1] as HTMLElement;
+    fireEvent.pointerDown(peak);
+    vi.advanceTimersByTime(500);
+    flush();
+    fireEvent.pointerUp(peak);
+    fireEvent.click(peak);
+    flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const tip = document.querySelector('.chart-tip') as HTMLElement;
+    expect(within(tip).getByText('Peak Day (P)')).toBeInTheDocument();
+
+    fireEvent.pointerDown(cells()[0] as HTMLElement);
+    fireEvent.pointerLeave(cells()[0] as HTMLElement);
+    vi.advanceTimersByTime(500);
+    fireEvent.click(within(tip).getByRole('button', { name: 'Close' }));
+    flush();
+    expect(screen.queryByText('Peak Day (P)')).toBeNull();
+  });
+
+  it('explains a stamp from the context menu and hides the hint', () => {
+    openChart();
+    fireEvent.contextMenu(cells()[3] as HTMLElement);
+    flush();
+    expect(screen.getByText('Light green stamp with baby, 1 2 3')).toBeInTheDocument();
+    fireEvent.contextMenu(cells()[4] as HTMLElement);
+    flush();
+    expect(screen.getByText('Dashed outline')).toBeInTheDocument();
+    expect(screen.queryByText(/^Long-press/)).toBeNull();
+    fireEvent.contextMenu(cells()[0] as HTMLElement);
+    flush();
+    expect(screen.getByText('Red stamp')).toBeInTheDocument();
+  });
+
+  it('opens a day, then Today', async () => {
+    const { app } = openChart();
+    await userEvent.click(cells()[0] as HTMLElement);
+    const sheet = within(screen.getByRole('dialog'));
+    expect(app.nav.selected()).toBe(addDays(today, -4));
+    expect(cells()[0]).toHaveClass('chart-selected');
+    await userEvent.click(sheet.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(cells()[2] as HTMLElement);
+    await userEvent.click(screen.getByRole('button', { name: 'Open in Today' }));
+    expect(app.nav.tab()).toBe('today');
+    expect(app.nav.selected()).toBe(addDays(today, -2));
+  });
+
+  it('closes the day with Escape', async () => {
+    openChart();
+    await userEvent.click(cells()[0] as HTMLElement);
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+    flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('scrolls the rows together, to the last days', async () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -40), bleeding: 'H' },
+      { id: 'c', date: addDays(today, -15), stretch: '0' },
+      { id: 'b', date: addDays(today, -10), bleeding: 'H' },
+    ]);
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    const [first, second] = document.querySelectorAll<HTMLElement>('.chart-scroll');
+    await new Promise(requestAnimationFrame);
+    expect(document.querySelectorAll('.chart-blank')).toHaveLength(15);
+    first!.scrollLeft = 120;
+    fireEvent.scroll(first as HTMLElement);
+    expect(second?.scrollLeft).toBe(120);
+    fireEvent.scroll(first as HTMLElement);
+    expect(second?.scrollLeft).toBe(120);
+  });
+
+  it('says how the chart starts when there is no day', () => {
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    expect(screen.getByText('Your chart appears here once you log a day.')).toBeInTheDocument();
+    expect(screen.queryByText(/^Long-press/)).toBeNull();
+  });
+});
