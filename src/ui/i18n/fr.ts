@@ -428,6 +428,31 @@ export const fr: Dictionary = {
     disclaimer:
       'Ce n’est pas un dispositif médical. L’app applique les règles de notation du CrMS à vos observations. Elle ne prédit jamais les jours fertiles d’après le calendrier. À utiliser avec une praticienne FertilityCare certifiée.',
     source: 'Code source',
+    restore: {
+      intro:
+        'Choisissez un fichier de sauvegarde de l’app : un fichier .ftbackup, ou un fichier .json d’une ancienne version.',
+      choose: 'Choisir un fichier',
+      invalid: 'Ce fichier n’est pas une sauvegarde de l’app.',
+      locked: 'Ce fichier est protégé par un mot de passe.',
+      password: 'Mot de passe',
+      unlock: 'Ouvrir',
+      unlocking: 'Ouverture…',
+      wrong: 'Mot de passe incorrect.',
+      summary: '{count}, du {first} au {last}.',
+      empty: 'Ce fichier ne contient aucune observation.',
+      dropped: {
+        one: '{n} enregistrement du fichier est illisible et laissé de côté.',
+        other: '{n} enregistrements du fichier sont illisibles et laissés de côté.',
+      },
+      mode: 'Comment restaurer',
+      merge: 'Ajouter à mon tableau',
+      mergeHint: 'Nouveaux jours : {added}. Jours remplacés par le fichier : {replaced}.',
+      replace: 'Remplacer mon tableau',
+      replaceHint: 'Votre tableau ({count}) est remplacé par le fichier.',
+      ok: 'Restaurer',
+      other: 'Choisir un autre fichier',
+      done: 'Sauvegarde restaurée',
+    },
     backup: {
       fileTitle: 'Sauvegarder dans un fichier',
       fileBody:

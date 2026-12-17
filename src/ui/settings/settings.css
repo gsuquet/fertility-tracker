@@ -262,3 +262,21 @@
     color: var(--muted);
   }
 }
+
+@layer components {
+  .settings-file {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .settings-file:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .settings-panel .settings-choices {
+    border-radius: 12px;
+    box-shadow: none;
+  }
+}

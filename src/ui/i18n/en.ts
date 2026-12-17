@@ -412,6 +412,31 @@ export const en = {
     disclaimer:
       'Not a medical device. The app applies the CrMS charting rules to your observations. It never predicts fertile days from the calendar. Use it with a certified FertilityCare Practitioner.',
     source: 'Source code',
+    restore: {
+      intro:
+        'Choose a backup file of this app: a .ftbackup file, or a .json file from an older version.',
+      choose: 'Choose a file',
+      invalid: 'This file is not a backup of this app.',
+      locked: 'This file is protected with a password.',
+      password: 'Password',
+      unlock: 'Open',
+      unlocking: 'Opening…',
+      wrong: 'Wrong password.',
+      summary: '{count}, from {first} to {last}.',
+      empty: 'This file has no observations.',
+      dropped: {
+        one: '{n} record of the file could not be read and is left out.',
+        other: '{n} records of the file could not be read and are left out.',
+      },
+      mode: 'How to restore',
+      merge: 'Add to my chart',
+      mergeHint: 'New days: {added}. Days replaced by the file: {replaced}.',
+      replace: 'Replace my chart',
+      replaceHint: 'Your chart ({count}) is replaced by the file.',
+      ok: 'Restore',
+      other: 'Choose another file',
+      done: 'Backup restored',
+    },
     backup: {
       fileTitle: 'Back up to a file',
       fileBody:
