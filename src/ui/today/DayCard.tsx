@@ -98,7 +98,7 @@ export function DayCard(props: { day: DayView }) {
             {props.day.obs ? name().split(',')[0] : isToday() ? t().logToday : t().nothingLogged}
           </span>
         </div>
-        <Show when={props.day.obs}>
+        <Show when={!data.readOnly && props.day.obs}>
           <button
             type="button"
             class="day-card-edit"
@@ -109,81 +109,83 @@ export function DayCard(props: { day: DayView }) {
           </button>
         </Show>
       </div>
-      <div class="day-card-bottom">
-        <Show
-          when={props.day.obs}
-          fallback={
-            <>
-              <button
-                type="button"
-                class="button-primary"
-                onClick={() => nav.openLog(props.day.date)}
-              >
-                {isToday()
-                  ? t().logTodayButton
-                  : i18n.format(t().logDay, { date: short(props.day.date) })}
-              </button>
-              <Show
-                when={previous()}
-                fallback={
-                  <button
-                    type="button"
-                    class="button-text"
-                    onClick={() => nav.openLog(props.day.date)}
-                  >
-                    {t().pickCode}
-                  </button>
-                }
-              >
-                {code => (
-                  <button type="button" class="button-text" onClick={copyPrevious}>
-                    {t().sameAsYesterday} <span class="mono">{code()}</span>
-                  </button>
-                )}
-              </Show>
-            </>
-          }
-        >
-          {obs => (
-            <>
-              <For each={extras()}>
-                {extra => (
-                  <div class="day-card-extra">
-                    <span class={['tag', `tag-${extra.kind}`]}>{extra.tag}</span>
-                    <span>{extra.text}</span>
-                  </div>
-                )}
-              </For>
-              <Show when={extras().length === 0}>
-                <div class="day-card-extra day-card-muted">{t().noExtras}</div>
-              </Show>
-              <Show when={extras().length < 2}>
-                <div class="day-card-adds">
-                  <Show when={!obs().intercourse}>
-                    <button type="button" class="chip-add" onClick={addIntercourse}>
-                      {t().addI}
+      <Show when={!data.readOnly}>
+        <div class="day-card-bottom">
+          <Show
+            when={props.day.obs}
+            fallback={
+              <>
+                <button
+                  type="button"
+                  class="button-primary"
+                  onClick={() => nav.openLog(props.day.date)}
+                >
+                  {isToday()
+                    ? t().logTodayButton
+                    : i18n.format(t().logDay, { date: short(props.day.date) })}
+                </button>
+                <Show
+                  when={previous()}
+                  fallback={
+                    <button
+                      type="button"
+                      class="button-text"
+                      onClick={() => nav.openLog(props.day.date)}
+                    >
+                      {t().pickCode}
                     </button>
-                  </Show>
-                  <button
-                    type="button"
-                    class="chip-add"
-                    onClick={() => nav.openLog(props.day.date)}
-                  >
-                    {t().addNote}
-                  </button>
-                  <button
-                    type="button"
-                    class="chip-add"
-                    onClick={() => nav.openLog(props.day.date)}
-                  >
-                    {t().addPain}
-                  </button>
-                </div>
-              </Show>
-            </>
-          )}
-        </Show>
-      </div>
+                  }
+                >
+                  {code => (
+                    <button type="button" class="button-text" onClick={copyPrevious}>
+                      {t().sameAsYesterday} <span class="mono">{code()}</span>
+                    </button>
+                  )}
+                </Show>
+              </>
+            }
+          >
+            {obs => (
+              <>
+                <For each={extras()}>
+                  {extra => (
+                    <div class="day-card-extra">
+                      <span class={['tag', `tag-${extra.kind}`]}>{extra.tag}</span>
+                      <span>{extra.text}</span>
+                    </div>
+                  )}
+                </For>
+                <Show when={extras().length === 0}>
+                  <div class="day-card-extra day-card-muted">{t().noExtras}</div>
+                </Show>
+                <Show when={extras().length < 2}>
+                  <div class="day-card-adds">
+                    <Show when={!obs().intercourse}>
+                      <button type="button" class="chip-add" onClick={addIntercourse}>
+                        {t().addI}
+                      </button>
+                    </Show>
+                    <button
+                      type="button"
+                      class="chip-add"
+                      onClick={() => nav.openLog(props.day.date)}
+                    >
+                      {t().addNote}
+                    </button>
+                    <button
+                      type="button"
+                      class="chip-add"
+                      onClick={() => nav.openLog(props.day.date)}
+                    >
+                      {t().addPain}
+                    </button>
+                  </div>
+                </Show>
+              </>
+            )}
+          </Show>
+        </div>
+      </Show>
     </section>
   );
 }

@@ -642,6 +642,7 @@ export const en = {
     partnerOff: 'Turn on sync first to invite a partner.',
   },
   shell: {
+    sharedNote: 'This is the shared chart. You can read it, but you cannot change it.',
     brand: 'Fertility tracker',
     chartPrint: 'Print or share the chart',
   },

@@ -21,6 +21,7 @@ const NON_TEXT_PROPS = new Set([
   'key',
   'stamp',
   'icon',
+  'only',
   'size',
   'variant',
   'fill',

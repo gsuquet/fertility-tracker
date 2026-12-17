@@ -288,7 +288,7 @@ describe('DevicesPage', () => {
     click('Remove', screen.getByRole('alertdialog'));
     await until(() => dialog('Your recovery code'));
     click('I wrote it down');
-    expect(screen.queryByText('Laptop')).toBeNull();
+    await until(() => expect(screen.queryByText('Laptop')).toBeNull());
   });
 
   it('shows the days to check', async () => {

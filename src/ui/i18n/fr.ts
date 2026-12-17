@@ -669,6 +669,7 @@ export const fr: Dictionary = {
     partnerOff: 'Activez d’abord la synchronisation pour inviter un partenaire.',
   },
   shell: {
+    sharedNote: 'Voici le tableau partagé. Vous pouvez le lire, mais pas le modifier.',
     brand: 'Suivi de fertilité',
     chartPrint: 'Imprimer ou partager le tableau',
   },

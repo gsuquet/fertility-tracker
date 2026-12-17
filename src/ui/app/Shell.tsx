@@ -9,11 +9,12 @@ import { Chart } from '../chart/Chart';
 import { GuideSheet } from '../guide/GuideSheet';
 import { Insights } from '../insights/Insights';
 import { Settings } from '../settings/Settings';
+import { createSharedData } from '../state/sharedData';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
 import { AppSyncDialogs } from '../sync/AppSyncDialogs';
 import { Toast } from './Toast';
-import { useApp } from './context';
+import { AppContext, useApp } from './context';
 import './shell.css';
 
 const TABS: Tab[] = ['today', 'chart', 'calendar', 'insights'];
@@ -126,31 +127,41 @@ function TabBar() {
   );
 }
 
+/** The page of the tab. A partner device shows the shared chart, read only. */
+function Tabs() {
+  const app = useApp();
+  const shared = createSharedData(app.data, app.sync.sharedDays);
+  const tabs = () => (
+    <Switch>
+      <Match when={app.nav.tab() === 'today'}>
+        <Today />
+      </Match>
+      <Match when={app.nav.tab() === 'chart'}>
+        <Chart />
+      </Match>
+      <Match when={app.nav.tab() === 'calendar'}>
+        <Calendar />
+      </Match>
+      <Match when={app.nav.tab() === 'insights'}>
+        <Insights />
+      </Match>
+    </Switch>
+  );
+  return (
+    <Show when={shared.active()} fallback={tabs()}>
+      <p class="shared-note">{app.i18n.dict().shell.sharedNote}</p>
+      <AppContext value={{ ...app, data: shared.view }}>{tabs()}</AppContext>
+    </Show>
+  );
+}
+
 export function Shell() {
   const { nav } = useApp();
   return (
     <div class="shell">
       <Header />
       <main class="page">
-        <Show
-          when={nav.settings()}
-          fallback={
-            <Switch>
-              <Match when={nav.tab() === 'today'}>
-                <Today />
-              </Match>
-              <Match when={nav.tab() === 'chart'}>
-                <Chart />
-              </Match>
-              <Match when={nav.tab() === 'calendar'}>
-                <Calendar />
-              </Match>
-              <Match when={nav.tab() === 'insights'}>
-                <Insights />
-              </Match>
-            </Switch>
-          }
-        >
+        <Show when={nav.settings()} fallback={<Tabs />}>
           {page => <Settings page={page()} />}
         </Show>
       </main>

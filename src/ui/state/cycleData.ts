@@ -124,6 +124,8 @@ export function createCycleData() {
   });
 
   return {
+    /** True for the shared chart of a partner, which this device only reads. */
+    readOnly: false as boolean,
     observations,
     cycles,
     selectedCycleId,
