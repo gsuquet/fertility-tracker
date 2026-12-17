@@ -3,6 +3,7 @@ import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
 import type { Tab } from '../state/nav';
+import { GuideSheet } from '../guide/GuideSheet';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
 import { Toast } from './Toast';
@@ -108,6 +109,7 @@ export function Shell() {
       </main>
       <TabBar />
       <Show when={nav.logDate()}>{date => <LogSheet date={date()} />}</Show>
+      <Show when={nav.guide()}>{key => <GuideSheet focus={key()} />}</Show>
       <Toast />
     </div>
   );

@@ -1,0 +1,125 @@
+@layer components {
+  .guide-focus {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-color: var(--primary);
+  }
+  .guide-focus-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .guide-focus-head div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.875rem;
+    color: var(--ink-2);
+  }
+  .guide-focus h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    color: var(--ink);
+  }
+  .guide-focus p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .guide-rule,
+  .guide-ex {
+    color: var(--ink-2);
+  }
+  .guide-list,
+  .guide-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .guide-list h3,
+  .guide-group h3,
+  .guide-reading h3 {
+    margin: 4px 2px 0;
+    font-size: 0.9375rem;
+  }
+  .guide-item {
+    min-height: 56px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px;
+    text-align: left;
+    color: var(--ink);
+  }
+  .guide-item[aria-pressed='true'] {
+    border-color: var(--primary);
+    background: var(--selected);
+  }
+  .guide-item > span {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .guide-item strong {
+    font-size: 0.875rem;
+    color: var(--ink);
+  }
+  .guide-reading {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .guide-reading p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .guide-reading .mono {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .guide-group > p {
+    margin: 0 2px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .guide-group dl {
+    margin: 0;
+    overflow: hidden;
+  }
+  .guide-group dl div {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 14px;
+    font-size: 0.875rem;
+  }
+  .guide-group dl div + div {
+    border-top: 1px solid var(--line);
+  }
+  .guide-group dt {
+    width: 52px;
+    flex: none;
+    font-weight: 700;
+  }
+  .guide-group dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  .guide-footer {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+}

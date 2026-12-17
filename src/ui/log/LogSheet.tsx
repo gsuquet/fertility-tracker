@@ -117,7 +117,7 @@ export function LogSheet(props: { date: string }) {
 
   return (
     <>
-      <Dialog labelledBy="log-title" onClose={close} class="log-sheet">
+      <Dialog labelledBy="log-title" onClose={close} class="sheet">
         <header class="log-head">
           <button type="button" class="text-button" onClick={close}>
             {i18n.dict().app.cancel}
@@ -141,7 +141,7 @@ export function LogSheet(props: { date: string }) {
             {t().save}
           </button>
         </header>
-        <div class="log-body">
+        <div class="sheet-body">
           <section class="card log-preview">
             <div class="log-preview-top">
               <button
