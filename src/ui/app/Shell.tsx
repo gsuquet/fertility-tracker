@@ -2,11 +2,13 @@ import { For, Match, Show, Switch } from 'solid-js';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
+import type { Dictionary } from '../i18n/i18n';
 import type { Tab } from '../state/nav';
 import { Calendar } from '../calendar/Calendar';
 import { Chart } from '../chart/Chart';
 import { GuideSheet } from '../guide/GuideSheet';
 import { Insights } from '../insights/Insights';
+import { Settings } from '../settings/Settings';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
 import { Toast } from './Toast';
@@ -21,10 +23,35 @@ function Header() {
   const isToday = () => nav.selected() === getTodayStr();
   return (
     <header class="app-header">
-      <span class="brand" role="img" aria-label={t().shell.brand}>
-        <Icon name="sprout" size={18} stroke={2} />
-      </span>
+      <Show
+        when={nav.settings()}
+        fallback={
+          <span class="brand" role="img" aria-label={t().shell.brand}>
+            <Icon name="sprout" size={18} stroke={2} />
+          </span>
+        }
+      >
+        {page => (
+          <button
+            type="button"
+            class="icon-button"
+            aria-label={t().app.back}
+            onClick={() => (page() === 'home' ? nav.closeSettings() : nav.openSettings())}
+          >
+            <Icon name="left" />
+          </button>
+        )}
+      </Show>
       <Switch fallback={<h1 class="page-title">{t().app.tabs[nav.tab()]}</h1>}>
+        <Match when={nav.settings()}>
+          {page => (
+            <h1 class="page-title">
+              {page() === 'home'
+                ? t().settings.title
+                : t().settings.pages[page() as keyof Dictionary['settings']['pages']]}
+            </h1>
+          )}
+        </Match>
         <Match when={nav.tab() === 'today'}>
           <div class="date-nav">
             <button
@@ -53,7 +80,7 @@ function Header() {
         </Match>
       </Switch>
       <div class="grow" />
-      <Show when={nav.tab() === 'today' && !isToday()}>
+      <Show when={!nav.settings() && nav.tab() === 'today' && !isToday()}>
         <button type="button" class="text-button" onClick={() => nav.select(getTodayStr())}>
           {t().today.jump}
         </button>
@@ -86,7 +113,7 @@ function TabBar() {
         {tab => (
           <button
             type="button"
-            aria-current={nav.tab() === tab ? 'page' : undefined}
+            aria-current={!nav.settings() && nav.tab() === tab ? 'page' : undefined}
             onClick={() => nav.go(tab)}
           >
             <Icon name={tab as IconName} />
@@ -104,20 +131,27 @@ export function Shell() {
     <div class="shell">
       <Header />
       <main class="page">
-        <Switch>
-          <Match when={nav.tab() === 'today'}>
-            <Today />
-          </Match>
-          <Match when={nav.tab() === 'chart'}>
-            <Chart />
-          </Match>
-          <Match when={nav.tab() === 'calendar'}>
-            <Calendar />
-          </Match>
-          <Match when={nav.tab() === 'insights'}>
-            <Insights />
-          </Match>
-        </Switch>
+        <Show
+          when={nav.settings()}
+          fallback={
+            <Switch>
+              <Match when={nav.tab() === 'today'}>
+                <Today />
+              </Match>
+              <Match when={nav.tab() === 'chart'}>
+                <Chart />
+              </Match>
+              <Match when={nav.tab() === 'calendar'}>
+                <Calendar />
+              </Match>
+              <Match when={nav.tab() === 'insights'}>
+                <Insights />
+              </Match>
+            </Switch>
+          }
+        >
+          {page => <Settings page={page()} />}
+        </Show>
       </main>
       <TabBar />
       <Show when={nav.logDate()}>{date => <LogSheet date={date()} />}</Show>

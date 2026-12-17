@@ -17,6 +17,18 @@ const PATHS = {
   sprout: 'M12 21V11M12 11c0-4 3-6 7-6c0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5c0 3 2.5 5 6 5z',
   check: 'M5 12l5 5l9-10',
   chevron: 'M9 6l6 6l-6 6',
+  book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7',
+  down: 'M12 4v11M7 10l5 5l5-5M5 20h14',
+  up: 'M12 20V9M7 14l5-5l5 5M5 4h14',
+  phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
+  laptop: 'M5 5h14v10H5zM2 19h20',
+  heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  globe:
+    'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z',
+  moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4',
+  warn: 'M12 3l10 18H2zM12 10v4M12 17.5h.01',
+  lock: 'M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z',
 } as const;
 
 export type IconName = keyof typeof PATHS;
