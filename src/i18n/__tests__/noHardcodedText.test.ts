@@ -140,7 +140,10 @@ const componentFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      return entry.name === '__tests__' || path === join(SRC, 'test') ? [] : componentFiles(path);
+      // The gallery is a development page, never in the bundle
+      const skip =
+        entry.name === '__tests__' || entry.name === 'gallery' || path === join(SRC, 'test');
+      return skip ? [] : componentFiles(path);
     }
     return entry.name.endsWith('.tsx') ? [path] : [];
   });

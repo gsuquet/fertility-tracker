@@ -1,16 +1,35 @@
-import { createRoot } from 'solid-js';
+import type * as Web from '@solidjs/web';
 
 const render = vi.fn();
 vi.mock('@solidjs/web', async original => ({ ...(await original()), render }));
 
+/** Renders for real what main gave to render. */
+const renderedOnce = async () => {
+  const web = await vi.importActual<typeof Web>('@solidjs/web');
+  const host = document.createElement('div');
+  const dispose = web.render(render.mock.calls[0]?.[0], host);
+  expect(host.textContent).not.toBe('');
+  dispose();
+};
+
 describe('main entry point', () => {
-  it('renders the app into #root', async () => {
+  beforeEach(() => {
+    vi.resetModules();
+    render.mockReset();
     document.body.innerHTML = '<div id="root"></div>';
+  });
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('renders the app into #root', async () => {
     await import('../main');
     expect(render).toHaveBeenCalledWith(expect.any(Function), document.getElementById('root'));
-    createRoot(dispose => {
-      expect(render.mock.calls[0]?.[0]()).toBeTruthy();
-      dispose();
-    });
+    await renderedOnce();
+  });
+
+  it('renders the gallery in development', async () => {
+    window.history.replaceState(null, '', '/#gallery');
+    await import('../main');
+    await vi.waitFor(() => expect(render).toHaveBeenCalled());
+    await renderedOnce();
   });
 });
