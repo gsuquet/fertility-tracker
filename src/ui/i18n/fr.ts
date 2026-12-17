@@ -311,6 +311,14 @@ export const fr: Dictionary = {
     openToday: 'Ouvrir dans Aujourd’hui',
     print: 'Imprimer ou partager le tableau',
   },
+  calendar: {
+    previous: 'Mois précédent',
+    next: 'Mois suivant',
+    cycleStart: 'Cycle {n}',
+    cell: '{date}, {phase}',
+    today: ', aujourd’hui',
+    colors: 'Que veulent dire les couleurs ?',
+  },
   shell: {
     brand: 'Suivi de fertilité',
     chartPrint: 'Imprimer ou partager le tableau',

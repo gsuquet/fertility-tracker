@@ -234,7 +234,4 @@
   .chart-tip .icon-button {
     color: var(--page);
   }
-  .chart-day {
-    height: fit-content;
-  }
 }

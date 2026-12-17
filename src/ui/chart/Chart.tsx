@@ -3,11 +3,11 @@ import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_CHART_HINT_SEEN_KEY } from '../../utils/storageKeys';
 import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
-import { Dialog } from '../components/Dialog';
+import { phaseLabel } from '../i18n/labels';
 import { Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
-import { dayView, guideKeyOf } from '../model/day';
-import { DayCard } from '../today/DayCard';
+import { guideKeyOf } from '../model/day';
+import { DaySheet } from '../today/DaySheet';
 import type { Align, ChartCell, ChartRow } from './chartModel';
 import { buildChart, columnLabel } from './chartModel';
 import './chart.css';
@@ -84,11 +84,6 @@ export function Chart() {
     </button>
   );
 
-  const phaseText = (cell: ChartCell) =>
-    cell.phase === 'count'
-      ? i18n.format(i18n.dict().today.phases.count, { n: cell.count as number })
-      : i18n.dict().today.phaseNames[cell.phase];
-
   const cellView = (row: ChartRow, cell: ChartCell) => {
     const isToday = cell.date === today;
     const peak = !!cell.obs?.isPeakDay;
@@ -101,7 +96,7 @@ export function Chart() {
           date: i18n.date(cell.date, { weekday: 'short', day: 'numeric', month: 'short' }),
           n: row.number,
           day: cell.cycleDay,
-          phase: phaseText(cell),
+          phase: phaseLabel(i18n, cell),
         })}
         onClick={() => pick(cell.date)}
         onContextMenu={event => {
@@ -249,34 +244,7 @@ export function Chart() {
         </For>
       </Show>
       <Show when={open()}>
-        <Dialog labelledBy="chart-day-title" onClose={() => setOpen(false)} class="sheet chart-day">
-          <header class="sheet-head">
-            <h2 id="chart-day-title">
-              {i18n.date(nav.selected(), { weekday: 'long', day: 'numeric', month: 'long' })}
-            </h2>
-            <button
-              type="button"
-              class="icon-button"
-              aria-label={i18n.dict().app.close}
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="close" />
-            </button>
-          </header>
-          <div class="sheet-body">
-            <DayCard day={dayView(data.observations(), data.cycles(), nav.selected())} />
-            <button
-              type="button"
-              class="button-secondary"
-              onClick={() => {
-                setOpen(false);
-                nav.go('today');
-              }}
-            >
-              {t().openToday}
-            </button>
-          </div>
-        </Dialog>
+        <DaySheet onClose={() => setOpen(false)} />
       </Show>
     </div>
   );

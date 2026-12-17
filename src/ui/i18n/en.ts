@@ -302,6 +302,14 @@ export const en = {
     openToday: 'Open in Today',
     print: 'Print or share the chart',
   },
+  calendar: {
+    previous: 'Previous month',
+    next: 'Next month',
+    cycleStart: 'Cycle {n}',
+    cell: '{date}, {phase}',
+    today: ', today',
+    colors: 'What do the colors mean?',
+  },
   shell: {
     brand: 'Fertility tracker',
     chartPrint: 'Print or share the chart',

@@ -74,4 +74,7 @@
     flex-direction: column;
     gap: 18px;
   }
+  .day-sheet {
+    height: fit-content;
+  }
 }

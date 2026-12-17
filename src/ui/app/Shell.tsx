@@ -3,6 +3,7 @@ import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
 import type { Tab } from '../state/nav';
+import { Calendar } from '../calendar/Calendar';
 import { Chart } from '../chart/Chart';
 import { GuideSheet } from '../guide/GuideSheet';
 import { LogSheet } from '../log/LogSheet';
@@ -108,6 +109,9 @@ export function Shell() {
           </Match>
           <Match when={nav.tab() === 'chart'}>
             <Chart />
+          </Match>
+          <Match when={nav.tab() === 'calendar'}>
+            <Calendar />
           </Match>
         </Switch>
       </main>
