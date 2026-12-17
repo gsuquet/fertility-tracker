@@ -185,6 +185,26 @@ describe('Chart', () => {
     vi.restoreAllMocks();
   });
 
+  it('does not pull a row back when another row reports the scroll it was given', async () => {
+    fakeLayout();
+    longCycles();
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    await frame();
+    const [first, second] = scrolls();
+    fireEvent.scroll(first as HTMLElement);
+    fireEvent.scroll(second as HTMLElement);
+    first!.scrollLeft = 120;
+    fireEvent.scroll(first as HTMLElement);
+    first!.scrollLeft = 150;
+    fireEvent.scroll(second as HTMLElement);
+    expect(first?.scrollLeft).toBe(150);
+    fireEvent.scroll(first as HTMLElement);
+    expect(second?.scrollLeft).toBe(150);
+    vi.restoreAllMocks();
+  });
+
   it('keeps the place when the days change, and goes back to today on a new view', async () => {
     fakeLayout();
     longCycles();

@@ -63,6 +63,15 @@ export function Chart() {
   /** The scroll of the rows, shared by all: null until the chart puts today in view. */
   let left: number | null = null;
   const scrolls = () => document.querySelectorAll<HTMLElement>('.chart-scroll');
+  /**
+   * The scroll given to each row by the chart. A row reports it in a later scroll event: on
+   * iOS the row under the finger has moved on by then, and must not be pulled back.
+   */
+  const given = new WeakMap<HTMLElement, number>();
+  const scrollRow = (row: HTMLElement, to: number) => {
+    row.scrollLeft = to;
+    given.set(row, row.scrollLeft);
+  };
   const place = () => {
     if (left === null) {
       const cell = document.querySelector<HTMLElement>('.chart-today');
@@ -72,7 +81,7 @@ export function Chart() {
         cell.getBoundingClientRect().right - box.getBoundingClientRect().left + box.scrollLeft;
       left = scrollToShow(right, box.clientWidth);
     }
-    for (const row of scrolls()) row.scrollLeft = left;
+    for (const row of scrolls()) scrollRow(row, left);
   };
   const nextFrame = (run: () => void) => {
     const frame = requestAnimationFrame(run);
@@ -81,10 +90,13 @@ export function Chart() {
 
   const syncScroll = (event: Event) => {
     const source = event.currentTarget as HTMLElement;
+    const echo = given.get(source);
+    given.delete(source);
+    if (echo !== undefined && Math.abs(source.scrollLeft - echo) <= 1) return;
     left = source.scrollLeft;
     for (const row of scrolls()) {
       if (row !== source && Math.abs(row.scrollLeft - source.scrollLeft) > 1) {
-        row.scrollLeft = source.scrollLeft;
+        scrollRow(row, source.scrollLeft);
       }
     }
   };
