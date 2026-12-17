@@ -31,7 +31,7 @@ const setup = async () => {
     if (init.token) headers.set('Authorization', `Bearer ${init.token}`);
     return handleRelay(
       new Request(`https://${DEFAULT_RELAY_HOST}${path}`, { ...init, headers }),
-      { VAULTS: bucket },
+      { VAULTS: bucket, ACCESS_CHECK: 'off' },
       now
     );
   };

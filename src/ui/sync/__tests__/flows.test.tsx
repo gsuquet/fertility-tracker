@@ -341,7 +341,7 @@ describe('JoinDialog', () => {
       loadOf(own.relay, createMemoryKeyStore())
     );
     third.app.data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
-    third.app.data.clearAllData();
+    third.app.data.importDataJson('[]');
     await until(() => expect(within(joinDialog()).getByRole('alert')).toHaveTextContent('Undo'));
   });
 

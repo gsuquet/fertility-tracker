@@ -37,6 +37,18 @@ export function createMemoryBucket() {
     async delete(key) {
       objects.delete(key);
     },
+    // Pages of two keys, so that the tests reach the cursor. The cursor is the last key given,
+    // so that a delete during the listing does not skip a key, as with R2.
+    async list({ prefix, cursor }) {
+      const keys = [...objects.keys()]
+        .filter(key => key.startsWith(prefix) && (cursor === undefined || key > cursor))
+        .sort();
+      const page = keys.slice(0, 2);
+      const objectsOfPage = page.map(key => ({ key }));
+      return keys.length > 2
+        ? { objects: objectsOfPage, truncated: true, cursor: page[1] as string }
+        : { objects: objectsOfPage, truncated: false };
+    },
   };
   return { bucket, objects };
 }

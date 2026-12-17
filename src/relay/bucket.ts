@@ -16,9 +16,17 @@ export interface RelayPutOptions {
   customMetadata?: Record<string, string>;
 }
 
+/** One page of the keys under a prefix, as R2 `list()` gives it. */
+export interface RelayList {
+  objects: { key: string }[];
+  truncated: boolean;
+  cursor?: string;
+}
+
 export interface RelayBucket {
   head(key: string): Promise<RelayHead | null>;
   get(key: string): Promise<RelayObject | null>;
   put(key: string, value: string, options?: RelayPutOptions): Promise<RelayHead | null>;
   delete(key: string): Promise<void>;
+  list(options: { prefix: string; cursor?: string }): Promise<RelayList>;
 }

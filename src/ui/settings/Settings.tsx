@@ -1,6 +1,7 @@
 import { Match, Show, Switch, createSignal } from 'solid-js';
 import { isBackupDue } from '../../domain/backupReminder';
 import { getTodayStr } from '../../utils/dateUtils';
+import { eraseDevice } from '../../utils/eraseDevice';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
@@ -11,6 +12,7 @@ import { isBadgeSupported } from '../../pwa/appBadge';
 import { useHapticsOn, useInstallMode } from '../state/device';
 import { isHapticsSupported, setHapticsEnabled } from '../../utils/haptics';
 import { ExportPage } from './exportPage';
+import { LockPage } from './lockPage';
 import { RestorePage } from './restorePage';
 import { DevicesPage, PartnerPage } from '../sync/SyncPage';
 import { Group, Row, Toggle, useAgo } from './rows';
@@ -29,7 +31,8 @@ export type SettingsPage =
   | 'badge'
   | 'install'
   | 'shortcuts'
-  | 'about';
+  | 'about'
+  | 'lock';
 
 function Status() {
   const { i18n, data, nav } = useApp();
@@ -99,9 +102,9 @@ function Status() {
 }
 
 function Home() {
-  const { i18n, data, nav, theme } = useApp();
+  const { i18n, data, nav, theme, backups, lock } = useApp();
   const t = () => i18n.dict().settings;
-  const [asking, setAsking] = createSignal(false);
+  const [asking, setAsking] = createSignal<'delete' | 'erase' | null>(null);
   const open = (page: SettingsPage) => () => nav.openSettings(page);
   const installMode = useInstallMode();
   const install = useInstall();
@@ -109,8 +112,15 @@ function Home() {
   const removeAll = () => {
     const before = data.observations();
     data.clearAllData();
-    setAsking(false);
+    backups.clear();
+    setAsking(null);
     nav.showToast(t().deleted, () => data.restore(before));
+  };
+  const erase = async () => {
+    setAsking(null);
+    await eraseDevice();
+    // The app starts again as on a new device
+    window.location.reload();
   };
   return (
     <>
@@ -119,6 +129,12 @@ function Home() {
         <Row icon="down" label={t().pages.backup} onClick={open('backup')} />
         <Row icon="up" label={t().pages.restore} onClick={open('restore')} />
         <Row icon="print" label={t().pages.export} onClick={open('export')} />
+        <Row
+          icon="lock"
+          label={t().pages.lock}
+          value={lock.record() ? t().lockOn : t().lockOff}
+          onClick={open('lock')}
+        />
       </Group>
       <Group title={t().groups.sync} note={t().groups.syncNote}>
         <Row icon="phone" label={t().pages.devices} onClick={open('devices')} />
@@ -165,12 +181,15 @@ function Home() {
         <Row icon="info" label={t().about} onClick={open('about')} />
       </Group>
       <Show when={data.observations().length}>
-        <button type="button" class="settings-danger" onClick={() => setAsking(true)}>
+        <button type="button" class="settings-danger" onClick={() => setAsking('delete')}>
           {t().deleteAll}
         </button>
       </Show>
+      <button type="button" class="settings-danger" onClick={() => setAsking('erase')}>
+        {t().erase}
+      </button>
       <p class="settings-note">{t().medical}</p>
-      <Show when={asking()}>
+      <Show when={asking() === 'delete'}>
         <Confirm
           title={t().deleteAllTitle}
           body={i18n.format(t().deleteAllBody, { n: data.observations().length })}
@@ -178,7 +197,18 @@ function Home() {
           cancel={i18n.dict().app.cancel}
           danger
           onOk={removeAll}
-          onCancel={() => setAsking(false)}
+          onCancel={() => setAsking(null)}
+        />
+      </Show>
+      <Show when={asking() === 'erase'}>
+        <Confirm
+          title={t().eraseTitle}
+          body={t().eraseBody}
+          ok={t().eraseOk}
+          cancel={i18n.dict().app.cancel}
+          danger
+          onOk={() => void erase()}
+          onCancel={() => setAsking(null)}
         />
       </Show>
     </>
@@ -233,6 +263,9 @@ export function Settings(props: { page: string }) {
         </Match>
         <Match when={props.page === 'about'}>
           <AboutPage />
+        </Match>
+        <Match when={props.page === 'lock'}>
+          <LockPage />
         </Match>
       </Switch>
     </div>

@@ -2,8 +2,8 @@
 // A Worker on the Free plan of Cloudflare gets 10 ms of CPU for each request. The budget keeps
 // room for a cold isolate and a slower machine than the one of CI.
 import { appendFileSync } from 'node:fs';
-import { afterAll, describe, expect, it } from 'vitest';
-import { toBase64Url } from '../../src/domain/vault/bytes';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { toBase64Url, utf8 } from '../../src/domain/vault/bytes';
 import { DEFAULT_RELAY_HOST, MAX_VAULT_BYTES, handleRelay } from '../../src/relay/handler';
 import type { RelayEnv } from '../../src/relay/handler';
 import { createVault, vaultStoreOf } from '../../src/sync/deviceVault';
@@ -98,6 +98,36 @@ const nextVault = (text: string, ciphertext?: string) => {
   });
 };
 
+const ACCESS_DOMAIN = 'perf.cloudflareaccess.com';
+const RS256 = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } as const;
+const jsonPart = (value: unknown) => toBase64Url(utf8(JSON.stringify(value)));
+
+/**
+ * The Access check as in production: a signed token on each request, and the keys of the team
+ * domain from a fetch in memory. The relay keeps the keys, so a request measures the check only.
+ */
+async function withAccess(env: RelayEnv) {
+  const pair = (await crypto.subtle.generateKey(
+    { ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+    true,
+    ['sign', 'verify']
+  )) as CryptoKeyPair;
+  const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  // A new key id for each test, as Access gives at a rotation
+  const kid = crypto.randomUUID();
+  vi.stubGlobal('fetch', async () => Response.json({ keys: [{ ...jwk, kid }] }));
+  const signed = `${jsonPart({ alg: 'RS256', kid })}.${jsonPart({
+    iss: `https://${ACCESS_DOMAIN}`,
+    aud: ['perf-aud'],
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  })}`;
+  const signature = await crypto.subtle.sign(RS256, pair.privateKey, utf8(signed));
+  delete env.ACCESS_CHECK;
+  env.ACCESS_TEAM_DOMAIN = ACCESS_DOMAIN;
+  env.ACCESS_AUD = 'perf-aud';
+  return `${signed}.${toBase64Url(new Uint8Array(signature))}`;
+}
+
 /** A vault of 9 years of days, written through the real sync code. */
 async function setup() {
   const harness = createRelayHarness();
@@ -163,7 +193,10 @@ describe('relay CPU budget', () => {
         objects.set(key, { value: stored, etag: 'e1', customMetadata: {} });
       };
       const url = `${ORIGIN}/api/vaults/${record.vaultId}`;
-      const auth = { Authorization: `Bearer ${record.token}` };
+      const auth = {
+        Authorization: `Bearer ${record.token}`,
+        'Cf-Access-Jwt-Assertion': await withAccess(env),
+      };
       const get = await measure(env, () => new Request(url, { headers: auth }), reset);
       const unchanged = await measure(
         env,

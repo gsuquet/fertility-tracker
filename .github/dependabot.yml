@@ -3,10 +3,14 @@ updates:
   # Patch and minor updates come in one grouped pull request, which the
   # dependabot-auto-merge workflow merges when CI passes. Each major update
   # comes in its own pull request, for a manual review.
+  # A new version waits 7 days, so that a hijacked release is found and pulled
+  # before it can reach the bundle. Security updates do not wait.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     commit-message:
       prefix: build

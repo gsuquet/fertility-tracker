@@ -8,18 +8,32 @@ The relay is the code of the Cloudflare Worker that also serves the application 
 
 ## Environment
 
-| Binding      | Content                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `VAULTS`     | The R2 bucket. Without it, each route answers `503` with the error `unavailable`.          |
-| `RELAY_HOST` | Optional. The host that the relay accepts. The default is `fertility-tracker.gsuquet.com`. |
+| Binding              | Content                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `VAULTS`             | The R2 bucket. Without it, each route answers `503` with the error `unavailable`.                |
+| `RELAY_HOST`         | Optional. The host that the relay accepts. The default is `fertility-tracker.gsuquet.com`.       |
+| `ACCESS_TEAM_DOMAIN` | The team domain of Cloudflare Access, for example `example.cloudflareaccess.com`.                |
+| `ACCESS_AUD`         | The AUD tag of the Access application that protects the relay.                                   |
+| `ACCESS_CHECK`       | Optional. `off` turns the Access check off, for `wrangler dev` only. Never set it in production. |
 
 `wrangler.json` gives the `VAULTS` binding to the bucket `fertility-tracker-vaults` (Set up the sync relay). Each deploy that reads `wrangler.json` has the binding. Only a run without the binding, for example a unit test, gets `503`.
+
+## Cloudflare Access
+
+Cloudflare Access protects the application and the relay. Access signs a JWT for each request that it lets through, in the `Cf-Access-Jwt-Assertion` header. The relay checks this token itself ([src/relay/access.ts](../src/relay/access.ts)), so that a change of the Access application cannot open the relay to anyone:
+
+- The signature is RS256, with a public key of `https://<team domain>/cdn-cgi/access/certs` whose `kid` is the `kid` of the token. The relay keeps the keys for one hour. A token with an unknown `kid` loads the keys again.
+- `iss` is `https://<team domain>`, `aud` contains `ACCESS_AUD`, `exp` is in the future, and `nbf`, when present, is not.
+- Set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` as variables of the Worker in the Cloudflare dashboard (Workers and Pages, the Worker, Settings, Variables). The AUD tag is in Zero Trust, Access, Applications, the application, Overview.
+- For `wrangler dev`, put `ACCESS_CHECK=off` and `RELAY_HOST=localhost` in a `.dev.vars` file, which Git ignores.
 
 ## All routes
 
 | Condition                                       | Answer                     |
 | ----------------------------------------------- | -------------------------- |
 | The host of the request is not the relay host   | `403`, error `host`        |
+| The Access variables are missing or not valid   | `503`, error `access`      |
+| The Access token is missing or not valid        | `401`, error `access`      |
 | The `VAULTS` binding is missing                 | `503`, error `unavailable` |
 | The path is not a route of this page            | `404`, error `notFound`    |
 | The method is not a method of the route         | `405`, error `method`      |
@@ -66,6 +80,15 @@ A device sends `If-None-Match` with the ETag of the vault that it read or wrote 
 - The growth limit is the larger of 256 KB and the size of the stored vault plus 64 KB (65,536 bytes).
 - A new vault gets no history copy. An update adds at most 256 KB to the vault.
 - The first update of each UTC day also adds a history copy of up to 1 MB. The lifecycle rule deletes it after 30 days.
+
+`DELETE /api/vaults/<vault id>` deletes the vault and each history copy `history/<vault id>/*`. The owner device deletes the recovery object first, because the relay cannot find it from the vault id ([deleteSharedVault()](../src/sync/membership.ts)). Each device of the vault then gets `404` and stops syncing.
+
+| Condition                               | Answer                  |
+| --------------------------------------- | ----------------------- |
+| The vault does not exist                | `404`, error `notFound` |
+| The token is missing or not of a member | `401`, error `token`    |
+| The token is of a reader                | `403`, error `owner`    |
+| **Else**                                | `204`                   |
 
 ## Recovery routes
 

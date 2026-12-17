@@ -26,6 +26,7 @@ type Dialog =
   | 'recover'
   | 'link'
   | 'off'
+  | 'delete'
   | 'conflicts'
   | { invite: DeviceRecord['role'] }
   | { join: string }
@@ -81,6 +82,21 @@ function useSyncPanel() {
       .services()
       .then(({ keyStore }) => keyStore.load())
       .then(setRecord);
+
+  /** Removes the sync values of this device. Its own observations stay. */
+  const forgetSync = () => {
+    for (const key of [
+      STORAGE_SYNC_STATE_KEY,
+      STORAGE_SYNC_CONFLICTS_KEY,
+      STORAGE_SHARED_CHART_KEY,
+      STORAGE_SHARED_READ_KEY,
+      STORAGE_LAST_SYNC_AT_KEY,
+    ]) {
+      removeStorage(key);
+    }
+    sync.log({ kind: 'left' });
+    return { record: null };
+  };
 
   /** Runs an action, then shows the new record and the new recovery code. */
   const run = async (
@@ -181,17 +197,13 @@ function useSyncPanel() {
     turnOff: () =>
       run(async ({ keyStore }) => {
         await keyStore.clear();
-        for (const key of [
-          STORAGE_SYNC_STATE_KEY,
-          STORAGE_SYNC_CONFLICTS_KEY,
-          STORAGE_SHARED_CHART_KEY,
-          STORAGE_SHARED_READ_KEY,
-          STORAGE_LAST_SYNC_AT_KEY,
-        ]) {
-          removeStorage(key);
-        }
-        sync.log({ kind: 'left' });
-        return { record: null };
+        return forgetSync();
+      }),
+    deleteShared: () =>
+      run(async ({ relay, keyStore }) => {
+        const { deleteSharedVault } = await import('../../sync/membership');
+        await deleteSharedVault(relay, keyStore, (await keyStore.load()) as DeviceRecord);
+        return forgetSync();
       }),
     remove: (member: DeviceEntry) =>
       loadMembers(async ({ relay, keyStore }, current) => {
@@ -356,6 +368,17 @@ function Dialogs(props: { panel: Panel }) {
       </Match>
       <Match when={p.dialog() === 'conflicts'}>
         <ConflictsDialog onClose={close} />
+      </Match>
+      <Match when={p.dialog() === 'delete'}>
+        <Confirm
+          title={s().deleteSharedTitle}
+          body={s().deleteSharedMessage}
+          ok={s().deleteSharedConfirm}
+          cancel={i18n.dict().app.cancel}
+          danger
+          onOk={() => void p.deleteShared()}
+          onCancel={close}
+        />
       </Match>
       <Match when={p.dialog() === 'off'}>
         <Confirm
@@ -561,6 +584,16 @@ export function DevicesPage(props: { now?: number }) {
               >
                 {record().role === 'reader' ? s().stopViewing : s().turnOff}
               </button>
+              <Show when={record().role === 'owner'}>
+                <button
+                  type="button"
+                  class="settings-danger"
+                  disabled={p.busy()}
+                  onClick={() => p.open('delete')}
+                >
+                  {s().deleteShared}
+                </button>
+              </Show>
             </>
           )}
         </Match>

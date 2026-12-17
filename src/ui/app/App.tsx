@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { createEffect } from 'solid-js';
 import { createI18n } from '../i18n/i18n';
+import { createAppLock } from '../state/appLock';
 import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
@@ -19,6 +20,7 @@ export function App(props: { view?: () => JSX.Element }) {
     theme: createTheme(),
     backups: createAutoBackups(data),
     sync: createSync(data),
+    lock: createAppLock(),
   };
   createEffect(
     () => app.i18n.language(),

@@ -107,26 +107,28 @@ describe('createCycleData', () => {
     flush();
     expect(data.observations().map(o => o.date)).toEqual(['2026-10-01']);
     expect(data.undoChange()).toBeNull();
+    expect(data.undoPersisted()).toBe(true);
     expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
     data.undoLastChange();
   });
 
-  it('loads the demo and clears the data, which a day save makes final', () => {
+  it('loads the demo, and a delete of all data keeps no copy', () => {
     localStorage.setItem(STORAGE_RECOVERY_KEY, 'old');
     const data = open();
     data.loadDemoData();
     flush();
     expect(data.observations()).toHaveLength(56);
     expect(data.backupReminderStart()).toBeNull();
+    expect(data.undoChange()).toBe('demo');
     data.clearAllData();
     flush();
     expect(data.observations()).toEqual([]);
-    expect(data.undoChange()).toBe('clear');
-    expect(localStorage.getItem(STORAGE_RECOVERY_KEY)).toBeNull();
-    data.saveObservation({ date: '2026-10-01' });
-    flush();
+    // The delete keeps no copy: the toast holds the days in memory
     expect(data.undoChange()).toBeNull();
     expect(data.undoPersisted()).toBe(true);
+    expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
+    expect(localStorage.getItem(STORAGE_RECOVERY_KEY)).toBeNull();
+    expect(data.recoveryData()).toBeNull();
   });
 
   it('reads the undo copy of an earlier session, and tells when it could not keep one', () => {
