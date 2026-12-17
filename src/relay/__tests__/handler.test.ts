@@ -133,6 +133,31 @@ describe('relay: vault routes', () => {
     expect(objects.has(`history/${vaultId}/2026-11-04`)).toBe(false);
   });
 
+  it('answers 304 without the text to a member that has the vault already', async () => {
+    const { send, objects } = setup();
+    const { vaultId, etag } = await created(send);
+    const unchanged = await send(`/api/vaults/${vaultId}`, {
+      token: READER,
+      headers: { 'If-None-Match': `W/${etag}` },
+    });
+    expect(unchanged.status).toBe(304);
+    expect(unchanged.headers.get('ETag')).toBe(etag);
+    expect(unchanged.headers.get('Cache-Control')).toBe('no-store');
+    expect(unchanged.headers.has('Content-Type')).toBe(false);
+    expect(await unchanged.text()).toBe('');
+    const changed = await send(`/api/vaults/${vaultId}`, {
+      token: OWNER,
+      headers: { 'If-None-Match': '"other"' },
+    });
+    expect(await changed.text()).toBe(objects.get(`vaults/${vaultId}`)?.value);
+    // The token check comes first: a stranger with the ETag gets no answer about the vault
+    const stranger = await send(`/api/vaults/${vaultId}`, {
+      token: 'other',
+      headers: { 'If-None-Match': etag },
+    });
+    expect(await errorOf(stranger)).toEqual({ status: 401, error: 'token' });
+  });
+
   it('refuses a read without the token of a member, or of a vault that does not exist', async () => {
     const { send, objects } = setup();
     const { vaultId } = await created(send);

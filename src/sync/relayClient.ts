@@ -11,7 +11,8 @@ export const RELAY_TIMEOUT_MS = 30_000;
 export type Fetcher = (request: Request) => Promise<Response>;
 
 export interface RelayClient {
-  getVault(vaultId: string, token: string): Promise<RelayResult>;
+  /** With the ETag of the vault that the device has, an unchanged vault gives `304` without text. */
+  getVault(vaultId: string, token: string, etag?: string): Promise<RelayResult>;
   /** With a null ETag, the write makes a new vault. */
   putVault(vaultId: string, token: string, text: string, etag: string | null): Promise<RelayResult>;
   getRecovery(lookupId: string): Promise<RelayResult>;
@@ -78,17 +79,25 @@ export function createRelayClient(
       return { ok: false, status: 0, error: 'network' };
     }
     if (response.type === 'opaqueredirect') return { ok: false, status: 302, error: 'signIn' };
-    if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
     const etag = response.headers.get('ETag');
-    return {
-      ok: true,
+    const result = {
+      ok: true as const,
       status: response.status,
-      text: await response.text(),
+      text: '',
       etag: etag === null ? null : etag.replace(/^W\//, '').replaceAll('"', ''),
     };
+    if (response.status === 304) return result;
+    if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
+    return { ...result, text: await response.text() };
   };
   return {
-    getVault: (vaultId, token) => call({ method: 'GET', path: `vaults/${vaultId}`, token }),
+    getVault: (vaultId, token, etag) =>
+      call({
+        method: 'GET',
+        path: `vaults/${vaultId}`,
+        token,
+        ...(etag === undefined ? {} : { headers: { 'If-None-Match': `"${etag}"` } }),
+      }),
     putVault: (vaultId, token, text, etag) =>
       call({
         method: 'PUT',

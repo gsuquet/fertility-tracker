@@ -71,6 +71,23 @@ describe('relay client', () => {
     expect(await client.getVault('v', 't')).toEqual({ ok: false, status: 502, error: 'unknown' });
   });
 
+  it('reads a vault with the known ETag, and gives 304 without text', async () => {
+    const requests: Request[] = [];
+    const client = createRelayClient(async request => {
+      requests.push(request);
+      return new Response(null, { status: 304, headers: { ETag: '"e1"' } });
+    }, 'https://example.com');
+    expect(await client.getVault('v', 't', 'e1')).toEqual({
+      ok: true,
+      status: 304,
+      text: '',
+      etag: 'e1',
+    });
+    await client.getVault('v', 't');
+    expect(requests[0]?.headers.get('If-None-Match')).toBe('"e1"');
+    expect(requests[1]?.headers.has('If-None-Match')).toBe(false);
+  });
+
   it('stops a request after the relay timeout', async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
     let signal: AbortSignal | null = null;

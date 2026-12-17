@@ -166,6 +166,35 @@ describe('vault store', () => {
     expect(again).toEqual(expect.any(String));
   });
 
+  it('gives the known days again for an unchanged vault, and opens the vault for a write', async () => {
+    const { relay, keyStore, record, objects } = await created();
+    const store = vaultStoreOf(relay, keyStore, record);
+    const etag = (await store.write(days, (await store.read())?.etag ?? null)) as string;
+    const known = { days, etag };
+    const fresh = vaultStoreOf(relay, keyStore, (await keyStore.load()) as DeviceRecord);
+    const stored = objects.get(`vaults/${record.vaultId}`)?.value;
+    // An unchanged vault: the store gives the known days, without the vault text
+    expect(await fresh.read(known)).toBe(known);
+    const next = await fresh.write([], etag);
+    expect(next).toEqual(expect.any(String));
+    expect(objects.get(`vaults/${record.vaultId}`)?.value).not.toBe(stored);
+    // A changed vault: the store reads it
+    expect((await fresh.read(known))?.days).toEqual([]);
+  });
+
+  it('gives null when the vault changed after an unchanged read', async () => {
+    const { relay, keyStore, record } = await created();
+    const store = vaultStoreOf(relay, keyStore, record);
+    const etag = (await store.write(days, (await store.read())?.etag ?? null)) as string;
+    const current = (await keyStore.load()) as DeviceRecord;
+    const a = vaultStoreOf(relay, keyStore, current);
+    const b = vaultStoreOf(relay, keyStore, current);
+    await a.read({ days, etag });
+    await b.read({ days, etag });
+    expect(await a.write([], etag)).not.toBeNull();
+    expect(await b.write([], etag)).toBeNull();
+  });
+
   it('gives null when the vault changed after the read', async () => {
     const { relay, keyStore, record } = await created();
     const a = vaultStoreOf(relay, keyStore, record);

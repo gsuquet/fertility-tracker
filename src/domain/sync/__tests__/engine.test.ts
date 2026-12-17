@@ -268,6 +268,37 @@ describe('syncOnce', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it('skips the read of an unchanged vault, and reads it again after a change', async () => {
+    const store = createMemoryVaultStore();
+    const phone = device('phone', [makeObservation({ date: '2026-10-01', stretch: '0' })]);
+    const tablet = device('tablet');
+    await phone.sync(store, 1000);
+    expect(phone.state.etag).toBe('v1');
+    expect(synced(await phone.sync(store, 2000)).changed).toBe(false);
+    expect(store.unchanged).toBe(1);
+    expect(store.writes).toBe(1);
+    // A local change reads the vault for the write
+    phone.observations = [...phone.observations, makeObservation({ date: '2026-10-02' })];
+    await phone.sync(store, 3000);
+    expect(store.unchanged).toBe(1);
+    expect(phone.state.etag).toBe('v2');
+    // The change of another device: the ETag differs, and the device reads the vault
+    await tablet.sync(store, 4000);
+    tablet.observations = tablet.observations.slice(1);
+    await tablet.sync(store, 5000);
+    expect(synced(await phone.sync(store, 6000)).changed).toBe(true);
+    expect(dates(phone.observations)).toEqual(['2026-10-02']);
+  });
+
+  it('uses the local days of a state that has the local changes already', async () => {
+    const store = createMemoryVaultStore();
+    const phone = device('phone');
+    phone.observations = [makeObservation({ date: '2026-10-01', stretch: '0' })];
+    // The state has no local days: without the stamp, the sync sends nothing
+    synced(await phone.sync(store, 1000, { stamped: true }));
+    expect(store.days()).toEqual([]);
+  });
+
   it('reads the vault as a new device when the observations key is missing', async () => {
     const store = createMemoryVaultStore();
     const phone = device('phone', [
@@ -277,6 +308,7 @@ describe('syncOnce', () => {
     await phone.sync(store, 1000);
     phone.observations = [];
     const result = synced(await phone.sync(store, 2000, { observationsMissing: true }));
+    expect(store.unchanged).toBe(0);
     expect(dates(phone.observations)).toEqual(['2026-10-01', '2026-10-02']);
     expect(result.changed).toBe(true);
     expect(store.days().every(d => d.day !== null)).toBe(true);

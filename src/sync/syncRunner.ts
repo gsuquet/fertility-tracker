@@ -1,12 +1,13 @@
 /** One sync of the application with the vault of the device. */
 import type { Observation, ObservationInput } from '../types/crms';
 import { keepEditsDuringSync, newSyncState, syncOnce } from '../domain/sync/engine';
-import type { SyncResult, SyncState } from '../domain/sync/engine';
+import type { SyncResult, SyncState, SyncedResult } from '../domain/sync/engine';
 import { stampLocalChanges } from '../domain/sync/localChanges';
 import { addConflicts } from '../domain/sync/merge';
 import {
   parseConflicts,
   parseSyncState,
+  sameSyncState,
   serializeConflicts,
   serializeSyncState,
 } from '../domain/sync/syncStorage';
@@ -44,7 +45,9 @@ export interface RunInput {
 export type RunResult =
   | { status: 'off' }
   | { status: 'error'; error: VaultError; state: SyncState }
-  | SyncResult;
+  | SyncResult
+  /** A sync that gives the state of the browser storage again: `finishSync()` does not write it. */
+  | (SyncedResult & { stateUnchanged: true });
 
 /** One sync for the device record in the key store. It writes nothing to the browser storage. */
 export async function runSync(input: RunInput): Promise<RunResult> {
@@ -59,7 +62,12 @@ export async function runSync(input: RunInput): Promise<RunResult> {
   const stamped = stampLocalChanges(observations, first.local, first.clock, input.now);
   const state = { ...first, local: stamped.days, clock: stamped.clock };
   try {
-    return await syncOnce({ ...input, stamped: true, state, store: vaultStoreOf(relay, keyStore, record) });
+    const store = vaultStoreOf(relay, keyStore, record);
+    const result = await syncOnce({ ...input, stamped: true, state, store });
+    if (result.status === 'synced' && stored && sameSyncState(stored, result.state)) {
+      return { ...result, stateUnchanged: true };
+    }
+    return result;
   } catch (error) {
     if (error instanceof VaultError) return { status: 'error', error, state };
     throw error;
@@ -89,7 +97,8 @@ export function finishSync(result: RunResult, input: FinishInput): boolean {
   if (result.status !== 'synced') return false;
   const kept = keepEditsDuringSync(result, input.sent, input.current);
   if (!input.applyObservations(kept.observations, result.changed)) return false;
-  if (!storage.write(STORAGE_SYNC_STATE_KEY, serializeSyncState(result.state))) {
+  const unchanged = 'stateUnchanged' in result;
+  if (!unchanged && !storage.write(STORAGE_SYNC_STATE_KEY, serializeSyncState(result.state))) {
     // An old state would make the days of the vault look like local changes: a first sync is safe
     storage.remove(STORAGE_SYNC_STATE_KEY);
     return false;

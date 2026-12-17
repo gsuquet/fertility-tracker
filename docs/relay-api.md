@@ -33,13 +33,16 @@ The relay is the code of the Cloudflare Worker that also serves the application 
 
 `GET /api/vaults/<vault id>` gives the vault object:
 
-| Condition                               | Answer                                  |
-| --------------------------------------- | --------------------------------------- |
-| The vault does not exist                | `404`, error `notFound`                 |
-| The token is missing or not of a member | `401`, error `token`                    |
-| **Else**                                | `200`, the object text, with its `ETag` |
+| Condition                                 | Answer                                  |
+| ----------------------------------------- | --------------------------------------- |
+| The vault does not exist                  | `404`, error `notFound`                 |
+| The token is missing or not of a member   | `401`, error `token`                    |
+| `If-None-Match` has the ETag of the vault | `304`, no text, with its `ETag`         |
+| **Else**                                  | `200`, the object text, with its `ETag` |
 
-`PUT /api/vaults/<vault id>` writes the vault object. The body must be at most 1 MB (1,048,576 bytes). The relay reads only the header, without a signature check: it cannot know the trusted signing key.
+A device sends `If-None-Match` with the ETag of the vault that it read or wrote last. A `304` tells it that the vault did not change, so it does not download and decrypt the vault again. The token check comes first: a `304` goes only to a member.
+
+`PUT /api/vaults/<vault id>` writes the vault object. The body must be at most 1 MB (1,048,576 bytes). The relay reads only the header, without a signature check: it cannot know the trusted signing key. It checks that the ciphertext and the signature are base64url text, but does not decode them.
 
 | Condition                                                                   | Answer                           |
 | --------------------------------------------------------------------------- | -------------------------------- |

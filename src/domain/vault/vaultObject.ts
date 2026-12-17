@@ -4,7 +4,7 @@
  */
 import { parseVaultDays, serializeVaultDays } from '../sync/vaultContent';
 import type { VaultDay } from '../sync/vaultContent';
-import { fromBase64Url, randomBytes, sha256, toBase64Url, utf8 } from './bytes';
+import { fromBase64Url, isBase64Url, randomBytes, sha256, toBase64Url, utf8 } from './bytes';
 import type { SealedBytes, WrappedKey } from './keyWrap';
 import { compressAndPad, unpadAndDecompress } from './paddedGzip';
 import { SIGN, currentSigningKey } from './signingChain';
@@ -165,6 +165,21 @@ export interface ReadVault {
   headerText: string;
   ciphertext: Uint8Array<ArrayBuffer>;
   signature: Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * The header of a vault object, or null when the object is not valid. It checks the form of the
+ * ciphertext and of the signature without decoding them: the relay needs only the header.
+ */
+export function readVaultHeader(text: string): VaultHeader | null {
+  const object = parseJson(text);
+  if (!isRecord(object) || typeof object.header !== 'string') return null;
+  const header = parseJson(object.header);
+  const { ciphertext, signature } = object;
+  if (!isHeader(header) || !isBase64Url(ciphertext) || !ciphertext || !isBase64Url(signature)) {
+    return null;
+  }
+  return header;
 }
 
 /** The parts of a vault object, without a signature check, or null when the object is not valid. */

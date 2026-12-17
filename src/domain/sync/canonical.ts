@@ -55,16 +55,20 @@ export function toSyncDay(observation: ObservationInput): SyncDay {
 }
 
 /** A text that is the same for two equal canonical days. `null` is a deleted or missing day. */
-const keys = new WeakMap<SyncDay, string>();
-export const dayKey = (day: SyncDay | null): string => {
-  if (day === null) return 'null';
-  let key = keys.get(day);
-  if (key === undefined) {
-    key = JSON.stringify(SYNC_DAY_FIELDS.map(field => day[field] ?? null));
-    keys.set(day, key);
-  }
-  return key;
-};
+export const dayKey = (day: SyncDay | null): string =>
+  day === null ? 'null' : JSON.stringify(SYNC_DAY_FIELDS.map(field => day[field] ?? null));
 
-/** True when the two canonical days are the same. Two `null` values are the same. */
-export const sameDay = (a: SyncDay | null, b: SyncDay | null): boolean => dayKey(a) === dayKey(b);
+const sameValue = (a: SyncDay[keyof SyncDay], b: SyncDay[keyof SyncDay]): boolean =>
+  Array.isArray(a) && Array.isArray(b)
+    ? a.length === b.length && a.every((item, index) => item === b[index])
+    : a === b;
+
+/**
+ * True when the two canonical days are the same. Two `null` values are the same. The same result
+ * as a comparison of `dayKey()`, without a JSON text for each day.
+ */
+export const sameDay = (a: SyncDay | null, b: SyncDay | null): boolean => {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return SYNC_DAY_FIELDS.every(field => sameValue(a[field], b[field]));
+};

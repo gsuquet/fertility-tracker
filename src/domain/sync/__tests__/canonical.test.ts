@@ -48,6 +48,25 @@ describe('sameDay', () => {
     expect(sameDay({ isCycleStart: false }, {})).toBe(false);
   });
 
+  it('compares the lists item by item, as the keys of the days', () => {
+    const days = [
+      {},
+      { modifiers: ['K' as const] },
+      { modifiers: ['K' as const, 'L' as const] },
+      { modifiers: ['C' as const, 'L' as const] },
+      { symptoms: ['AP' as const] },
+      { notes: 'a', intercourse: true as const },
+      null,
+    ];
+    for (const a of days) {
+      for (const b of days) {
+        const copy = b && structuredClone(b);
+        expect(sameDay(a, copy)).toBe(dayKey(a) === dayKey(copy));
+      }
+    }
+    expect(sameDay({}, null)).toBe(false);
+  });
+
   it('treats a deleted day and a missing day as the same', () => {
     expect(sameDay(null, null)).toBe(true);
     expect(sameDay(null, {})).toBe(false);

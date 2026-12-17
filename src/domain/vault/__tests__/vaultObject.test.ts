@@ -3,7 +3,7 @@ import type { VaultDay } from '../../sync/vaultContent';
 import { randomBytes, sha256, toBase64Url, utf8 } from '../bytes';
 import { unwrapKey, wrapKey } from '../keyWrap';
 import { extendSigningChain, newSigningChain } from '../signingChain';
-import { decryptVaultDays, openVault, sealVault } from '../vaultObject';
+import { decryptVaultDays, openVault, readVaultHeader, sealVault } from '../vaultObject';
 import type { Member, OpenedVault, SealInput } from '../vaultObject';
 
 const days: VaultDay[] = [
@@ -88,6 +88,16 @@ describe('vault object', () => {
     ).toBe(vault.digest);
   });
 
+  it('reads the header without decoding the ciphertext, and checks its form', async () => {
+    const { input } = await setup();
+    const text = await sealVault(input);
+    const object = JSON.parse(text);
+    expect(readVaultHeader(text)).toEqual(JSON.parse(object.header));
+    for (const ciphertext of ['A', 'a+b', 7])
+      expect(readVaultHeader(JSON.stringify({ ...object, ciphertext }))).toBeNull();
+    expect(readVaultHeader(JSON.stringify({ ...object, signature: '' }))).not.toBeNull();
+  });
+
   it('accepts a new signing key that the chain reaches', async () => {
     const { input, vaultId, trusted, signing } = await setup();
     const next = await extendSigningChain(signing.chain, vaultId, signing.privateKey);
@@ -146,8 +156,10 @@ describe('vault object', () => {
       withHeader({ earlierKeys: ['x'] }),
       withHeader({ recoveryBlob: 'x' }),
     ];
-    for (const item of invalid)
+    for (const item of invalid) {
       expect(await openVault(item, check)).toEqual({ refused: 'invalid' });
+      expect(readVaultHeader(item)).toBeNull();
+    }
     expect(await openVault(text, { ...check, vaultId: 'other' })).toEqual({
       refused: 'wrongVault',
     });

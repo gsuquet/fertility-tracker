@@ -1,5 +1,5 @@
 /** A new vault for this device, and the vault store of the sync engine. */
-import type { VaultStore } from '../domain/sync/engine';
+import type { KnownVault, VaultStore } from '../domain/sync/engine';
 import type { VaultDay } from '../domain/sync/vaultContent';
 import { randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
 import { openName, sealName } from '../domain/vault/deviceName';
@@ -193,8 +193,19 @@ export async function openSession(
   keyStore: RecordSaver,
   record: DeviceRecord
 ): Promise<VaultSession> {
-  const result = await relay.getVault(record.vaultId, record.token);
+  return (await readSession(relay, keyStore, record)) as VaultSession;
+}
+
+/** As `openSession()`, but null when the vault still has the ETag that the device knows. */
+async function readSession(
+  relay: RelayClient,
+  keyStore: RecordSaver,
+  record: DeviceRecord,
+  knownEtag?: string
+): Promise<VaultSession | null> {
+  const result = await relay.getVault(record.vaultId, record.token, knownEtag);
   if (!result.ok) throw new VaultError('relay', result);
+  if (result.status === 304) return null;
   const opened = await openVault(result.text, {
     vaultId: record.vaultId,
     trustedSigningKey: record.trustedSigningKey,
@@ -485,14 +496,28 @@ export function vaultStoreOf(
 ): VaultStore {
   let record = initial;
   let session: VaultSession | null = null;
+  let read = false;
+  const open = async (knownEtag?: string) => {
+    session = await readSession(relay, keyStore, record, knownEtag);
+    if (session) record = session.record;
+    return session;
+  };
   return {
-    async read() {
-      session = await openSession(relay, keyStore, record);
-      record = session.record;
-      return { days: session.days, etag: session.etag };
+    async read(known) {
+      read = true;
+      const opened = await open(known?.etag);
+      // An unchanged vault: the days of the last sync are the days of the vault
+      if (!opened) return known as KnownVault;
+      return { days: opened.days, etag: opened.etag };
     },
     async write(days: VaultDay[], etag: string | null) {
-      if (!session) throw new VaultError('noRead');
+      if (!read) throw new VaultError('noRead');
+      if (!session) {
+        // After an unchanged read, the write needs the keys and the header of the vault
+        session = await openSession(relay, keyStore, record);
+        record = session.record;
+        if (session.etag !== etag) return null;
+      }
       const written = await writeSession(
         relay,
         keyStore,
