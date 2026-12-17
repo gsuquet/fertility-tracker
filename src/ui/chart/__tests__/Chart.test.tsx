@@ -45,6 +45,27 @@ describe('Chart', () => {
     expect(screen.queryByText(/not logged/)).toBeNull();
   });
 
+  it('shows the last six cycles, then the earlier ones on demand', async () => {
+    // Eight cycles of three days: a heavy bleeding day starts each one
+    storeObservations(
+      Array.from({ length: 24 }, (_, i) => ({
+        id: `d${i}`,
+        date: addDays(today, i - 23),
+        ...(i % 3 === 0 ? { bleeding: 'H' as const } : { stretch: '0' as const }),
+      }))
+    );
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    const rows = () => screen.getAllByRole('heading', { level: 2, name: /^Cycle / });
+    expect(rows()).toHaveLength(6);
+    expect(rows()[0]).toHaveTextContent('Cycle 8 (now)');
+    await userEvent.click(screen.getByRole('button', { name: 'Show 2 earlier cycles' }));
+    flush();
+    expect(rows()).toHaveLength(8);
+    expect(screen.queryByRole('button', { name: /earlier cycle/ })).toBeNull();
+  });
+
   it('counts the days not logged', () => {
     storeObservations([{ id: 'a', date: addDays(today, -3), bleeding: 'H' }]);
     const { app } = renderWithApp(() => <Shell />);

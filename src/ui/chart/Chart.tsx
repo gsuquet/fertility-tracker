@@ -13,6 +13,8 @@ import { buildChart, columnLabel } from './chartModel';
 import './chart.css';
 
 const LONG_PRESS = 500;
+/** The rows drawn at first, and added at each tap: a long chart stays fast to open. */
+const ROWS_PAGE = 6;
 
 /** The paper chart: one row for each cycle, with the code or the stamp of each day. */
 export function Chart() {
@@ -23,6 +25,7 @@ export function Chart() {
   const [hint, setHint] = createSignal(readStorage(STORAGE_CHART_HINT_SEEN_KEY) !== 'true');
   const [tip, setTip] = createSignal<string | null>(null);
   const [open, setOpen] = createSignal(false);
+  const [shown, setShown] = createSignal(ROWS_PAGE);
   const today = getTodayStr();
   const chart = createMemo(() => buildChart(data.cycles(), today, align()));
   const short = (date: string) => i18n.date(date, { day: 'numeric', month: 'short' });
@@ -192,7 +195,7 @@ export function Chart() {
         </div>
       </Show>
       <Show when={chart().rows.length} fallback={<p class="chart-empty">{t().empty}</p>}>
-        <For each={chart().rows}>
+        <For each={chart().rows.slice(0, shown())}>
           {row => (
             <section class="card chart-row">
               <div class="chart-row-head">
@@ -242,6 +245,17 @@ export function Chart() {
             </section>
           )}
         </For>
+        <Show when={Math.max(0, Math.min(chart().rows.length - shown(), ROWS_PAGE))}>
+          {more => (
+            <button
+              type="button"
+              class="button-secondary chart-more"
+              onClick={() => setShown(n => n + ROWS_PAGE)}
+            >
+              {i18n.plural(t().more, more())}
+            </button>
+          )}
+        </Show>
       </Show>
       <Show when={open()}>
         <DaySheet onClose={() => setOpen(false)} />

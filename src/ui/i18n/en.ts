@@ -301,6 +301,7 @@ export const en = {
     empty: 'Your chart appears here once you log a day.',
     openToday: 'Open in Today',
     print: 'Print or share the chart',
+    more: { one: 'Show {n} earlier cycle', other: 'Show {n} earlier cycles' },
   },
   calendar: {
     previous: 'Previous month',

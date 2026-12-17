@@ -310,6 +310,7 @@ export const fr: Dictionary = {
     empty: 'Votre tableau apparaît dès que vous notez un jour.',
     openToday: 'Ouvrir dans Aujourd’hui',
     print: 'Imprimer ou partager le tableau',
+    more: { one: 'Afficher {n} cycle précédent', other: 'Afficher {n} cycles précédents' },
   },
   calendar: {
     previous: 'Mois précédent',
