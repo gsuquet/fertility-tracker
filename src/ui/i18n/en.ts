@@ -378,6 +378,8 @@ export const en = {
       help: 'Help',
     },
     guide: 'Guide to the stamps and codes',
+    vibration: 'Vibration',
+    vibrationHint: 'A short vibration on a tap and a save',
     about: 'About and release notes',
     status: {
       safe: 'Your data is safe',

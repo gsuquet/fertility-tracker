@@ -5,6 +5,11 @@ import { isBadgeEnabled, showsBadge, subscribeToBadge, updateAppBadge } from './
 import { getInstallMode, subscribeToInstall } from './installPrompt';
 import type { InstallMode } from './installPrompt';
 import { isUpdateReady, subscribeToUpdate } from './registerServiceWorker';
+import { isHapticsEnabled, subscribeToHaptics } from '../utils/haptics';
+
+/** True while the user has the vibrations on. */
+export const useHapticsEnabled = (): boolean =>
+  useSyncExternalStore(subscribeToHaptics, isHapticsEnabled);
 
 /** True when a new version is installed and waits for **Reload**. */
 export const useUpdateReady = (): boolean => useSyncExternalStore(subscribeToUpdate, isUpdateReady);

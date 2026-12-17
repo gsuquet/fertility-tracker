@@ -6,6 +6,7 @@ import { getInstallMode, subscribeToInstall } from '../../pwa/installPrompt';
 import { isUpdateReady, subscribeToUpdate } from '../../pwa/registerServiceWorker';
 import type { Observation } from '../../types/crms';
 import { getTodayStr } from '../../utils/dateUtils';
+import { isHapticsEnabled, subscribeToHaptics } from '../../utils/haptics';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_SHORTCUTS_OFF_KEY } from '../../utils/storageKeys';
 
@@ -19,6 +20,7 @@ function external<T>(subscribe: (listener: () => void) => () => void, get: () =>
 export const useUpdateReady = () => external(subscribeToUpdate, isUpdateReady);
 export const useInstallMode = () => external(subscribeToInstall, getInstallMode);
 export const useBadgeOn = () => external(subscribeToBadge, isBadgeEnabled);
+export const useHapticsOn = () => external(subscribeToHaptics, isHapticsEnabled);
 
 // The shortcuts choice, in memory too for a browser that cannot save it
 let memoryOff: boolean | null = null;

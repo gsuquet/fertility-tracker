@@ -1,3 +1,4 @@
+import { haptic } from '../../utils/haptics';
 import { For, Show, createMemo } from 'solid-js';
 import { copyableCode } from '../../domain/observationForm';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
@@ -58,6 +59,7 @@ export function DayCard(props: { day: DayView }) {
       modifiers: obs.modifiers,
       frequency: obs.frequency,
     });
+    haptic('success');
     nav.showToast(
       i18n.format(t().savedAs, { date: short(props.day.date), code: previous() as string })
     );
@@ -65,6 +67,7 @@ export function DayCard(props: { day: DayView }) {
 
   const addIntercourse = () => {
     data.saveObservation({ ...props.day.obs, intercourse: true });
+    haptic('success');
     nav.showToast(i18n.format(t().addedI, { date: short(props.day.date) }));
   };
 

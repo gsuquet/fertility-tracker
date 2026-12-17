@@ -393,6 +393,8 @@ export const fr: Dictionary = {
     },
     guide: 'Guide des tampons et des codes',
     about: 'À propos et notes de version',
+    vibration: 'Vibration',
+    vibrationHint: 'Une courte vibration à chaque appui et enregistrement',
     status: {
       safe: 'Vos données sont en sécurité',
       backedUp: 'Dernière sauvegarde {when}.',

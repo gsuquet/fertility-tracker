@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { onSettled } from 'solid-js';
 import { useLayer } from '../state/history';
+import { attachSheetDrag } from './gestures';
 import './dialog.css';
 
 /** A modal dialog. Escape and the backdrop ask `onClose`, which decides. */
@@ -16,7 +17,14 @@ export function Dialog(props: {
   useLayer(() => props.onClose());
   onSettled(() => {
     dialog.showModal();
-    return () => dialog.close();
+    // A sheet on a phone closes with a drag down of its header
+    const stopDrag = props.class?.split(' ').includes('sheet')
+      ? attachSheetDrag(dialog, () => props.onClose())
+      : undefined;
+    return () => {
+      stopDrag?.();
+      dialog.close();
+    };
   });
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: a tap on the backdrop; Escape is the keyboard way

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { Confirm } from '../Dialog';
+import { Confirm, Dialog } from '../Dialog';
 
 describe('Confirm', () => {
   it('asks with a plain button when the step is not dangerous', async () => {
@@ -32,5 +32,30 @@ describe('Confirm', () => {
     expect(onCancel).toHaveBeenCalledTimes(2);
     unmount();
     expect(dialog).not.toHaveAttribute('open');
+  });
+});
+
+describe('Dialog', () => {
+  it('closes a sheet with a drag down of its header on a phone', () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      query => ({ matches: true, media: query }) as MediaQueryList
+    );
+    const onClose = vi.fn();
+    render(() => (
+      <Dialog labelledBy="t" onClose={onClose} class="sheet">
+        <header id="t">Title</header>
+      </Dialog>
+    ));
+    const header = screen.getByText('Title');
+    for (const [type, y] of [
+      ['pointerdown', 0],
+      ['pointermove', 500],
+      ['pointerup', 500],
+    ] as const) {
+      const event = new MouseEvent(type, { bubbles: true, clientY: y });
+      Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: 'touch' } });
+      header.dispatchEvent(event);
+    }
+    expect(onClose).toHaveBeenCalled();
   });
 });

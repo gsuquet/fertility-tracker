@@ -1,3 +1,4 @@
+import { haptic } from '../../utils/haptics';
 import { For, Show, createSignal, onSettled } from 'solid-js';
 import { BLEEDING_CODES, FREQUENCY_CODES, STRETCH_CODES, SYMPTOM_CODES } from '../../types/crms';
 import type { Observation } from '../../types/crms';
@@ -35,6 +36,7 @@ export function LogSheet(props: { date: string }) {
     }
     const before = data.observations();
     form.save();
+    haptic('success');
     nav.closeLog();
     nav.select(props.date);
     nav.showToast(i18n.format(t().saved, { date: short() }), () => data.restore(before));
@@ -95,7 +97,10 @@ export function LogSheet(props: { date: string }) {
               class="chip"
               aria-pressed={on(isOn(code))}
               aria-label={i18n.format(t().chip, { code, label: label(), meaning: meaning() })}
-              onClick={() => pick(code)}
+              onClick={() => {
+                haptic('light');
+                pick(code);
+              }}
             >
               <span class="mono">{code}</span>
               <span>{label()}</span>

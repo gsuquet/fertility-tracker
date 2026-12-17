@@ -45,6 +45,9 @@
   .sheet[open] {
     display: flex;
   }
+  .sheet::backdrop {
+    opacity: calc(1 - var(--sheet-drag, 0));
+  }
   @media (min-width: 700px) {
     .sheet {
       width: 600px;

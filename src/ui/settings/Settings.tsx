@@ -8,11 +8,12 @@ import { AboutPage, LanguagePage, ThemePage } from './appPages';
 import { BackupPage } from './backupPage';
 import { BadgePage, InstallPage, ShortcutsPage, useInstall } from './devicePages';
 import { isBadgeSupported } from '../../pwa/appBadge';
-import { useInstallMode } from '../state/device';
+import { useHapticsOn, useInstallMode } from '../state/device';
+import { isHapticsSupported, setHapticsEnabled } from '../../utils/haptics';
 import { ExportPage } from './exportPage';
 import { RestorePage } from './restorePage';
 import { DevicesPage, PartnerPage } from '../sync/SyncPage';
-import { Group, Row, useAgo } from './rows';
+import { Group, Row, Toggle, useAgo } from './rows';
 import { useLayer } from '../state/history';
 import './settings.css';
 
@@ -104,6 +105,7 @@ function Home() {
   const open = (page: SettingsPage) => () => nav.openSettings(page);
   const installMode = useInstallMode();
   const install = useInstall();
+  const vibrations = useHapticsOn();
   const removeAll = () => {
     const before = data.observations();
     data.clearAllData();
@@ -139,6 +141,14 @@ function Home() {
           <Row icon="bell" label={t().pages.badge} onClick={open('badge')} />
         </Show>
         <Row icon="keyboard" label={t().pages.shortcuts} onClick={open('shortcuts')} />
+        <Show when={isHapticsSupported()}>
+          <Toggle
+            label={t().vibration}
+            hint={t().vibrationHint}
+            checked={vibrations()}
+            onChange={on => setHapticsEnabled(on)}
+          />
+        </Show>
         <Show when={installMode()}>
           {mode => (
             <Row

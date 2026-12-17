@@ -1,3 +1,4 @@
+import { haptic } from '../../utils/haptics';
 import { For, Match, Show, Switch, onSettled } from 'solid-js';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
@@ -138,7 +139,10 @@ function TabBar() {
           <button
             type="button"
             aria-current={!nav.settings() && nav.tab() === tab ? 'page' : undefined}
-            onClick={() => nav.go(tab)}
+            onClick={() => {
+              haptic('light');
+              nav.go(tab);
+            }}
           >
             <Icon name={tab as IconName} />
             <span>{i18n.dict().app.tabs[tab]}</span>
