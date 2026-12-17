@@ -1,4 +1,5 @@
 import './styles/tokens.css';
+import './components/buttons.css';
 import { render } from '@solidjs/web';
 import { App } from './app/App';
 

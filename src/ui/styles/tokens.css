@@ -166,6 +166,33 @@
   [tabindex='-1']:focus {
     outline: none;
   }
+  [data-phase='none'],
+  [data-phase='nocode'] {
+    --phase-bg: var(--phase-none-bg);
+    --phase-ink: var(--phase-none-ink);
+  }
+  [data-phase='bleed'] {
+    --phase-bg: var(--phase-bleed-bg);
+    --phase-ink: var(--phase-bleed-ink);
+  }
+  [data-phase='dry'],
+  [data-phase='post'] {
+    --phase-bg: var(--phase-dry-bg);
+    --phase-ink: var(--phase-dry-ink);
+  }
+  [data-phase='fertile'] {
+    --phase-bg: var(--phase-fertile-bg);
+    --phase-ink: var(--phase-fertile-ink);
+  }
+  [data-phase='count'] {
+    --phase-bg: var(--phase-count-bg);
+    --phase-ink: var(--phase-count-ink);
+  }
+  [data-phase='peak'],
+  [data-phase='yellow'] {
+    --phase-bg: var(--phase-peak-bg);
+    --phase-ink: var(--phase-peak-ink);
+  }
   .mono {
     font-family: var(--mono);
   }

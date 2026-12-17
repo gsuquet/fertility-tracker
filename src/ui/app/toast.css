@@ -1,0 +1,35 @@
+@layer components {
+  .toast-area {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 84px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .toast {
+    pointer-events: auto;
+    max-width: min(92vw, 480px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 14px;
+    background: var(--ink);
+    color: var(--page);
+    font-size: 0.875rem;
+    box-shadow: var(--shadow-float);
+  }
+  .toast-undo {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--page);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+}

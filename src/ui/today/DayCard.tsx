@@ -6,16 +6,9 @@ import { useApp } from '../app/context';
 import { Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
 import { stampName } from '../components/stamp';
+import { guideKeyOf } from '../model/day';
 import type { DayView } from '../model/day';
-import type { GuideKey } from '../state/nav';
 import './dayCard.css';
-
-const guideKeyOf = (day: DayView): GuideKey => {
-  if (day.obs?.isPeakDay) return 'P';
-  const keys = { RED: 'R', DARK_GREEN: 'G', WHITE_BABY: 'W', YELLOW: 'Y' } as const;
-  if (day.count) return 'L';
-  return keys[day.kind as keyof typeof keys] ?? 'E';
-};
 
 /** The selected day: its stamp, code, notes and marks, and Log or Edit. Both states have one height. */
 export function DayCard(props: { day: DayView }) {

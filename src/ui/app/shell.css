@@ -30,30 +30,6 @@
   .grow {
     flex: 1;
   }
-  .icon-button {
-    width: 44px;
-    height: 44px;
-    flex: none;
-    border: 0;
-    background: transparent;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--ink);
-    padding: 0;
-  }
-  .text-button {
-    height: 44px;
-    flex: none;
-    border: 0;
-    background: transparent;
-    border-radius: 12px;
-    padding: 0 8px;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--accent-ink);
-  }
   .date-nav {
     display: flex;
     align-items: center;

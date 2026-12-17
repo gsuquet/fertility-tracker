@@ -1,0 +1,129 @@
+import { createMemo, createSignal } from 'solid-js';
+import { formatCodeString, parseCodeString } from '../../domain/codeParser';
+import type { CodeFields, ObservationFields } from '../../domain/observationForm';
+import {
+  codeFieldsOf,
+  copyableCode,
+  fieldsFromObservation,
+  hasFieldChanges,
+  needsCycleStartChoice,
+} from '../../domain/observationForm';
+import { calculateStamp } from '../../domain/stampCalculator';
+import { groupObservationsIntoCycles } from '../../domain/cycleBoundaryDetector';
+import { keepOneManualPeak, toObservation } from '../../domain/storedObservations';
+import type {
+  BleedingCode,
+  FrequencyCode,
+  MucusModifier,
+  MucusStretch,
+  SymptomCode,
+} from '../../types/crms';
+import { addDays } from '../../utils/dateUtils';
+import { dayView } from '../model/day';
+import type { CycleData } from '../state/cycleData';
+
+const toggle = <T>(items: T[], item: T) =>
+  items.includes(item) ? items.filter(i => i !== item) : [...items, item];
+
+const squash = (code: string) => code.toUpperCase().replace(/\s+/g, '');
+
+export interface QuickPick {
+  code: string;
+  fields: CodeFields;
+  /** null for yesterday, otherwise how many days have this code. */
+  count: number | null;
+}
+
+export type LogForm = ReturnType<typeof createLogForm>;
+
+/**
+ * The form of one day. The typed code and the chips write the same fields. The preview shows the
+ * day as it will be saved, with the other days of the cycle.
+ */
+export function createLogForm(date: () => string, data: CycleData) {
+  const saved = createMemo(() => data.observations().find(o => o.date === date()));
+  const [fields, setFields] = createSignal<ObservationFields>(() => fieldsFromObservation(saved()));
+  const [text, setText] = createSignal(() => saved()?.codeString ?? '');
+  const code = createMemo(() => formatCodeString(fields()));
+
+  const updateCode = (patch: Partial<ObservationFields>) => {
+    const next = { ...fields(), ...patch };
+    setFields(next);
+    setText(formatCodeString(next));
+  };
+  const update = (patch: Partial<ObservationFields>) => setFields(prev => ({ ...prev, ...patch }));
+
+  const preview = createMemo(() => {
+    const day = toObservation({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
+    const list = [...data.observations().filter(o => o.date !== date()), day];
+    const cycles = groupObservationsIntoCycles(
+      day.isManualPeak ? keepOneManualPeak(list, day.date) : list
+    );
+    return dayView(
+      cycles.flatMap(c => c.observations),
+      cycles,
+      date()
+    );
+  });
+
+  const picks = createMemo(() => {
+    const out: QuickPick[] = [];
+    const add = (code: string | null, fields: CodeFields, count: number | null) => {
+      if (code && !out.some(p => p.code === code)) out.push({ code, fields, count });
+    };
+    const yesterday = data.observations().find(o => o.date === addDays(date(), -1));
+    if (yesterday) add(copyableCode(yesterday), codeFieldsOf(yesterday), null);
+    const counts = new Map<string, { n: number; fields: CodeFields }>();
+    for (const obs of data.observations()) {
+      const key = copyableCode(obs);
+      if (!key) continue;
+      const entry = counts.get(key) ?? { n: 0, fields: codeFieldsOf(obs) };
+      entry.n += 1;
+      counts.set(key, entry);
+    }
+    for (const [key, entry] of [...counts].sort((a, b) => b[1].n - a[1].n)) {
+      if (out.length >= 5) break;
+      add(key, entry.fields, entry.n);
+    }
+    return out;
+  });
+
+  return {
+    date,
+    saved,
+    fields,
+    text,
+    code,
+    preview,
+    picks,
+    stampOf: (pick: CodeFields) => calculateStamp(pick.bleeding, pick.stretch, pick.modifiers),
+    dirty: () => hasFieldChanges(fields(), saved()),
+    /** The typed code, when it reads as another code. */
+    readAs: () => (text().trim() && squash(text()) !== squash(code()) ? code() : null),
+    asksCycleStart: () =>
+      needsCycleStartChoice({ ...fields(), isCycleStart: undefined }, date(), data.observations()),
+    missingCycleStart: () => needsCycleStartChoice(fields(), date(), data.observations()),
+    type(value: string) {
+      const { formattedCode: _, ...parsed } = parseCodeString(value);
+      setText(value);
+      setFields(prev => ({ ...prev, ...parsed }));
+    },
+    pick: (pick: CodeFields) => updateCode({ ...pick }),
+    bleeding: (value: BleedingCode) =>
+      updateCode({ bleeding: fields().bleeding === value ? undefined : value }),
+    stretch: (value: MucusStretch) =>
+      updateCode({ stretch: fields().stretch === value ? undefined : value }),
+    frequency: (value: FrequencyCode) =>
+      updateCode({ frequency: fields().frequency === value ? undefined : value }),
+    modifier: (value: MucusModifier) =>
+      updateCode({ modifiers: toggle(fields().modifiers, value) }),
+    symptom: (value: SymptomCode) => updateCode({ symptoms: toggle(fields().symptoms, value) }),
+    intercourse: () => updateCode({ intercourse: !fields().intercourse }),
+    peak: () => update({ isManualPeak: !fields().isManualPeak }),
+    cycleStart: (isCycleStart: boolean) => update({ isCycleStart }),
+    notes: (notes: string) => update({ notes }),
+    save() {
+      data.saveObservation({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
+    },
+  };
+}

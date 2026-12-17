@@ -2,6 +2,7 @@ import { getCycleDayOn } from '../../domain/cycleBoundaryDetector';
 import { showsEmptyStamp } from '../../domain/stampCalculator';
 import type { Cycle, Observation } from '../../types/crms';
 import type { StampKind } from '../components/stamp';
+import type { GuideKey } from '../state/nav';
 
 export type Phase =
   | 'none'
@@ -73,3 +74,11 @@ export function dayView(observations: Observation[], cycles: Cycle[], date: stri
     count: kind.startsWith('LIGHT_GREEN') ? Number(kind.slice(-1)) : null,
   };
 }
+
+/** The page of the guide that explains the stamp of a day. */
+export const guideKeyOf = (day: DayView): GuideKey => {
+  if (day.obs?.isPeakDay) return 'P';
+  const keys = { RED: 'R', DARK_GREEN: 'G', WHITE_BABY: 'W', YELLOW: 'Y' } as const;
+  if (day.count) return 'L';
+  return keys[day.kind as keyof typeof keys] ?? 'E';
+};

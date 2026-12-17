@@ -3,7 +3,9 @@ import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
 import type { Tab } from '../state/nav';
+import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
+import { Toast } from './Toast';
 import { useApp } from './context';
 import './shell.css';
 
@@ -105,6 +107,8 @@ export function Shell() {
         </Switch>
       </main>
       <TabBar />
+      <Show when={nav.logDate()}>{date => <LogSheet date={date()} />}</Show>
+      <Toast />
     </div>
   );
 }

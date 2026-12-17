@@ -130,23 +130,7 @@
     font-size: 0.8125rem;
     font-weight: 600;
   }
-  .button-primary {
-    min-height: 44px;
-    border-radius: 14px;
-    border: 0;
-    background: var(--primary);
-    color: var(--on-primary);
-    font-size: 1rem;
-    font-weight: 600;
-    padding: 0 16px;
-  }
-  .button-text {
-    min-height: 44px;
+  .day-card-bottom .button-text {
     margin-top: 4px;
-    border: 0;
-    background: transparent;
-    color: var(--accent-ink);
-    font-size: 0.875rem;
-    font-weight: 600;
   }
 }

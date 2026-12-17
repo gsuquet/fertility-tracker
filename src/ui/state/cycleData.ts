@@ -145,6 +145,11 @@ export function createCycleData() {
       const list = [...current.filter(o => o.date !== day.date), day];
       save(reprocessObservations(day.isManualPeak ? keepOneManualPeak(list, day.date) : list));
     },
+    /** Puts back the days as they were before a save or a delete: Undo in the toast. */
+    restore(list: Observation[]) {
+      dismissUndo();
+      save(reprocessObservations(list));
+    },
     deleteObservation(id: string) {
       dismissUndo();
       save(reprocessObservations(current.filter(o => o.id !== id)));

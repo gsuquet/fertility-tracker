@@ -1,0 +1,200 @@
+import { fireEvent, screen, within } from '@solidjs/testing-library';
+import userEvent from '@testing-library/user-event';
+import { flush } from 'solid-js';
+import { addDays, getTodayStr } from '../../../utils/dateUtils';
+import { Shell } from '../../app/Shell';
+import { storeObservations } from '../../test/data';
+import { renderWithApp } from '../../test/render';
+
+const today = getTodayStr();
+const yesterday = addDays(today, -1);
+
+const openLog = (date = today) => {
+  const result = renderWithApp(() => <Shell />);
+  result.app.nav.openLog(date);
+  flush();
+  const sheet = within(screen.getByRole('dialog'));
+  return { ...result, sheet };
+};
+const day = (app: ReturnType<typeof openLog>['app'], date = today) =>
+  app.data.observations().find(o => o.date === date);
+
+describe('LogSheet', () => {
+  it('logs a day from the chips and shows how it will look', async () => {
+    const { app, sheet } = openLog();
+    expect(sheet.getByRole('heading', { name: /^Log / })).toBeInTheDocument();
+    expect(sheet.getByText('No code yet')).toBeInTheDocument();
+    expect(sheet.getByText('Choose what you observed below')).toBeInTheDocument();
+
+    await userEvent.click(
+      sheet.getByRole('button', { name: '10 2.5 cm+, stretches 2.5 cm or more' })
+    );
+    await userEvent.click(sheet.getByRole('button', { name: 'K Clear, clear' }));
+    await userEvent.click(
+      sheet.getByRole('button', { name: 'L Lubricative, lubricative (slippery)' })
+    );
+    await userEvent.click(sheet.getByRole('button', { name: 'AD All day, seen all day' }));
+    await userEvent.click(sheet.getByRole('button', { name: 'X1 Once, seen once' }));
+    await userEvent.click(sheet.getByRole('button', { name: 'RAP Right pain, right-side pain' }));
+    await userEvent.click(sheet.getByRole('switch', { name: /^Intercourse/ }));
+    expect(sheet.getByRole('textbox', { name: 'Type the code' })).toHaveValue('10KLX1 I RAP');
+    expect(sheet.getByText('This day will show: Peak Day')).toBeInTheDocument();
+    expect(sheet.getByText('seen once')).toBeInTheDocument();
+    expect(sheet.getByText('intercourse')).toBeInTheDocument();
+
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(day(app)?.codeString).toBe('10KLX1 I RAP');
+    expect(app.nav.toast()?.text).toMatch(/^Saved /);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    flush();
+    expect(day(app)).toBeUndefined();
+    expect(app.nav.toast()).toBeNull();
+  });
+
+  it('turns chips off and reads a typed code', async () => {
+    const { sheet } = openLog();
+    const input = sheet.getByRole('textbox', { name: 'Type the code' });
+    await userEvent.type(input, '10 kl x1 ad');
+    expect(sheet.getByText('Read as 10KLAD')).toBeInTheDocument();
+    for (const name of [/^10 /, /^K /, /^AD /]) {
+      expect(sheet.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    }
+    await userEvent.click(sheet.getByRole('button', { name: /^K / }));
+    await userEvent.click(sheet.getByRole('button', { name: /^10 / }));
+    await userEvent.click(sheet.getByRole('button', { name: /^AD / }));
+    expect(input).toHaveValue('-L');
+    await userEvent.click(sheet.getByRole('button', { name: /^L Lubricative/ }));
+    expect(input).toHaveValue('');
+
+    await userEvent.type(input, 'zz');
+    expect(
+      sheet.getByText('No code recognised yet. Try for example 10KLAD or 0AD.')
+    ).toBeInTheDocument();
+  });
+
+  it('picks yesterday and the codes used most', async () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -4), stretch: '0', frequency: 'AD' },
+      { id: 'b', date: addDays(today, -3), stretch: '0', frequency: 'AD' },
+      { id: 'c', date: addDays(today, -2), stretch: '2', frequency: 'X1', intercourse: true },
+      { id: 'd', date: yesterday, stretch: '2', frequency: 'X1' },
+    ]);
+    const { app, sheet } = openLog();
+    const picks = sheet.getAllByRole('button', { name: /^Use / });
+    expect(picks.map(p => p.getAttribute('aria-label'))).toEqual([
+      'Use 2X1, yesterday',
+      'Use 0AD, 2 times',
+    ]);
+    await userEvent.click(picks[1] as HTMLElement);
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app)?.codeString).toBe('0AD');
+  });
+
+  it('offers five picks at most, from the days with a code', () => {
+    const codes = ['0', '2', '4', '6', '8', '10'] as const;
+    storeObservations([
+      ...codes.map((stretch, i) => ({ id: `s${i}`, date: addDays(today, -20 + i), stretch })),
+      { id: 'n', date: addDays(today, -5), notes: 'only notes' },
+    ]);
+    const { sheet } = openLog();
+    expect(sheet.getAllByRole('button', { name: /^Use / })).toHaveLength(5);
+  });
+
+  it('asks if a bleeding starts a new cycle before it saves', async () => {
+    storeObservations([{ id: 'a', date: addDays(today, -10), stretch: '0' }]);
+    const { app, sheet } = openLog();
+    await userEvent.click(sheet.getByRole('button', { name: /^H Heavy/ }));
+    await userEvent.click(sheet.getByRole('button', { name: /^H Heavy/ }));
+    expect(sheet.queryByRole('group', { name: /new cycle/ })).toBeNull();
+    await userEvent.click(sheet.getByRole('button', { name: /^H Heavy/ }));
+    const question = sheet.getByRole('group', { name: 'Does this bleeding start a new cycle?' });
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    expect(within(question).getByRole('alert')).toHaveTextContent('Choose Yes or No');
+    expect(question).toHaveFocus();
+    expect(day(app)).toBeUndefined();
+
+    await userEvent.click(within(question).getByRole('button', { name: 'No, spotting' }));
+    expect(within(question).queryByRole('alert')).toBeNull();
+    await userEvent.click(within(question).getByRole('button', { name: 'Yes, new cycle' }));
+    await userEvent.keyboard('{Control>}s{/Control}');
+    flush();
+    expect(day(app)?.isCycleStart).toBe(true);
+    expect(app.data.cycles()).toHaveLength(2);
+  });
+
+  it('marks the Peak Day and keeps notes', async () => {
+    storeObservations([{ id: 'a', date: yesterday, stretch: '10', modifiers: ['K'] }]);
+    const { app, sheet } = openLog(yesterday);
+    expect(sheet.getByRole('heading', { name: /^Edit / })).toBeInTheDocument();
+    expect(sheet.getByText(/^Cycle 1 · Day 1$/)).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('switch', { name: /^Mark as Peak Day/ }));
+    expect(sheet.getByText('you marked Peak Day')).toBeInTheDocument();
+    expect(sheet.getByText('This day will show: Peak Day')).toBeInTheDocument();
+    await userEvent.type(sheet.getByRole('textbox', { name: 'Notes' }), 'Clear');
+    await userEvent.click(sheet.getByRole('button', { name: /^What does this stamp mean/ }));
+    expect(app.nav.guide()).toBe('P');
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app, yesterday)).toMatchObject({ isManualPeak: true, notes: 'Clear', id: 'a' });
+    expect(app.nav.selected()).toBe(yesterday);
+  });
+
+  it('shows the count of three in the preview', async () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -2), stretch: '10', modifiers: ['K'] },
+      { id: 'b', date: yesterday, stretch: '0' },
+    ]);
+    const { sheet } = openLog();
+    await userEvent.click(sheet.getByRole('button', { name: /^0 Dry/ }));
+    expect(sheet.getByText('This day will show: Count 2')).toBeInTheDocument();
+  });
+
+  it('closes at once with no change, and asks before it drops a change', async () => {
+    const { app, sheet } = openLog();
+    await userEvent.click(sheet.getByRole('button', { name: 'Cancel' }));
+    expect(app.nav.logDate()).toBeNull();
+
+    app.nav.openLog(today);
+    flush();
+    const again = within(screen.getByRole('dialog'));
+    await userEvent.click(again.getByRole('button', { name: /^0 Dry/ }));
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+    flush();
+    const confirm = screen.getByRole('alertdialog', { name: 'Discard your changes?' });
+    await userEvent.keyboard('{Control>}s{/Control}');
+    expect(day(app)).toBeUndefined();
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await userEvent.click(again.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(app.nav.logDate()).toBeNull();
+    expect(day(app)).toBeUndefined();
+  });
+
+  it('deletes a day after a question, with Undo', async () => {
+    storeObservations([{ id: 'a', date: today, stretch: '0' }]);
+    const { app, sheet } = openLog();
+    await userEvent.click(sheet.getByRole('button', { name: 'Delete this observation' }));
+    const confirm = within(screen.getByRole('alertdialog', { name: 'Delete this observation?' }));
+    await userEvent.click(confirm.getByRole('button', { name: 'Cancel' }));
+    expect(day(app)).toBeDefined();
+    await userEvent.click(sheet.getByRole('button', { name: 'Delete this observation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    flush();
+    expect(day(app)).toBeUndefined();
+    expect(app.nav.toast()?.text).toMatch(/^Deleted /);
+    app.nav.toast()?.undo?.();
+    flush();
+    expect(day(app)).toBeDefined();
+  });
+
+  it('closes when the backdrop is tapped', async () => {
+    const { app } = openLog();
+    await userEvent.click(screen.getByRole('dialog'));
+    expect(app.nav.logDate()).toBeNull();
+  });
+});

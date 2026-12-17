@@ -52,9 +52,13 @@ describe('createCycleData', () => {
     ]);
     expect(saved()).toHaveLength(2);
     expect(data.backupReminderStart()).toBe(getTodayStr());
+    const before = data.observations();
     data.deleteObservation(data.observations()[1]?.id as string);
     flush();
     expect(data.observations()).toHaveLength(1);
+    data.restore(before);
+    flush();
+    expect(saved()).toHaveLength(2);
   });
 
   it('keeps one manual Peak Day in a cycle', () => {
