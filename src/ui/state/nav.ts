@@ -1,7 +1,13 @@
-import { createSignal } from 'solid-js';
+import { createSignal, untrack } from 'solid-js';
+import { runViewTransition } from './transition';
 import { getTodayStr } from '../../utils/dateUtils';
 
 export type Tab = 'today' | 'chart' | 'calendar' | 'insights';
+export const TABS: readonly Tab[] = ['today', 'chart', 'calendar', 'insights'];
+
+/** The page of a hash such as `#chart`. `#analytics` is the name of 1.x. Else Today. */
+export const parseTabHash = (hash: string): Tab =>
+  hash === '#analytics' ? 'insights' : (TABS.find(tab => `#${tab}` === hash) ?? 'today');
 /** A stamp of the guide: R, G, W, P, L, Y or E, or `all` for the whole guide. */
 export type StampKey = 'R' | 'G' | 'W' | 'P' | 'L' | 'Y' | 'E';
 export type GuideKey = StampKey | 'all';
@@ -15,7 +21,7 @@ export type Nav = ReturnType<typeof createNav>;
 
 /** Where the person is in the app: the page, the selected day and the open sheets. */
 export function createNav() {
-  const [tab, setTab] = createSignal<Tab>('today');
+  const [tab, setTab] = createSignal<Tab>(parseTabHash(window.location.hash));
   const [selected, setSelected] = createSignal(getTodayStr());
   const [logDate, setLogDate] = createSignal<string | null>(null);
   const [guide, setGuide] = createSignal<GuideKey | null>(null);
@@ -36,10 +42,15 @@ export function createNav() {
       setSettings('restore');
     },
     takeLaunched: () => setLaunched(null),
-    go(next: Tab) {
+    /** Opens a page: it slides in the page order unless `animate` is false. */
+    go(next: Tab, animate = true) {
       setSettings(null);
       setGuide(null);
-      setTab(next);
+      const from = untrack(tab);
+      if (next === from) return;
+      const update = () => setTab(next);
+      if (!animate) update();
+      else runViewTransition(update, TABS.indexOf(next) > TABS.indexOf(from) ? 'forward' : 'back');
     },
     select: (date: string) => setSelected(date),
     openLog: (date: string) => setLogDate(date),

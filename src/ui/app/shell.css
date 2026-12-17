@@ -237,3 +237,67 @@
     }
   }
 }
+
+/* The page slides on a page change. The header and the tab bar stay in place. */
+@layer components {
+  :root[data-page-transition] .page {
+    view-transition-name: page;
+  }
+  :root[data-page-transition] .app-header {
+    view-transition-name: app-header;
+  }
+  :root[data-page-transition] .tab-bar {
+    view-transition-name: tab-bar;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 180ms;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+  ::view-transition-group(app-header),
+  ::view-transition-group(tab-bar) {
+    z-index: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-page-transition='forward']::view-transition-old(page) {
+      animation: 180ms ease-out both page-out-left;
+    }
+    :root[data-page-transition='forward']::view-transition-new(page) {
+      animation: 180ms ease-out both page-in-right;
+    }
+    :root[data-page-transition='back']::view-transition-old(page) {
+      animation: 180ms ease-out both page-out-right;
+    }
+    :root[data-page-transition='back']::view-transition-new(page) {
+      animation: 180ms ease-out both page-in-left;
+    }
+  }
+  @keyframes page-out-left {
+    to {
+      opacity: 0;
+      transform: translateX(-12%);
+    }
+  }
+  @keyframes page-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(12%);
+    }
+  }
+  @keyframes page-out-right {
+    to {
+      opacity: 0;
+      transform: translateX(12%);
+    }
+  }
+  @keyframes page-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-12%);
+    }
+  }
+}

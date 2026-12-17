@@ -10,6 +10,7 @@ import { GuideSheet } from '../guide/GuideSheet';
 import { Insights } from '../insights/Insights';
 import { Settings } from '../settings/Settings';
 import { useAppBadge, useShortcuts } from '../state/device';
+import { useHistory } from '../state/history';
 import { createSharedData } from '../state/sharedData';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
@@ -228,6 +229,7 @@ function useLaunches() {
 
 export function Shell() {
   const { nav, data } = useApp();
+  useHistory(nav);
   useAppKeys();
   useLaunches();
   useAppBadge(data.observations);

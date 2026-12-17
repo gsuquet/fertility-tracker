@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { onSettled } from 'solid-js';
+import { useLayer } from '../state/history';
 import './dialog.css';
 
 /** A modal dialog. Escape and the backdrop ask `onClose`, which decides. */
@@ -11,6 +12,8 @@ export function Dialog(props: {
   children: JSX.Element;
 }) {
   let dialog!: HTMLDialogElement;
+  // Back closes the dialog as Escape does
+  useLayer(() => props.onClose());
   onSettled(() => {
     dialog.showModal();
     return () => dialog.close();

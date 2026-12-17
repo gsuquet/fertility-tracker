@@ -13,6 +13,7 @@ import { ExportPage } from './exportPage';
 import { RestorePage } from './restorePage';
 import { DevicesPage, PartnerPage } from '../sync/SyncPage';
 import { Group, Row, useAgo } from './rows';
+import { useLayer } from '../state/history';
 import './settings.css';
 
 export type SettingsPage =
@@ -174,10 +175,21 @@ function Home() {
   );
 }
 
+function Layer(props: { close: () => void }) {
+  useLayer(() => props.close());
+  return null;
+}
+
 /** The settings, as a page that replaces the tab, with a page for each group of choices. */
 export function Settings(props: { page: string }) {
+  const { nav } = useApp();
+  // Back goes from a page of the settings to their home, then out of the settings
+  useLayer(() => nav.closeSettings());
   return (
     <div class="settings">
+      <Show when={props.page !== 'home'}>
+        <Layer close={() => nav.openSettings()} />
+      </Show>
       <Switch fallback={<Home />}>
         <Match when={props.page === 'backup'}>
           <BackupPage />
