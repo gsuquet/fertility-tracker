@@ -1,0 +1,69 @@
+import { phaseArc } from '../ringGeometry';
+import { fireEvent, screen } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
+import { addDays, getTodayStr } from '../../../utils/dateUtils';
+import { storeDemo, storeObservations } from '../../test/data';
+import { renderWithApp } from '../../test/render';
+import { Today } from '../Today';
+
+const today = getTodayStr();
+
+describe('CycleRing', () => {
+  it('moves the selected day with the keys of a slider', () => {
+    storeDemo();
+    const { app } = renderWithApp(() => <Today />);
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAccessibleName('Cycle 2, day 28 of 28');
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+    flush();
+    expect(app.nav.selected()).toBe(addDays(today, -1));
+    fireEvent.keyDown(slider, { key: 'Home' });
+    flush();
+    expect(slider).toHaveAttribute('aria-valuenow', '1');
+    expect(slider.getAttribute('aria-valuetext')).toMatch(/cycle day 1, Bleeding$/);
+    fireEvent.keyDown(slider, { key: 'PageUp' });
+    flush();
+    expect(slider).toHaveAttribute('aria-valuenow', '8');
+    expect(screen.getByText('Before Peak')).toBeInTheDocument();
+    expect(screen.getByText('5 days')).toBeInTheDocument();
+    fireEvent.keyDown(slider, { key: 'End' });
+    fireEvent.keyDown(slider, { key: 'Tab' });
+    flush();
+    expect(app.nav.selected()).toBe(today);
+    expect(screen.getByText('Since Peak')).toBeInTheDocument();
+  });
+
+  it('selects a day by a tap, and names the count with its number', () => {
+    storeDemo();
+    const { app, container } = renderWithApp(() => <Today />);
+    const counts = container.querySelectorAll('.ring-day.stamp-lightGreen');
+    fireEvent.click(counts[1] as Element);
+    flush();
+    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toMatch(/Count of three 2$/);
+    expect(app.nav.selected()).toBe(addDays(today, -13));
+    expect(container.querySelectorAll('.ring-label')).toHaveLength(5);
+  });
+
+  it('shows a cycle without a Peak Day, and an older cycle', () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -40), bleeding: 'H' },
+      { id: 'b', date: addDays(today, -39), stretch: '0' },
+      { id: 'c', date: addDays(today, -37), stretch: '0' },
+      { id: 'd', date: addDays(today, -3), bleeding: 'H' },
+    ]);
+    const { app } = renderWithApp(() => <Today />);
+    expect(screen.getByText('Not found yet')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    app.nav.select(addDays(today, -38));
+    flush();
+    expect(screen.getByText('None this cycle')).toBeInTheDocument();
+    expect(screen.getByRole('slider')).toHaveAccessibleName('Cycle 1, day 3 of 4');
+  });
+});
+
+describe('ringGeometry', () => {
+  it('draws a phase arc longer than half the ring the long way round', () => {
+    expect(phaseArc(0, 20, 28)).toMatch(/A126 126 0 1 1/);
+    expect(phaseArc(0, 5, 28)).toMatch(/A126 126 0 0 1/);
+  });
+});

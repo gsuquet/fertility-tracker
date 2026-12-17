@@ -28,6 +28,7 @@ const NON_TEXT_PROPS = new Set([
   'describedBy',
   'panelClassName',
   'idPrefix',
+  'name',
 ]);
 
 /** Codes and symbols that are the same in each language */

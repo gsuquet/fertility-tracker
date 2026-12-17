@@ -1,0 +1,119 @@
+@layer components {
+  .shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--page);
+  }
+  .app-header {
+    height: 56px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    width: 32px;
+    height: 32px;
+    margin: 0 4px 0 8px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .grow {
+    flex: 1;
+  }
+  .icon-button {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 0;
+    background: transparent;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    padding: 0;
+  }
+  .text-button {
+    height: 44px;
+    flex: none;
+    border: 0;
+    background: transparent;
+    border-radius: 12px;
+    padding: 0 8px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--accent-ink);
+  }
+  .date-nav {
+    display: flex;
+    align-items: center;
+  }
+  .date-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+  .date-title button {
+    border: 0;
+    background: transparent;
+    padding: 0 2px;
+    min-width: 96px;
+    height: 44px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .page-title {
+    margin: 0 0 0 12px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .page {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .tab-bar {
+    height: 60px;
+    flex: none;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: stretch;
+    padding: 0 4px 4px;
+  }
+  .tab-bar button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-top: 2px solid transparent;
+    color: var(--muted);
+    padding: 0;
+  }
+  .tab-bar button span {
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+  .tab-bar button[aria-current='page'] {
+    color: var(--accent-ink);
+    border-top-color: var(--accent-ink);
+  }
+  .tab-bar button[aria-current='page'] span {
+    font-weight: 700;
+  }
+}

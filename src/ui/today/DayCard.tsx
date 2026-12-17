@@ -1,0 +1,196 @@
+import { For, Show, createMemo } from 'solid-js';
+import { copyableCode } from '../../domain/observationForm';
+import { addDays, getTodayStr } from '../../utils/dateUtils';
+import type { Observation } from '../../types/crms';
+import { useApp } from '../app/context';
+import { Icon } from '../components/Icon';
+import { Stamp } from '../components/Stamp';
+import { stampName } from '../components/stamp';
+import type { DayView } from '../model/day';
+import type { GuideKey } from '../state/nav';
+import './dayCard.css';
+
+const guideKeyOf = (day: DayView): GuideKey => {
+  if (day.obs?.isPeakDay) return 'P';
+  const keys = { RED: 'R', DARK_GREEN: 'G', WHITE_BABY: 'W', YELLOW: 'Y' } as const;
+  if (day.count) return 'L';
+  return keys[day.kind as keyof typeof keys] ?? 'E';
+};
+
+/** The selected day: its stamp, code, notes and marks, and Log or Edit. Both states have one height. */
+export function DayCard(props: { day: DayView }) {
+  const { i18n, data, nav } = useApp();
+  const t = () => i18n.dict().dayCard;
+  const isToday = () => props.day.date === getTodayStr();
+  const short = (date: string) => i18n.date(date, { day: 'numeric', month: 'short' });
+  const name = () =>
+    stampName(i18n.dict(), props.day.kind, {
+      peak: props.day.obs?.isPeakDay,
+      intercourse: props.day.obs?.intercourse,
+    });
+
+  const extras = createMemo(() => {
+    const obs = props.day.obs;
+    if (!obs) return [];
+    const list: { tag: string; kind: 'i' | 'pain' | 'note'; text: string }[] = [];
+    if (obs.intercourse) list.push({ tag: t().tagI, kind: 'i', text: t().intercourse });
+    if (obs.symptoms?.length) {
+      const text = obs.symptoms.map(s => t().symptoms[s]).join(', ');
+      list.push({ tag: t().tagPain, kind: 'pain', text });
+    }
+    if (obs.notes) list.push({ tag: t().tagNote, kind: 'note', text: obs.notes });
+    if (list.length <= 2) return list;
+    const second = list[1] as (typeof list)[number];
+    return [
+      list[0] as (typeof list)[number],
+      { ...second, text: i18n.format(t().more, { text: second.text, n: list.length - 2 }) },
+    ];
+  });
+
+  const yesterday = createMemo(() => {
+    const date = addDays(props.day.date, -1);
+    return data.observations().find(o => o.date === date);
+  });
+  const previous = createMemo(() => {
+    const obs = yesterday();
+    return obs ? copyableCode(obs) : null;
+  });
+
+  const copyPrevious = () => {
+    const obs = yesterday() as Observation;
+    data.saveObservation({
+      date: props.day.date,
+      bleeding: obs.bleeding,
+      stretch: obs.stretch,
+      modifiers: obs.modifiers,
+      frequency: obs.frequency,
+    });
+    nav.showToast(
+      i18n.format(t().savedAs, { date: short(props.day.date), code: previous() as string })
+    );
+  };
+
+  const addIntercourse = () => {
+    data.saveObservation({ ...props.day.obs, intercourse: true });
+    nav.showToast(i18n.format(t().addedI, { date: short(props.day.date) }));
+  };
+
+  return (
+    <section class="day-card" aria-label={t().label} data-phase={props.day.phase}>
+      <div class="day-card-top">
+        <button
+          type="button"
+          class="day-card-learn"
+          aria-label={i18n.format(t().learn, { name: name() })}
+          onClick={() => nav.openGuide(guideKeyOf(props.day))}
+        >
+          <Stamp
+            kind={props.day.kind}
+            size={56}
+            peak={props.day.obs?.isPeakDay}
+            intercourse={props.day.obs?.intercourse}
+            decorative
+          />
+        </button>
+        <div class="day-card-text">
+          <div class="day-card-code">
+            <Show
+              when={props.day.obs?.codeString}
+              fallback={<span class="day-card-none">{t().noObservation}</span>}
+            >
+              {code => <span class="mono">{code()}</span>}
+            </Show>
+          </div>
+          <span class="day-card-name">
+            {props.day.obs ? name().split(',')[0] : isToday() ? t().logToday : t().nothingLogged}
+          </span>
+        </div>
+        <Show when={props.day.obs}>
+          <button
+            type="button"
+            class="day-card-edit"
+            aria-label={t().edit}
+            onClick={() => nav.openLog(props.day.date)}
+          >
+            <Icon name="edit" size={20} stroke={2} />
+          </button>
+        </Show>
+      </div>
+      <div class="day-card-bottom">
+        <Show
+          when={props.day.obs}
+          fallback={
+            <>
+              <button
+                type="button"
+                class="button-primary"
+                onClick={() => nav.openLog(props.day.date)}
+              >
+                {isToday()
+                  ? t().logTodayButton
+                  : i18n.format(t().logDay, { date: short(props.day.date) })}
+              </button>
+              <Show
+                when={previous()}
+                fallback={
+                  <button
+                    type="button"
+                    class="button-text"
+                    onClick={() => nav.openLog(props.day.date)}
+                  >
+                    {t().pickCode}
+                  </button>
+                }
+              >
+                {code => (
+                  <button type="button" class="button-text" onClick={copyPrevious}>
+                    {t().sameAsYesterday} <span class="mono">{code()}</span>
+                  </button>
+                )}
+              </Show>
+            </>
+          }
+        >
+          {obs => (
+            <>
+              <For each={extras()}>
+                {extra => (
+                  <div class="day-card-extra">
+                    <span class={['tag', `tag-${extra.kind}`]}>{extra.tag}</span>
+                    <span>{extra.text}</span>
+                  </div>
+                )}
+              </For>
+              <Show when={extras().length === 0}>
+                <div class="day-card-extra day-card-muted">{t().noExtras}</div>
+              </Show>
+              <Show when={extras().length < 2}>
+                <div class="day-card-adds">
+                  <Show when={!obs().intercourse}>
+                    <button type="button" class="chip-add" onClick={addIntercourse}>
+                      {t().addI}
+                    </button>
+                  </Show>
+                  <button
+                    type="button"
+                    class="chip-add"
+                    onClick={() => nav.openLog(props.day.date)}
+                  >
+                    {t().addNote}
+                  </button>
+                  <button
+                    type="button"
+                    class="chip-add"
+                    onClick={() => nav.openLog(props.day.date)}
+                  >
+                    {t().addPain}
+                  </button>
+                </div>
+              </Show>
+            </>
+          )}
+        </Show>
+      </div>
+    </section>
+  );
+}

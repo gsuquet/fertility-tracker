@@ -1,0 +1,71 @@
+@layer components {
+  .today {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 16px 28px;
+  }
+  .status-chips {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-status {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 15px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    background: var(--surface-quiet);
+    color: var(--ink-2);
+  }
+  .chip-cycle {
+    background: var(--selected);
+    color: var(--accent-ink);
+  }
+  .chip-phase {
+    background: var(--phase-bg);
+    color: var(--phase-ink);
+  }
+  [data-phase='none'],
+  [data-phase='nocode'] {
+    --phase-bg: var(--phase-none-bg);
+    --phase-ink: var(--phase-none-ink);
+  }
+  [data-phase='bleed'] {
+    --phase-bg: var(--phase-bleed-bg);
+    --phase-ink: var(--phase-bleed-ink);
+  }
+  [data-phase='dry'],
+  [data-phase='post'] {
+    --phase-bg: var(--phase-dry-bg);
+    --phase-ink: var(--phase-dry-ink);
+  }
+  [data-phase='fertile'] {
+    --phase-bg: var(--phase-fertile-bg);
+    --phase-ink: var(--phase-fertile-ink);
+  }
+  [data-phase='count'] {
+    --phase-bg: var(--phase-count-bg);
+    --phase-ink: var(--phase-count-ink);
+  }
+  [data-phase='peak'],
+  [data-phase='yellow'] {
+    --phase-bg: var(--phase-peak-bg);
+    --phase-ink: var(--phase-peak-ink);
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+  .ring-card {
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+  }
+}
