@@ -11,6 +11,7 @@ import { Insights } from '../insights/Insights';
 import { Settings } from '../settings/Settings';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
+import { AppSyncDialogs } from '../sync/AppSyncDialogs';
 import { Toast } from './Toast';
 import { useApp } from './context';
 import './shell.css';
@@ -156,6 +157,7 @@ export function Shell() {
       <TabBar />
       <Show when={nav.logDate()}>{date => <LogSheet date={date()} />}</Show>
       <Show when={nav.guide()}>{key => <GuideSheet focus={key()} />}</Show>
+      <AppSyncDialogs />
       <Toast />
     </div>
   );

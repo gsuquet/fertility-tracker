@@ -19,13 +19,24 @@ export function Group(props: { title: string; note?: string; children: JSX.Eleme
 }
 
 /** A row that opens a page or runs an action. */
-export function Row(props: { icon: IconName; label: string; value?: string; onClick: () => void }) {
+export function Row(props: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  hint?: string;
+  onClick: () => void;
+}) {
   return (
     <button type="button" class="settings-row" onClick={() => props.onClick()}>
       <span class="settings-row-icon" aria-hidden="true">
         <Icon name={props.icon} size={18} stroke={1.8} />
       </span>
-      <span class="settings-row-label">{props.label}</span>
+      <span class="settings-row-label">
+        {props.label}
+        <Show when={props.hint}>
+          <small>{props.hint}</small>
+        </Show>
+      </span>
       <Show when={props.value}>
         <span class="settings-row-value">{props.value}</span>
       </Show>

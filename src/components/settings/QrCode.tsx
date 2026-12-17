@@ -1,7 +1,7 @@
 /** The QR code of the invitation link. See docs/reference/screens/settings.md#qr-code. */
 import type React from 'react';
 import { useMemo } from 'react';
-import { qrMatrix } from './qrMatrix';
+import { qrMatrix } from '../../utils/qrMatrix';
 
 /** The light modules around the code, as the standard asks */
 const QUIET_ZONE = 4;

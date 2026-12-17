@@ -1,4 +1,4 @@
-import { qrMatrix } from '../qrMatrix';
+import { qrMatrix } from '../../../utils/qrMatrix';
 import { act, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { en } from '../../../i18n';

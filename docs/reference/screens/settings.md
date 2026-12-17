@@ -300,7 +300,7 @@ The owner device adds a device with an invitation, as [Adding a member](../../re
 
 [QrCode.tsx](../../../src/components/settings/QrCode.tsx) shows the invitation link as a QR code. On an Android phone, the system camera reads it. Thus, the application needs no camera permission. On iOS, a QR code opens Safari, so the user pastes the link in the installed application ([ADR 0012](../../records/adrs/0012-encrypted-sync-and-partner-sharing.md#adding-a-member)).
 
-- [qrMatrix.ts](../../../src/components/settings/qrMatrix.ts) makes the code in the browser. No other service sees the link.
+- [qrMatrix.ts](../../../src/utils/qrMatrix.ts) makes the code in the browser. No other service sees the link.
 - The code follows ISO/IEC 18004: byte mode with UTF-8, error correction level M, and versions 1 to 10. Version 10 holds 213 bytes. An invitation link has about 110 bytes.
 - `qrMatrix()` uses the smallest version that holds the text. It selects the mask with the lowest penalty of the standard.
 - The SVG has dark modules on a white background, with a quiet zone of 4 modules. The colors stay the same in the dark theme, because some cameras do not read a light code on a dark background.
