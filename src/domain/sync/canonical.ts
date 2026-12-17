@@ -55,8 +55,16 @@ export function toSyncDay(observation: ObservationInput): SyncDay {
 }
 
 /** A text that is the same for two equal canonical days. `null` is a deleted or missing day. */
-export const dayKey = (day: SyncDay | null): string =>
-  day === null ? 'null' : JSON.stringify(SYNC_DAY_FIELDS.map(field => day[field] ?? null));
+const keys = new WeakMap<SyncDay, string>();
+export const dayKey = (day: SyncDay | null): string => {
+  if (day === null) return 'null';
+  let key = keys.get(day);
+  if (key === undefined) {
+    key = JSON.stringify(SYNC_DAY_FIELDS.map(field => day[field] ?? null));
+    keys.set(day, key);
+  }
+  return key;
+};
 
 /** True when the two canonical days are the same. Two `null` values are the same. */
 export const sameDay = (a: SyncDay | null, b: SyncDay | null): boolean => dayKey(a) === dayKey(b);

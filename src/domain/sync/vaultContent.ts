@@ -42,6 +42,8 @@ const isCount = (value: unknown): value is number =>
 /** A real calendar date in the YYYY-MM-DD form. */
 const isDate = (value: unknown): value is string => {
   if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
+  const y = +value.slice(0, 4), m = +value.slice(5, 7), d = +value.slice(8, 10);
+  if (m >= 1 && m <= 12 && d >= 1 && d <= 28 && y >= 1) return true;
   const time = Date.parse(`${value}T00:00:00Z`);
   // An impossible month or day gives NaN, and 30 February moves to March
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);

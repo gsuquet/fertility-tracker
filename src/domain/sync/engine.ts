@@ -89,7 +89,7 @@ export async function syncOnce(input: SyncInput): Promise<SyncResult> {
   let state = input.state;
   // Without the observations key, the device reads the vault as a new device: it deletes no day
   if (input.observationsMissing) state = { ...state, local: [], base: null };
-  const stamped = stampLocalChanges(
+  const stamped = (input as { stamped?: boolean }).stamped ? { days: state.local, clock: state.clock } : stampLocalChanges(
     input.observationsMissing ? [] : input.observations,
     state.local,
     state.clock,

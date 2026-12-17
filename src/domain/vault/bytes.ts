@@ -13,9 +13,10 @@ const BASE64URL = /^[A-Za-z0-9_-]*$/;
 export function fromBase64Url(value: unknown): Uint8Array<ArrayBuffer> | null {
   if (typeof value !== 'string' || !BASE64URL.test(value) || value.length % 4 === 1) return null;
   const base64 = value.replaceAll('-', '+').replaceAll('_', '/');
-  return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')), char =>
-    char.charCodeAt(0)
-  );
+  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
 export const randomBytes = (length: number): Uint8Array<ArrayBuffer> =>

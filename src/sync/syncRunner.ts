@@ -59,7 +59,7 @@ export async function runSync(input: RunInput): Promise<RunResult> {
   const stamped = stampLocalChanges(observations, first.local, first.clock, input.now);
   const state = { ...first, local: stamped.days, clock: stamped.clock };
   try {
-    return await syncOnce({ ...input, state, store: vaultStoreOf(relay, keyStore, record) });
+    return await syncOnce({ ...input, stamped: true, state, store: vaultStoreOf(relay, keyStore, record) });
   } catch (error) {
     if (error instanceof VaultError) return { status: 'error', error, state };
     throw error;
