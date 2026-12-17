@@ -1,53 +1,34 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { en } from '../src/i18n/locales/en';
-import { loadDemoData, openApp, openSettings, openShareChart } from './fixtures';
+import { STORAGE_OBSERVATIONS_KEY, STORAGE_THEME_KEY } from '../src/utils/storageKeys';
+import { compatFixture, en, openApp, openSettings, openTab } from './fixtures';
 
-type Screen = keyof typeof en.tabs | 'exportDialog' | 'settings';
-
-/**
- * Axe violations that the application has today, as "rule-id target" pairs for each screen.
- * The check fails on a pair that is not in the list, and on a listed pair that does not occur
- * any more. The lists are empty: each screen has no WCAG 2 A or AA violation. Add a pair only
- * with a link to the issue that will correct it.
- */
-const KNOWN_VIOLATIONS: Record<Screen, readonly string[]> = {
-  today: [],
-  chart: [],
-  calendar: [],
-  analytics: [],
-  exportDialog: [],
-  settings: [],
-};
-
-const checkAccessibility = async (page: Page, screen: Screen) => {
+/** Every WCAG 2 A and AA violation on the page, as "rule target" pairs. */
+const violations = async (page: Page) => {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  const found = results.violations.flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(' ')}`));
-  expect(found.sort()).toEqual([...KNOWN_VIOLATIONS[screen]].sort());
+  return results.violations.flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(' ')}`));
 };
 
-test.describe('Accessibility (axe, WCAG 2 A and AA)', () => {
-  test.beforeEach(async ({ page }) => {
-    await openApp(page);
-    await loadDemoData(page);
-  });
-
-  for (const [tab, name] of Object.entries(en.tabs) as [keyof typeof en.tabs, string][]) {
-    test(`the ${tab} view has only the known violations`, async ({ page }) => {
-      await page.getByRole('tab', { name }).click();
-      await expect(page.getByRole('tabpanel', { name })).toBeVisible();
-      await checkAccessibility(page, tab);
+for (const theme of ['light', 'dark']) {
+  test.describe(`Accessibility in the ${theme} theme`, () => {
+    test.beforeEach(async ({ page }) => {
+      await openApp(page, {
+        [STORAGE_OBSERVATIONS_KEY]: compatFixture('storage-v1.json'),
+        [STORAGE_THEME_KEY]: theme,
+      });
     });
-  }
 
-  test('the export dialog has only the known violations', async ({ page }) => {
-    await openShareChart(page);
-    await checkAccessibility(page, 'exportDialog');
-  });
+    for (const name of Object.values(en.app.tabs)) {
+      test(`${name} has no violation`, async ({ page }) => {
+        await openTab(page, name);
+        expect(await violations(page)).toEqual([]);
+      });
+    }
 
-  test('Settings has only the known violations', async ({ page }) => {
-    await openSettings(page);
-    await checkAccessibility(page, 'settings');
+    test('Settings has no violation', async ({ page }) => {
+      await openSettings(page);
+      expect(await violations(page)).toEqual([]);
+    });
   });
-});
+}

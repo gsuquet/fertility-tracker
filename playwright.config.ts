@@ -13,10 +13,6 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  // The screen pages link to the ARIA snapshots (ADR 0006)
-  expect: {
-    toMatchAriaSnapshot: { pathTemplate: 'docs/reference/screens/snapshots/{arg}{ext}' },
-  },
   use: {
     baseURL,
     timezoneId: 'UTC',
@@ -25,16 +21,15 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: 'phoneLayout.spec.ts',
+      testIgnore: 'phone.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
         ...(executablePath ? { launchOptions: { executablePath } } : {}),
       },
     },
-    // RFC 0002: the rules of the phone layout, on a phone of 390 × 844 px
     {
       name: 'phone',
-      testMatch: 'phoneLayout.spec.ts',
+      testMatch: 'phone.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 390, height: 844 },

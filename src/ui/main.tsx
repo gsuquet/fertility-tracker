@@ -1,6 +1,7 @@
 import './styles/tokens.css';
 import './components/buttons.css';
 import { render } from '@solidjs/web';
+import { registerServiceWorker } from '../pwa/registerServiceWorker';
 import { App } from './app/App';
 
 const root = document.getElementById('root') as HTMLElement;
@@ -13,3 +14,5 @@ if (import.meta.env.DEV && window.location.hash === '#gallery') {
 } else {
   render(() => <App />, root);
 }
+
+void registerServiceWorker();

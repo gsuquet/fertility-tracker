@@ -2,6 +2,11 @@ import type * as Web from '@solidjs/web';
 
 const render = vi.fn();
 vi.mock('@solidjs/web', async original => ({ ...(await original()), render }));
+const registerServiceWorker = vi.fn(async () => undefined);
+vi.mock('../../pwa/registerServiceWorker', async original => ({
+  ...(await original()),
+  registerServiceWorker,
+}));
 
 /** Renders for real what main gave to render. */
 const renderedOnce = async () => {
@@ -20,8 +25,9 @@ describe('main entry point', () => {
   });
   afterEach(() => window.history.replaceState(null, '', '/'));
 
-  it('renders the app into #root', async () => {
+  it('renders the app into #root and registers the service worker', async () => {
     await import('../main');
+    expect(registerServiceWorker).toHaveBeenCalled();
     expect(render).toHaveBeenCalledWith(expect.any(Function), document.getElementById('root'));
     await renderedOnce();
   });
