@@ -21,6 +21,7 @@ export function createNav() {
   const [guide, setGuide] = createSignal<GuideKey | null>(null);
   const [settings, setSettings] = createSignal<string | null>(null);
   const [toast, setToast] = createSignal<Toast | null>(null);
+  const [launched, setLaunched] = createSignal<{ text: string } | null>(null);
   return {
     tab,
     selected,
@@ -28,6 +29,13 @@ export function createNav() {
     guide,
     settings,
     toast,
+    /** A backup file opened with the app, for the restore page. */
+    launched,
+    openRestore(text: string) {
+      setLaunched({ text });
+      setSettings('restore');
+    },
+    takeLaunched: () => setLaunched(null),
     go(next: Tab) {
       setSettings(null);
       setGuide(null);

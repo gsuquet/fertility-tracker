@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch } from 'solid-js';
+import { For, Match, Show, Switch, onSettled } from 'solid-js';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
@@ -15,6 +15,14 @@ import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
 import { AppSyncDialogs } from '../sync/AppSyncDialogs';
 import { needsAttention } from '../../utils/syncFailure';
+import {
+  clearLaunchShortcut,
+  listenForLaunches,
+  readLaunchShortcut,
+} from '../../utils/launchShortcut';
+import type { LaunchShortcut } from '../../utils/launchShortcut';
+import { readStorage } from '../../utils/storage';
+import { STORAGE_HAS_SEEN_WELCOME_KEY } from '../../utils/storageKeys';
 import { Notices } from './Notices';
 import { Toast } from './Toast';
 import { AppContext, useApp } from './context';
@@ -196,9 +204,32 @@ function useAppKeys() {
   });
 }
 
+/** The shortcuts of the app icon, and a backup file opened with the app. */
+function useLaunches() {
+  const { nav, sync } = useApp();
+  const open = (shortcut: LaunchShortcut) => {
+    if (shortcut === 'chart') {
+      nav.go('chart');
+      return;
+    }
+    nav.go('today');
+    // The welcome comes first, nobody changes the shared chart, and an open log keeps its draft
+    if (!readStorage(STORAGE_HAS_SEEN_WELCOME_KEY) || sync.sharedDays() !== null || nav.logDate())
+      return;
+    nav.openLog(getTodayStr());
+  };
+  const first = readLaunchShortcut();
+  onSettled(() => {
+    clearLaunchShortcut();
+    if (first) open(first);
+    listenForLaunches(open, text => nav.openRestore(text));
+  });
+}
+
 export function Shell() {
   const { nav, data } = useApp();
   useAppKeys();
+  useLaunches();
   useAppBadge(data.observations);
   return (
     <div class="shell">

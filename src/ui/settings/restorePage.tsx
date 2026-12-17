@@ -1,4 +1,4 @@
-import { Match, Show, Switch, createSignal } from 'solid-js';
+import { Match, Show, Switch, createEffect, createSignal } from 'solid-js';
 import { summarizeObservations } from '../../domain/backupImport';
 import type { ImportMode } from '../../domain/backupImport';
 import { decryptBackup, parseEncryptedBackup } from '../../domain/encryptedBackup';
@@ -29,6 +29,15 @@ export function RestorePage() {
     else if (parseObservationData(text)) setStep({ kind: 'preview', text });
     else setStep({ kind: 'pick', error: 'invalid' });
   };
+  // A backup file opened with the app, at the start or while the page shows
+  createEffect(
+    () => nav.launched(),
+    file => {
+      if (!file) return;
+      nav.takeLaunched();
+      read(file.text);
+    }
+  );
   const choose = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
     if (!file) return;
