@@ -2,13 +2,7 @@
 import type { VaultError } from '../sync/deviceVault';
 
 export type SyncFailure =
-  | 'noConnection'
-  | 'unavailable'
-  | 'wrongHost'
-  | 'busy'
-  | 'badCode'
-  | 'signIn'
-  | 'failed';
+  'noConnection' | 'unavailable' | 'wrongHost' | 'busy' | 'badCode' | 'signIn' | 'failed';
 
 /** The cause of a failure, for an alert. The name, not instanceof: the vault code loads late. */
 export const failureOf = (error: unknown, recovering = false): SyncFailure => {

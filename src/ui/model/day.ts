@@ -5,15 +5,7 @@ import type { StampKind } from '../components/stamp';
 import type { StampKey } from '../state/nav';
 
 export type Phase =
-  | 'none'
-  | 'nocode'
-  | 'bleed'
-  | 'peak'
-  | 'fertile'
-  | 'count'
-  | 'yellow'
-  | 'post'
-  | 'dry';
+  'none' | 'nocode' | 'bleed' | 'peak' | 'fertile' | 'count' | 'yellow' | 'post' | 'dry';
 
 export interface CycleOn {
   cycle: Cycle;
