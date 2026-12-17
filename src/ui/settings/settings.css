@@ -133,7 +133,7 @@
     margin: 0;
     accent-color: var(--primary);
   }
-  .settings-choice span {
+  .settings-choice > span {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -278,5 +278,57 @@
   .settings-panel .settings-choices {
     border-radius: 12px;
     box-shadow: none;
+  }
+}
+
+@layer components {
+  .settings-choices > legend.settings-heading {
+    float: left;
+    width: 100%;
+    padding: 14px 16px 8px;
+  }
+  .settings-choices > legend + .settings-choice {
+    clear: both;
+    border-top: 1px solid var(--line);
+  }
+  .settings-cycle-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .settings-tag {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--surface-sunk);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .settings-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .print-image {
+    display: none;
+  }
+  @media print {
+    @page {
+      size: landscape;
+      margin: 10mm;
+    }
+    body {
+      background: #fff;
+    }
+    body * {
+      visibility: hidden;
+    }
+    .print-image {
+      display: block;
+      visibility: visible;
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+    }
   }
 }

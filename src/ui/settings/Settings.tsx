@@ -6,6 +6,7 @@ import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { AboutPage, LanguagePage, ThemePage } from './appPages';
 import { BackupPage } from './backupPage';
+import { ExportPage } from './exportPage';
 import { RestorePage } from './restorePage';
 import { Group, Row, useAgo } from './rows';
 import './settings.css';
@@ -162,6 +163,9 @@ export function Settings(props: { page: string }) {
         </Match>
         <Match when={props.page === 'restore'}>
           <RestorePage />
+        </Match>
+        <Match when={props.page === 'export'}>
+          <ExportPage />
         </Match>
         <Match when={props.page === 'language'}>
           <LanguagePage />

@@ -412,6 +412,19 @@ export const en = {
     disclaimer:
       'Not a medical device. The app applies the CrMS charting rules to your observations. It never predicts fertile days from the calendar. Use it with a certified FertilityCare Practitioner.',
     source: 'Source code',
+    export: {
+      cycles: 'Cycles to include',
+      cycle: 'Cycle {n}',
+      current: 'Current',
+      days: { one: '{n} day', other: '{n} days' },
+      empty:
+        'Your chart is empty. The chart has a blank cycle that starts today, to fill in by hand.',
+      pdf: 'Download PDF',
+      print: 'Print',
+      note: 'A landscape chart with 35 days a row, the stamps, the codes and a legend, ready for your practitioner.',
+      saved: 'PDF saved',
+      failed: 'This browser could not draw the chart. Try again with fewer cycles.',
+    },
     restore: {
       intro:
         'Choose a backup file of this app: a .ftbackup file, or a .json file from an older version.',
@@ -469,6 +482,27 @@ export const en = {
       restoreBody: 'Your chart is replaced by this copy ({count}). You can undo right after.',
       restored: 'Copy restored',
     },
+  },
+  chartFile: {
+    printExport: {
+      title: 'Creighton Model FertilityCare System Chart Report',
+      subtitle: 'Clinical Chart Export • Landscape 35-Day Grid View',
+      exportDate: 'Export Date: {date}',
+      cyclesIncluded: 'Cycles Included: {count}',
+    },
+    chartStrip: {
+      cycleBadge: 'Cycle',
+      cycleDays: '{count} days',
+      peakShort: 'P Day {day}',
+      legendTitle: 'Creighton Model Chart Stamp Key:',
+      legendMenses: 'Menses (Bleeding)',
+      legendDry: 'Dry / Infertile',
+      legendFertile: 'Pre-Peak (Fertile Mucus)',
+      legendPostPeak: 'Post-Peak Count (1, 2, 3)',
+      legendPeakDay: 'Peak Day (P)',
+    },
+    common: { monthDay: '{month}-{day}' },
+    labels: { intercourse: 'Intercourse (I)' },
   },
   shell: {
     brand: 'Fertility tracker',

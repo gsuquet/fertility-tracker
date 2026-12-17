@@ -6,6 +6,7 @@ import { makeObservation } from '../../test/factories';
 import type { Cycle } from '../../types/crms';
 import type { ChartImageLayout, DrawOp } from '../chartImage';
 import {
+  chartImageUrl,
   IMAGE_COLORS,
   IMAGE_SCALE,
   IMAGE_WIDTH,
@@ -393,6 +394,13 @@ describe('saveChartFile', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
     await expect(saveChartFile(cycles(), en, 'cycle-1', 'pdf')).resolves.toBe('failed');
     expect(click).not.toHaveBeenCalled();
+  });
+
+  it('gives the PNG image to print, or null when the browser cannot draw it', () => {
+    fakeCanvas();
+    expect(chartImageUrl(cycles(), en)).toMatch(/^data:image\/png;base64,/);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    expect(chartImageUrl(cycles(), en)).toBeNull();
   });
 
   it('fails when the browser gives another image format', async () => {

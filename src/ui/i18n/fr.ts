@@ -428,6 +428,19 @@ export const fr: Dictionary = {
     disclaimer:
       'Ce n’est pas un dispositif médical. L’app applique les règles de notation du CrMS à vos observations. Elle ne prédit jamais les jours fertiles d’après le calendrier. À utiliser avec une praticienne FertilityCare certifiée.',
     source: 'Code source',
+    export: {
+      cycles: 'Cycles à inclure',
+      cycle: 'Cycle {n}',
+      current: 'En cours',
+      days: { one: '{n} jour', other: '{n} jours' },
+      empty:
+        'Votre tableau est vide. Le tableau a un cycle vierge qui commence aujourd’hui, à remplir à la main.',
+      pdf: 'Télécharger le PDF',
+      print: 'Imprimer',
+      note: 'Un tableau en paysage avec 35 jours par ligne, les timbres, les codes et une légende, prêt pour votre praticienne.',
+      saved: 'PDF enregistré',
+      failed: 'Ce navigateur n’a pas pu dessiner le tableau. Réessayez avec moins de cycles.',
+    },
     restore: {
       intro:
         'Choisissez un fichier de sauvegarde de l’app : un fichier .ftbackup, ou un fichier .json d’une ancienne version.',
@@ -487,6 +500,27 @@ export const fr: Dictionary = {
         'Votre tableau est remplacé par cette copie ({count}). Vous pourrez annuler juste après.',
       restored: 'Copie restaurée',
     },
+  },
+  chartFile: {
+    printExport: {
+      title: 'Rapport de graphique du Modèle Creighton FertilityCare System',
+      subtitle: 'Export clinique du graphique • Grille de 35 jours en paysage',
+      exportDate: 'Date d’export : {date}',
+      cyclesIncluded: 'Cycles inclus : {count}',
+    },
+    chartStrip: {
+      cycleBadge: 'Cycle',
+      cycleDays: '{count} jours',
+      peakShort: 'P jour {day}',
+      legendTitle: 'Légende des timbres du Modèle Creighton :',
+      legendMenses: 'Règles (saignement)',
+      legendDry: 'Sec / infertile',
+      legendFertile: 'Pré-Sommet (glaire fertile)',
+      legendPostPeak: 'Compte Post-Sommet (1, 2, 3)',
+      legendPeakDay: 'Jour Sommet (P)',
+    },
+    common: { monthDay: '{day}/{month}' },
+    labels: { intercourse: 'Rapports Sexuels (I)' },
   },
   shell: {
     brand: 'Suivi de fertilité',
