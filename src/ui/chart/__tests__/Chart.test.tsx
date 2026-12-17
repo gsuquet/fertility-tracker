@@ -149,23 +149,61 @@ describe('Chart', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('scrolls the rows together, to the last days', async () => {
+  const fakeLayout = () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element
+    ) {
+      const scrolled = (this.closest('.chart-scroll') as HTMLElement).scrollLeft;
+      return { left: 0, right: 500 - scrolled } as DOMRect;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+  };
+  const longCycles = () =>
     storeObservations([
       { id: 'a', date: addDays(today, -40), bleeding: 'H' },
       { id: 'c', date: addDays(today, -15), stretch: '0' },
       { id: 'b', date: addDays(today, -10), bleeding: 'H' },
     ]);
+  const scrolls = () => [...document.querySelectorAll<HTMLElement>('.chart-scroll')];
+  const frame = () => new Promise(requestAnimationFrame);
+
+  it('opens on today, and scrolls the rows together', async () => {
+    fakeLayout();
+    longCycles();
     const { app } = renderWithApp(() => <Shell />);
     app.nav.go('chart');
     flush();
-    const [first, second] = document.querySelectorAll<HTMLElement>('.chart-scroll');
-    await new Promise(requestAnimationFrame);
+    await frame();
     expect(document.querySelectorAll('.chart-blank')).toHaveLength(15);
+    expect(scrolls().map(row => row.scrollLeft)).toEqual([216, 216]);
+    const [first, second] = scrolls();
     first!.scrollLeft = 120;
     fireEvent.scroll(first as HTMLElement);
     expect(second?.scrollLeft).toBe(120);
     fireEvent.scroll(first as HTMLElement);
     expect(second?.scrollLeft).toBe(120);
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the place when the days change, and goes back to today on a new view', async () => {
+    fakeLayout();
+    longCycles();
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    await frame();
+    const [first] = scrolls();
+    first!.scrollLeft = 40;
+    fireEvent.scroll(first as HTMLElement);
+    app.data.saveObservation({ date: addDays(today, -5), stretch: '0' });
+    flush();
+    await frame();
+    expect(scrolls().map(row => row.scrollLeft)).toEqual([40, 40]);
+    await userEvent.click(screen.getByRole('button', { name: 'Stamps' }));
+    flush();
+    await frame();
+    expect(scrolls().map(row => row.scrollLeft)).toEqual([216, 216]);
+    vi.restoreAllMocks();
   });
 
   it('says how the chart starts when there is no day', () => {

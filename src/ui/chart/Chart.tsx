@@ -9,7 +9,7 @@ import { Stamp } from '../components/Stamp';
 import { guideKeyOf } from '../model/day';
 import { DaySheet } from '../today/DaySheet';
 import type { Align, ChartCell, ChartRow } from './chartModel';
-import { buildChart, columnLabel } from './chartModel';
+import { buildChart, columnLabel, scrollToShow } from './chartModel';
 import './chart.css';
 
 const LONG_PRESS = 500;
@@ -60,25 +60,48 @@ export function Chart() {
     setOpen(true);
   };
 
+  /** The scroll of the rows, shared by all: null until the chart puts today in view. */
+  let left: number | null = null;
+  const scrolls = () => document.querySelectorAll<HTMLElement>('.chart-scroll');
+  const place = () => {
+    if (left === null) {
+      const cell = document.querySelector<HTMLElement>('.chart-today');
+      if (!cell) return;
+      const box = cell.closest('.chart-scroll') as HTMLElement;
+      const right =
+        cell.getBoundingClientRect().right - box.getBoundingClientRect().left + box.scrollLeft;
+      left = scrollToShow(right, box.clientWidth);
+    }
+    for (const row of scrolls()) row.scrollLeft = left;
+  };
+  const nextFrame = (run: () => void) => {
+    const frame = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(frame);
+  };
+
   const syncScroll = (event: Event) => {
     const source = event.currentTarget as HTMLElement;
-    for (const row of document.querySelectorAll<HTMLElement>('.chart-scroll')) {
+    left = source.scrollLeft;
+    for (const row of scrolls()) {
       if (row !== source && Math.abs(row.scrollLeft - source.scrollLeft) > 1) {
         row.scrollLeft = source.scrollLeft;
       }
     }
   };
 
+  const hasRows = createMemo(() => chart().rows.length > 0);
+  // A new view of the chart opens on today.
   createEffect(
-    () => [chart(), mode()],
+    () => [align(), mode(), hasRows()],
     () => {
-      const frame = requestAnimationFrame(() => {
-        for (const row of document.querySelectorAll<HTMLElement>('.chart-scroll')) {
-          row.scrollLeft = row.scrollWidth;
-        }
-      });
-      return () => cancelAnimationFrame(frame);
+      left = null;
+      return nextFrame(place);
     }
+  );
+  // New days, or more rows, keep the place in the chart.
+  createEffect(
+    () => [chart(), shown()],
+    () => nextFrame(place)
   );
 
   const segment = (label: string, on: boolean, choose: () => void) => (
