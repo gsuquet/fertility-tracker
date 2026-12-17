@@ -91,7 +91,7 @@
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
-  .gauge-foot span:nth-child(2) {
+  .gauge-foot > :nth-child(2) {
     font-size: 0.75rem;
   }
   .insights-rings {

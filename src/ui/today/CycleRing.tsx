@@ -243,7 +243,6 @@ export function CycleRing(props: { cycle: CycleOn; isLatest: boolean }) {
           })()}
         </Show>
       </svg>
-      {/* biome-ignore lint/a11y/useFocusableInteractive: Solid 2 writes tabindex in lower case, which the rule does not read */}
       <div
         class="ring-center"
         role="slider"
