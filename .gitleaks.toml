@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+# The keys of the sync fixture are test keys, made for the golden files of 1.70.3
+[[allowlists]]
+description = "Test keys of the compatibility fixtures"
+paths = ['''^src/compat/fixtures/sync\.json$''']
