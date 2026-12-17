@@ -370,8 +370,50 @@ export const fr: Dictionary = {
       'Pour un suivi personnel et l’éducation seulement. Ce n’est pas un dispositif médical. À utiliser avec une praticienne FertilityCare certifiée.',
     empty: 'Les analyses apparaissent dès que vous notez votre premier cycle.',
   },
+  lock: {
+    title: 'Suivi de fertilité est verrouillé',
+    body: 'Saisissez votre code pour ouvrir votre tableau.',
+    passcode: 'Code',
+    unlock: 'Déverrouiller',
+    working: 'Déverrouillage…',
+    wrong: 'Code incorrect. Réessayez.',
+    forgot: 'Code oublié ?',
+    forgotTitle: 'Effacer cet appareil ?',
+    forgotBody:
+      'Sans le code, personne ne peut lire le tableau de cet appareil, pas même l’application. Vous pouvez effacer cet appareil, puis restaurer un fichier de sauvegarde ou rejoindre à nouveau votre synchronisation.',
+    erase: 'Effacer',
+  },
   settings: {
     title: 'Réglages',
+    lock: {
+      intro:
+        'Le verrou chiffre votre tableau dans ce navigateur. L’application demande alors le code à l’ouverture.',
+      passcode: 'Nouveau code',
+      again: 'Confirmer le code',
+      tooShort: 'Utilisez au moins {n} caractères.',
+      mismatch: 'Les deux codes ne sont pas identiques.',
+      turnOn: 'Activer le verrou',
+      working: 'Chiffrement…',
+      warning:
+        'Personne ne peut réinitialiser un code oublié. Gardez un fichier de sauvegarde ou la synchronisation, pour pouvoir effacer cet appareil et retrouver votre tableau.',
+      on: 'Le verrou est activé. Votre tableau est chiffré dans ce navigateur.',
+      after: 'Verrouiller après',
+      afterOptions: {
+        1: '1 minute en arrière-plan',
+        5: '5 minutes en arrière-plan',
+        15: '15 minutes en arrière-plan',
+      },
+      lockNow: 'Verrouiller maintenant',
+      turnOff: 'Désactiver le verrou',
+      offTitle: 'Désactiver le verrou ?',
+      offBody: 'Votre tableau est à nouveau enregistré sans chiffrement dans ce navigateur.',
+      offOk: 'Désactiver',
+      failed: 'Le verrou n’a pas pu être modifié. Réessayez.',
+      limits:
+        'Le verrou protège le tableau quand quelqu’un d’autre ouvre l’application ou copie les données du navigateur. Il ne protège pas contre un logiciel malveillant sur un appareil déverrouillé.',
+    },
+    lockOn: 'Activé',
+    lockOff: 'Désactivé',
     pages: {
       backup: 'Sauvegarder',
       restore: 'Restaurer',
@@ -384,6 +426,7 @@ export const fr: Dictionary = {
       install: 'Installer l’application',
       shortcuts: 'Raccourcis clavier',
       about: 'À propos',
+      lock: 'Verrou de l’application',
     },
     groups: {
       data: 'Vos données',

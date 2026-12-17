@@ -356,8 +356,50 @@ export const en = {
       'For personal records and education only. Not a medical device. Use it with a certified FertilityCare Practitioner.',
     empty: 'Insights appear once you log your first cycle.',
   },
+  lock: {
+    title: 'Fertility tracker is locked',
+    body: 'Enter your passcode to open your chart.',
+    passcode: 'Passcode',
+    unlock: 'Unlock',
+    working: 'Unlocking…',
+    wrong: 'Wrong passcode. Try again.',
+    forgot: 'Forgot the passcode?',
+    forgotTitle: 'Erase this device?',
+    forgotBody:
+      'Without the passcode, nobody can read the chart on this device, not even the app. You can erase this device, then restore a backup file or join your sync again.',
+    erase: 'Erase',
+  },
   settings: {
     title: 'Settings',
+    lock: {
+      intro:
+        'The app lock encrypts your chart in this browser. The app then asks for the passcode when it opens.',
+      passcode: 'New passcode',
+      again: 'Passcode again',
+      tooShort: 'Use at least {n} characters.',
+      mismatch: 'The two passcodes are not the same.',
+      turnOn: 'Turn on the app lock',
+      working: 'Encrypting…',
+      warning:
+        'Nobody can reset a forgotten passcode. Keep a backup file or the sync, so that you can erase this device and get your chart back.',
+      on: 'The app lock is on. Your chart is encrypted in this browser.',
+      after: 'Lock after',
+      afterOptions: {
+        1: '1 minute in the background',
+        5: '5 minutes in the background',
+        15: '15 minutes in the background',
+      },
+      lockNow: 'Lock now',
+      turnOff: 'Turn off the app lock',
+      offTitle: 'Turn off the app lock?',
+      offBody: 'Your chart is stored without encryption in this browser again.',
+      offOk: 'Turn off',
+      failed: 'The app lock could not be changed. Try again.',
+      limits:
+        'The lock protects the chart when somebody else opens the app or copies the browser data. It does not protect against harmful software on an unlocked device.',
+    },
+    lockOn: 'On',
+    lockOff: 'Off',
     pages: {
       backup: 'Back up',
       restore: 'Restore',
@@ -370,6 +412,7 @@ export const en = {
       install: 'Install the app',
       shortcuts: 'Keyboard shortcuts',
       about: 'About',
+      lock: 'App lock',
     },
     groups: {
       data: 'Your data',

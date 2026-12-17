@@ -12,6 +12,7 @@ import { isBadgeSupported } from '../../pwa/appBadge';
 import { useHapticsOn, useInstallMode } from '../state/device';
 import { isHapticsSupported, setHapticsEnabled } from '../../utils/haptics';
 import { ExportPage } from './exportPage';
+import { LockPage } from './lockPage';
 import { RestorePage } from './restorePage';
 import { DevicesPage, PartnerPage } from '../sync/SyncPage';
 import { Group, Row, Toggle, useAgo } from './rows';
@@ -30,7 +31,8 @@ export type SettingsPage =
   | 'badge'
   | 'install'
   | 'shortcuts'
-  | 'about';
+  | 'about'
+  | 'lock';
 
 function Status() {
   const { i18n, data, nav } = useApp();
@@ -100,7 +102,7 @@ function Status() {
 }
 
 function Home() {
-  const { i18n, data, nav, theme, backups } = useApp();
+  const { i18n, data, nav, theme, backups, lock } = useApp();
   const t = () => i18n.dict().settings;
   const [asking, setAsking] = createSignal<'delete' | 'erase' | null>(null);
   const open = (page: SettingsPage) => () => nav.openSettings(page);
@@ -127,6 +129,12 @@ function Home() {
         <Row icon="down" label={t().pages.backup} onClick={open('backup')} />
         <Row icon="up" label={t().pages.restore} onClick={open('restore')} />
         <Row icon="print" label={t().pages.export} onClick={open('export')} />
+        <Row
+          icon="lock"
+          label={t().pages.lock}
+          value={lock.record() ? t().lockOn : t().lockOff}
+          onClick={open('lock')}
+        />
       </Group>
       <Group title={t().groups.sync} note={t().groups.syncNote}>
         <Row icon="phone" label={t().pages.devices} onClick={open('devices')} />
@@ -255,6 +263,9 @@ export function Settings(props: { page: string }) {
         </Match>
         <Match when={props.page === 'about'}>
           <AboutPage />
+        </Match>
+        <Match when={props.page === 'lock'}>
+          <LockPage />
         </Match>
       </Switch>
     </div>

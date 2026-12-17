@@ -212,7 +212,7 @@ describe('DevicesPage', () => {
     await until(() => screen.getByRole('button', { name: /^Recover with a code/ }));
     storeObservations([]);
     app.data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
-    app.data.clearAllData();
+    app.data.importDataJson('[]');
     flush();
     click(/^Recover with a code/);
     const recover = dialog('Recover with a code');

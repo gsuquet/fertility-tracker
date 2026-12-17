@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { AppContext } from '../app/context';
 import type { App } from '../app/context';
 import { createI18n } from '../i18n/i18n';
+import { createAppLock } from '../state/appLock';
 import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
@@ -31,6 +32,7 @@ export function renderWithApp(
       sync: createSync(data, load),
       nav: createNav(),
       theme: createTheme(),
+      lock: createAppLock(),
       ...overrides,
     };
     return <AppContext value={app}>{ui()}</AppContext>;

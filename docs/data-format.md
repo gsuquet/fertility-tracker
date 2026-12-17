@@ -6,6 +6,31 @@ This page gives the format of the data that the application keeps in the browser
 
 The application keeps all the data in `localStorage`. It sends no data to a server. The storage keys are in `src/utils/storageKeys.ts`.
 
+- **Delete all data** removes the observations, the recovery copy and the automatic copies. The Undo of its toast keeps the days in memory only.
+- **Erase this device** removes each key of `storageKeys.ts`, the kept invitation in `sessionStorage` and the IndexedDB database `fertility-tracker-sync`.
+
+## App lock
+
+**Source files:** [src/domain/appLock.ts](../src/domain/appLock.ts), [src/utils/storage.ts](../src/utils/storage.ts)
+
+With the app lock, each key of `storageKeys.ts` is encrypted, except `fertility_care_lang`, `fertility_care_theme` and the lock record `fertility_tracker_lock`: the lock screen reads them.
+
+| Item         | Rule                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Storage key  | 32 random bytes, an AES-256-GCM key that the page imports as not extractable                               |
+| Passcode key | PBKDF2-SHA256, 600,000 iterations, a salt of 16 random bytes, as for the encrypted backup file             |
+| Lock record  | `{ "lock": 1, "iterations", "salt", "iv", "key", "after" }`: the storage key wrapped with the passcode key |
+| Wrap data    | The additional data is `fertility-tracker-lock:1:<iterations>:<salt>`                                      |
+| Stored value | `ftlock:1:<iv>.<ciphertext>` in base64url. The additional data is the name of the storage key.             |
+| `after`      | `1`, `5` or `15`: the minutes in the background after which the app locks                                  |
+
+- The passcode has at least 6 characters. A record with fewer than 600,000 iterations is not valid.
+- After the unlock, the page keeps the values in memory and writes each change encrypted a moment later.
+- To turn the lock on, the page writes the record first, then each value encrypted. An unlock encrypts a value that is still plain, so a turn-on that stops halfway ends at the next start.
+- To turn the lock off, the page writes each value plain, then removes the record.
+- The page starts again when another tab writes the lock record. It decrypts the values that another tab writes.
+- Nobody can reset a forgotten passcode. The lock screen offers **Erase this device**.
+
 ## Backup file
 
 A backup file has the format that the application writes. While `WRITE_SCHEMA_VERSION` is 0, it is a JSON array of observations. The file of **Back up now** is not encrypted. For an encrypted file, read [Encrypted backup file](#encrypted-backup-file). The application restores a backup file in format 0 or in format 1. Read Storage format.
