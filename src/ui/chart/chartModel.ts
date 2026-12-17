@@ -100,3 +100,11 @@ export function columnLabel(column: number, peakColumn: number | null): string {
   if (column === peakColumn) return 'P';
   return column < peakColumn ? `−${peakColumn - column}` : `+${column - peakColumn}`;
 }
+
+/** The room left after a day put at the right edge of a row. */
+const EDGE = 16;
+
+/** The scroll of a row that shows a day at its right edge, with the days before it. */
+export function scrollToShow(cellRight: number, viewWidth: number): number {
+  return Math.max(0, cellRight + EDGE - viewWidth);
+}

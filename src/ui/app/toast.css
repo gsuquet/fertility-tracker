@@ -3,7 +3,7 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 84px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     display: flex;
     justify-content: center;
     pointer-events: none;

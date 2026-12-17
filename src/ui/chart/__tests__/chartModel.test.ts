@@ -1,7 +1,7 @@
 import { groupObservationsIntoCycles } from '../../../domain/cycleBoundaryDetector';
 import { reprocessObservations } from '../../../domain/storedObservations';
 import type { Observation } from '../../../types/crms';
-import { buildChart, columnLabel } from '../chartModel';
+import { buildChart, columnLabel, scrollToShow } from '../chartModel';
 
 const day = (date: string, fields: Partial<Observation>): Observation => ({
   id: date,
@@ -63,5 +63,12 @@ describe('columnLabel', () => {
     expect(columnLabel(4, 4)).toBe('P');
     expect(columnLabel(1, 4)).toBe('−3');
     expect(columnLabel(6, 4)).toBe('+2');
+  });
+});
+
+describe('scrollToShow', () => {
+  it('puts the day near the right edge, with the days before it', () => {
+    expect(scrollToShow(500, 300)).toBe(216);
+    expect(scrollToShow(100, 300)).toBe(0);
   });
 });
