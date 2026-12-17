@@ -1,5 +1,6 @@
 import { createEffect } from 'solid-js';
 import { createI18n } from '../i18n/i18n';
+import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
 import { createTheme } from '../state/theme';
@@ -7,11 +8,13 @@ import { AppContext } from './context';
 import { Shell } from './Shell';
 
 export function App() {
+  const data = createCycleData();
   const app = {
     i18n: createI18n(),
-    data: createCycleData(),
+    data,
     nav: createNav(),
     theme: createTheme(),
+    backups: createAutoBackups(data),
   };
   createEffect(
     () => app.i18n.language(),

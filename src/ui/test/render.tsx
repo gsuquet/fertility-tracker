@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { AppContext } from '../app/context';
 import type { App } from '../app/context';
 import { createI18n } from '../i18n/i18n';
+import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
 import { createTheme } from '../state/theme';
@@ -11,9 +12,11 @@ import { createTheme } from '../state/theme';
 export function renderWithApp(ui: () => JSX.Element, overrides: Partial<App> = {}) {
   let app!: App;
   const result = render(() => {
+    const data = overrides.data ?? createCycleData();
     app = {
       i18n: createI18n(),
-      data: createCycleData(),
+      data,
+      backups: createAutoBackups(data),
       nav: createNav(),
       theme: createTheme(),
       ...overrides,

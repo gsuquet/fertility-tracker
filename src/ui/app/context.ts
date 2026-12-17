@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'solid-js';
 import type { I18n } from '../i18n/i18n';
+import type { AutoBackups } from '../state/autoBackups';
 import type { CycleData } from '../state/cycleData';
 import type { Nav } from '../state/nav';
 import type { Theme } from '../state/theme';
@@ -9,6 +10,7 @@ export interface App {
   data: CycleData;
   nav: Nav;
   theme: Theme;
+  backups: AutoBackups;
 }
 
 export const AppContext = createContext<App>();

@@ -27,6 +27,8 @@ describe('storageKeys', () => {
       STORAGE_BADGE_ON_KEY: 'fertility_tracker_badge_on',
       STORAGE_CHART_HINT_SEEN_KEY: 'fertility_tracker_chart_hint_seen',
       STORAGE_HAPTICS_OFF_KEY: 'fertility_tracker_haptics_off',
+      STORAGE_AUTO_BACKUP_KEY: 'fertility_tracker_auto_backup',
+      STORAGE_SNAPSHOTS_KEY: 'fertility_tracker_snapshots',
     });
   });
 });

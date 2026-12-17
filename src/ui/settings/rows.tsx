@@ -1,5 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
+import { getDaysDifference, getTodayStr } from '../../utils/dateUtils';
+import { useApp } from '../app/context';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
 
@@ -90,4 +92,16 @@ export function Toggle(props: {
       <span class="switch-track" />
     </button>
   );
+}
+
+/** How long ago a date was, in words. */
+export function useAgo() {
+  const { i18n } = useApp();
+  return (date: string) => {
+    const days = getDaysDifference(date, getTodayStr());
+    const w = i18n.dict().settings.when;
+    if (days <= 0) return w.today;
+    if (days === 1) return w.yesterday;
+    return i18n.format(w.days, { n: days });
+  };
 }

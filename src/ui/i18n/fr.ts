@@ -428,6 +428,40 @@ export const fr: Dictionary = {
     disclaimer:
       'Ce n’est pas un dispositif médical. L’app applique les règles de notation du CrMS à vos observations. Elle ne prédit jamais les jours fertiles d’après le calendrier. À utiliser avec une praticienne FertilityCare certifiée.',
     source: 'Code source',
+    backup: {
+      fileTitle: 'Sauvegarder dans un fichier',
+      fileBody:
+        'Enregistrez un fichier avec tous vos jours, et gardez-le en lieu sûr, par exemple dans vos fichiers ou vos e-mails. Vous pouvez le restaurer sur n’importe quel appareil.',
+      password: 'Protéger par un mot de passe',
+      passwordHint:
+        'Le fichier ne s’ouvre qu’avec le mot de passe. Un mot de passe perdu ne peut pas être retrouvé.',
+      passwordLabel: 'Mot de passe',
+      confirmLabel: 'Mot de passe à nouveau',
+      tooShort: 'Utilisez au moins {n} caractères.',
+      mismatch: 'Les deux mots de passe diffèrent.',
+      download: 'Télécharger la sauvegarde',
+      working: 'Chiffrement…',
+      saved: 'Sauvegarde enregistrée',
+      failed: 'La sauvegarde n’a pas pu être chiffrée. Réessayez.',
+      last: 'Dernier fichier de sauvegarde {when}.',
+      never: 'Pas encore de fichier de sauvegarde.',
+      autoTitle: 'Sauvegardes automatiques',
+      autoToggle: 'Garder des copies dans ce navigateur',
+      autoHint: 'Les {n} dernières copies, prises quand votre tableau change.',
+      every: 'Fréquence',
+      intervals: { 7: 'Chaque semaine', 14: 'Toutes les deux semaines', 30: 'Chaque mois' },
+      recent: 'Sauvegardes récentes',
+      noneYet: 'Pas encore de copie. La première est prise quand vous notez un jour.',
+      count: { one: '{n} observation', other: '{n} observations' },
+      restore: 'Restaurer',
+      restoreLabel: 'Restaurer la copie du {date}',
+      autoNote:
+        'Ces copies aident à réparer une erreur. Elles restent dans ce navigateur et disparaissent si ses données sont effacées : sauvegardez aussi dans un fichier.',
+      restoreTitle: 'Restaurer la copie du {date} ?',
+      restoreBody:
+        'Votre tableau est remplacé par cette copie ({count}). Vous pourrez annuler juste après.',
+      restored: 'Copie restaurée',
+    },
   },
   shell: {
     brand: 'Suivi de fertilité',

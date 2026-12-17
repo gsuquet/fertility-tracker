@@ -1,11 +1,12 @@
 import { Match, Show, Switch, createSignal } from 'solid-js';
 import { isBackupDue } from '../../domain/backupReminder';
-import { getDaysDifference, getTodayStr } from '../../utils/dateUtils';
+import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { AboutPage, LanguagePage, ThemePage } from './appPages';
-import { Group, Row } from './rows';
+import { BackupPage } from './backupPage';
+import { Group, Row, useAgo } from './rows';
 import './settings.css';
 
 export type SettingsPage =
@@ -19,18 +20,6 @@ export type SettingsPage =
   | 'theme'
   | 'badge'
   | 'about';
-
-/** How long ago a date was, in words. */
-export function useAgo() {
-  const { i18n } = useApp();
-  return (date: string) => {
-    const days = getDaysDifference(date, getTodayStr());
-    const w = i18n.dict().settings.when;
-    if (days <= 0) return w.today;
-    if (days === 1) return w.yesterday;
-    return i18n.format(w.days, { n: days });
-  };
-}
 
 function Status() {
   const { i18n, data, nav } = useApp();
@@ -167,6 +156,9 @@ export function Settings(props: { page: string }) {
   return (
     <div class="settings">
       <Switch fallback={<Home />}>
+        <Match when={props.page === 'backup'}>
+          <BackupPage />
+        </Match>
         <Match when={props.page === 'language'}>
           <LanguagePage />
         </Match>
