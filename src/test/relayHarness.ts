@@ -8,7 +8,7 @@ import { createMemoryBucket } from './memoryBucket';
 /** A relay client on the real relay handler and a bucket in memory. */
 export function createRelayHarness() {
   const { bucket, objects } = createMemoryBucket();
-  const env: RelayEnv = { VAULTS: bucket };
+  const env: RelayEnv = { VAULTS: bucket, ACCESS_CHECK: 'off' };
   let fail: ((request: Request) => boolean) | null = null;
   const fetcher: Fetcher = async request => {
     if (fail?.(request)) throw new TypeError('Failed to fetch');

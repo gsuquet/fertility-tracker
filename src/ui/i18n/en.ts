@@ -690,6 +690,11 @@ export const en = {
     turnOffMessage:
       'This device stops syncing. Your observations stay on this device. Your other devices keep the shared chart.',
     turnOffConfirm: 'Turn off',
+    deleteShared: 'Delete the synced chart from the server',
+    deleteSharedTitle: 'Delete the synced chart from the server?',
+    deleteSharedMessage:
+      'The encrypted chart, its daily copies and the recovery code are deleted from the relay server. Every device and partner stops syncing, and keeps what it already shows. This cannot be undone.',
+    deleteSharedConfirm: 'Delete',
     stopViewing: 'Stop viewing',
     stopViewingTitle: 'Stop viewing the shared chart?',
     stopViewingMessage:

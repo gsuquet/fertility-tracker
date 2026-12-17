@@ -711,6 +711,11 @@ export const fr: Dictionary = {
     turnOffMessage:
       'Cet appareil ne se synchronise plus. Vos observations restent sur cet appareil. Vos autres appareils gardent le tableau partagé.',
     turnOffConfirm: 'Désactiver',
+    deleteShared: 'Supprimer le tableau synchronisé du serveur',
+    deleteSharedTitle: 'Supprimer le tableau synchronisé du serveur ?',
+    deleteSharedMessage:
+      'Le tableau chiffré, ses copies quotidiennes et le code de récupération sont supprimés du serveur relais. Chaque appareil et partenaire arrête la synchronisation et garde ce qu’il affiche déjà. Cette action est irréversible.',
+    deleteSharedConfirm: 'Supprimer',
     stopViewing: 'Ne plus voir le tableau',
     stopViewingTitle: 'Ne plus voir le tableau partagé ?',
     stopViewingMessage:

@@ -35,6 +35,7 @@ import {
 } from '../invitationFlow';
 import type { DeviceRecord, KeyStore } from '../keyStore';
 import {
+  deleteSharedVault,
   leaveVault,
   listMembers,
   newRecoveryCode,
@@ -315,6 +316,65 @@ describe('removal of a member', () => {
     expect(
       await reasonOf(removeMember(relay, ownerStore, await owner(), second.record.memberId))
     ).toMatchObject({ reason: 'relay', status: 0 });
+  });
+});
+
+describe('deleteSharedVault', () => {
+  it('deletes the vault, its recovery object and its history, and stops each device', async () => {
+    const { relay, ownerStore, owner, objects } = await setup();
+    const reader = await join(relay, ownerStore, 'reader');
+    const record = await owner();
+    objects.set(`history/${record.vaultId}/2026-11-01`, {
+      value: 'x',
+      etag: 'h',
+      customMetadata: {},
+    });
+    await deleteSharedVault(relay, ownerStore, record);
+    expect([...objects.keys()].filter(key => !key.startsWith('invites/'))).toEqual([]);
+    expect(await ownerStore.load()).toBeNull();
+    expect(await reasonOf(daysOf(relay, reader.store))).toMatchObject({
+      reason: 'relay',
+      status: 404,
+    });
+  });
+
+  it('goes on when the recovery object is gone, and refuses a reader', async () => {
+    const { relay, ownerStore, owner, objects } = await setup();
+    const reader = await join(relay, ownerStore, 'reader');
+    expect(await reasonOf(deleteSharedVault(relay, reader.store, reader.record))).toEqual({
+      reason: 'reader',
+    });
+    for (const key of objects.keys()) if (key.startsWith('recovery/')) objects.delete(key);
+    await deleteSharedVault(relay, ownerStore, await owner());
+    expect([...objects.keys()].some(key => key.startsWith('vaults/'))).toBe(false);
+  });
+
+  it('deletes a vault whose owner has no lookup copy', async () => {
+    const { relay, ownerStore, owner, objects } = await setup();
+    const session = await openSession(relay, ownerStore, await owner());
+    const keyring = session.header.keyring.map(({ lookup: _lookup, ...m }) => m);
+    await writeSession(relay, ownerStore, session, { keyring });
+    await deleteSharedVault(relay, ownerStore, await owner());
+    expect([...objects.keys()].some(key => key.startsWith('vaults/'))).toBe(false);
+    // The relay keeps the recovery object, which no device can reach without the code
+    expect([...objects.keys()].some(key => key.startsWith('recovery/'))).toBe(true);
+  });
+
+  it('stops on a refused recovery delete, and on a refused vault delete', async () => {
+    const { relay, ownerStore, owner } = await setup();
+    const record = await owner();
+    const refuse = (status: number) => async () => ({ ok: false as const, status, error: 'x' });
+    const noRecovery = { ...relay, deleteRecovery: refuse(503) };
+    expect(await reasonOf(deleteSharedVault(noRecovery, ownerStore, record))).toMatchObject({
+      reason: 'relay',
+      status: 503,
+    });
+    const noVault = { ...relay, deleteVault: refuse(503) };
+    expect(await reasonOf(deleteSharedVault(noVault, ownerStore, record))).toMatchObject({
+      reason: 'relay',
+      status: 503,
+    });
+    expect(await ownerStore.load()).not.toBeNull();
   });
 });
 

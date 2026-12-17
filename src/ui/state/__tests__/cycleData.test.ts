@@ -107,6 +107,7 @@ describe('createCycleData', () => {
     flush();
     expect(data.observations().map(o => o.date)).toEqual(['2026-10-01']);
     expect(data.undoChange()).toBeNull();
+    expect(data.undoPersisted()).toBe(true);
     expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
     data.undoLastChange();
   });
@@ -124,6 +125,7 @@ describe('createCycleData', () => {
     expect(data.observations()).toEqual([]);
     // The delete keeps no copy: the toast holds the days in memory
     expect(data.undoChange()).toBeNull();
+    expect(data.undoPersisted()).toBe(true);
     expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
     expect(localStorage.getItem(STORAGE_RECOVERY_KEY)).toBeNull();
     expect(data.recoveryData()).toBeNull();

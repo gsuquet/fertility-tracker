@@ -1,5 +1,7 @@
 /** The relay of the encrypted sync: the routes in /api/ on an R2 bucket. See docs/relay-api.md. */
 import { utf8 } from '../domain/vault/bytes';
+import { accessRefusal } from './access';
+import type { AccessEnv } from './access';
 import { readVaultHeader } from '../domain/vault/vaultObject';
 import type { RelayBucket } from './bucket';
 import {
@@ -18,7 +20,7 @@ import {
 import { INVITE_STEPS, deleteInvite, getInvite, postInvite, putInvite } from './invites';
 import type { InviteStep } from './invites';
 
-export interface RelayEnv {
+export interface RelayEnv extends AccessEnv {
   VAULTS?: RelayBucket | undefined;
   RELAY_HOST?: string;
 }
@@ -79,6 +81,24 @@ async function putVault(bucket: RelayBucket, vaultId: string, request: Request, 
   return ok('{}', written.etag);
 }
 
+/** Deletes the vault and its history copies. The owner deletes the recovery object first. */
+async function deleteVault(bucket: RelayBucket, vaultId: string, request: Request) {
+  if (!(await bucket.head(`vaults/${vaultId}`))) return fail(404, 'notFound');
+  const refused = await ownerOf(bucket, vaultId, request);
+  if (refused) return refused;
+  await bucket.delete(`vaults/${vaultId}`);
+  let cursor: string | undefined;
+  do {
+    const page = await bucket.list({
+      prefix: `history/${vaultId}/`,
+      ...(cursor ? { cursor } : {}),
+    });
+    for (const { key } of page.objects) await bucket.delete(key);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return noContent();
+}
+
 async function getRecovery(bucket: RelayBucket, lookupId: string) {
   const stored = await bucket.get(`recovery/${lookupId}`);
   return stored ? ok(await stored.text(), stored.etag) : fail(404, 'notFound');
@@ -127,7 +147,11 @@ const postStep =
     postInvite(bucket, id, request, now, step);
 
 const ROUTES: Record<string, Record<string, Route>> = {
-  vaults: { GET: (bucket, id, request) => getVault(bucket, id, request), PUT: putVault },
+  vaults: {
+    GET: (bucket, id, request) => getVault(bucket, id, request),
+    PUT: putVault,
+    DELETE: (bucket, id, request) => deleteVault(bucket, id, request),
+  },
   recovery: {
     GET: (bucket, id) => getRecovery(bucket, id),
     PUT: (bucket, id, request) => putRecovery(bucket, id, request),
@@ -145,6 +169,9 @@ export async function handleRelay(
 ): Promise<Response> {
   const url = new URL(request.url);
   if (url.hostname !== (env.RELAY_HOST ?? DEFAULT_RELAY_HOST)) return fail(403, 'host');
+  const refusal = await accessRefusal(request, env, now);
+  if (refusal === 'config') return fail(503, 'access');
+  if (refusal === 'token') return fail(401, 'access');
   const bucket = env.VAULTS;
   if (!bucket) return fail(503, 'unavailable');
   const match = /^\/api\/(vaults|recovery|invites)\/([^/]+)(\/[^/]+)?$/.exec(url.pathname);

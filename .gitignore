@@ -195,3 +195,5 @@ jspm_packages/
 ### Wrangler ###
 # The local state of wrangler pages dev
 .wrangler/
+# The local variables of wrangler dev
+.dev.vars*

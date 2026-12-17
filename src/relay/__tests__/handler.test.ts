@@ -48,7 +48,7 @@ const vaultText = async (vaultId: string, counter: number, keyring?: Member[]) =
 
 const setup = () => {
   const { bucket, objects } = createMemoryBucket();
-  const env: RelayEnv = { VAULTS: bucket };
+  const env: RelayEnv = { VAULTS: bucket, ACCESS_CHECK: 'off' };
   const send = (path: string, init: RequestInit & { token?: string } = {}, origin = ORIGIN) => {
     const headers = new Headers(init.headers);
     if (init.token) headers.set('Authorization', `Bearer ${init.token}`);
@@ -100,7 +100,7 @@ describe('relay: all routes', () => {
     for (const path of ['/api/', '/api/other/x', '/api/vaults', '/api/vaults/a/b', '/index.html'])
       expect(await errorOf(await send(path))).toEqual({ status: 404, error: 'notFound' });
     const id = newId();
-    expect(await errorOf(await send(`/api/vaults/${id}`, { method: 'DELETE' }))).toEqual({
+    expect(await errorOf(await send(`/api/vaults/${id}`, { method: 'POST' }))).toEqual({
       status: 405,
       error: 'method',
     });
@@ -114,6 +114,54 @@ describe('relay: all routes', () => {
         status: 400,
         error: 'invalid',
       });
+  });
+});
+
+describe('relay: Cloudflare Access', () => {
+  it('refuses each route without the Access settings or without a valid Access token', async () => {
+    const { send, env } = setup();
+    delete env.ACCESS_CHECK;
+    expect(await errorOf(await send(`/api/vaults/${newId()}`))).toEqual({
+      status: 503,
+      error: 'access',
+    });
+    env.ACCESS_TEAM_DOMAIN = 'example.cloudflareaccess.com';
+    env.ACCESS_AUD = 'aud';
+    expect(await errorOf(await send(`/api/vaults/${newId()}`))).toEqual({
+      status: 401,
+      error: 'access',
+    });
+    // The host check comes first
+    expect(await errorOf(await send('/api/vaults/x', {}, 'https://other.example'))).toEqual({
+      status: 403,
+      error: 'host',
+    });
+  });
+});
+
+describe('relay: vault delete', () => {
+  it('deletes the vault and its history copies for an owner only', async () => {
+    const { send, objects } = setup();
+    const { vaultId } = await created(send);
+    const other = await created(send);
+    for (const day of ['2026-11-01', '2026-11-02', '2026-11-03'])
+      objects.set(`history/${vaultId}/${day}`, { value: 'x', etag: day, customMetadata: {} });
+    objects.set(`history/${other.vaultId}/2026-11-01`, {
+      value: 'x',
+      etag: 'o',
+      customMetadata: {},
+    });
+    const remove = (token?: string) =>
+      send(`/api/vaults/${vaultId}`, { method: 'DELETE', ...(token ? { token } : {}) });
+    expect(await errorOf(await remove())).toEqual({ status: 401, error: 'token' });
+    expect(await errorOf(await remove(READER))).toEqual({ status: 403, error: 'owner' });
+    expect(objects.has(`vaults/${vaultId}`)).toBe(true);
+    const done = await remove(OWNER);
+    expect(done.status).toBe(204);
+    expect([...objects.keys()].filter(key => key.includes(vaultId))).toEqual([]);
+    expect(objects.has(`vaults/${other.vaultId}`)).toBe(true);
+    expect(objects.has(`history/${other.vaultId}/2026-11-01`)).toBe(true);
+    expect(await errorOf(await remove(OWNER))).toEqual({ status: 404, error: 'notFound' });
   });
 });
 
