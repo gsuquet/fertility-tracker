@@ -54,4 +54,3 @@ for (const shot of shots) {
 }
 await browser.close();
 "
-
