@@ -42,6 +42,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:relay-perf": "vitest run --config scripts/perf/vitest.config.ts",
     "test:lighthouse": "lhci autorun",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "lint": "biome lint --error-on-warnings .",
