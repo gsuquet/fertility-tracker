@@ -46,7 +46,7 @@ The code and its tests are the specification. A few pages give what must stay st
 
 1. Make a branch from `main`.
 2. Follow the rules in [AGENTS.md](AGENTS.md): a test first, 100% coverage, and readable data of earlier versions.
-3. Run all the quality gates with `mise run validate`, and the browser tests with `mise run e2e`.
+3. Run all the quality gates with `mise run validate`, the browser tests with `mise run e2e`, and the Lighthouse scores with `mise run lighthouse`.
 4. Open a pull request to `main`, with a Conventional Commits title. The CI workflow must pass.
 
 Report a problem or ask for a feature in [GitHub Issues](https://github.com/gsuquet/fertility-tracker/issues).
