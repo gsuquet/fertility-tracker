@@ -1,17 +1,19 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook } from '../../test/watch';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeObservation } from '../../test/factories';
-import { getTodayStr } from '../../utils/dateUtils';
 import { STORAGE_BADGE_ON_KEY } from '../../utils/storageKeys';
 import {
   disableBadge,
+  isBadgeEnabled,
+  subscribeToBadge,
   enableBadge,
   isBadgeSupported,
   needsNotificationPermission,
   showsBadge,
   updateAppBadge,
 } from '../appBadge';
-import { useAppBadge, useBadgeEnabled } from '../react';
+
+const useBadgeEnabled = () => [subscribeToBadge, isBadgeEnabled] as const;
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
 const MAC_SAFARI =
@@ -41,11 +43,6 @@ const setInstalled = (installed: boolean) => {
         media: query,
       }) as MediaQueryList
   );
-};
-
-const setVisibility = (state: DocumentVisibilityState) => {
-  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
-  document.dispatchEvent(new Event('visibilitychange'));
 };
 
 let originalMatchMedia: ((query: string) => MediaQueryList) | undefined;
@@ -184,65 +181,5 @@ describe('enableBadge and disableBadge', () => {
     vi.stubGlobal('Notification', { permission: 'default', requestPermission });
     expect(await enableBadge()).toBe('on');
     expect(requestPermission).not.toHaveBeenCalled();
-  });
-});
-
-describe('useAppBadge', () => {
-  it('only removes the dot while the badge is off', () => {
-    setInstalled(true);
-    const { setAppBadge, clearAppBadge } = installBadgeApi();
-    renderHook(() => useAppBadge([]));
-    expect(clearAppBadge).toHaveBeenCalledOnce();
-    expect(setAppBadge).not.toHaveBeenCalled();
-  });
-
-  it('follows the observations of today, the new date and the return to the app', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
-    vi.setSystemTime(new Date(2026, 9, 28, 23, 58, 30));
-    setInstalled(true);
-    const { setAppBadge, clearAppBadge } = installBadgeApi();
-    await enableBadge();
-    const today = makeObservation({ date: getTodayStr() });
-    const { rerender, unmount } = renderHook(({ list }) => useAppBadge(list), {
-      initialProps: { list: [today] },
-    });
-    expect(clearAppBadge).toHaveBeenCalledOnce();
-
-    // After a delete of the observation of today, the dot shows
-    rerender({ list: [] });
-    expect(setAppBadge).toHaveBeenCalledOnce();
-    rerender({ list: [today] });
-    expect(clearAppBadge).toHaveBeenCalledTimes(2);
-
-    // The minutes of the same day change nothing
-    act(() => vi.advanceTimersByTime(60_000));
-    expect(setAppBadge).toHaveBeenCalledOnce();
-    // In the first minute of the next day, the observation is of yesterday, so the dot shows
-    act(() => vi.advanceTimersByTime(60_000));
-    expect(setAppBadge).toHaveBeenCalledTimes(2);
-    // Each new date updates the badge one time
-    act(() => vi.advanceTimersByTime(24 * 3600_000));
-    expect(setAppBadge).toHaveBeenCalledTimes(3);
-
-    // The app shows again: the badge updates. A hidden app does not update it.
-    setVisibility('hidden');
-    expect(setAppBadge).toHaveBeenCalledTimes(3);
-    setVisibility('visible');
-    expect(setAppBadge).toHaveBeenCalledTimes(4);
-
-    unmount();
-    setVisibility('visible');
-    act(() => vi.advanceTimersByTime(48 * 3600_000));
-    expect(setAppBadge).toHaveBeenCalledTimes(4);
-  });
-
-  it('removes the dot when the user turns the badge off', async () => {
-    setInstalled(true);
-    const { setAppBadge, clearAppBadge } = installBadgeApi();
-    await enableBadge();
-    renderHook(() => useAppBadge([]));
-    expect(setAppBadge).toHaveBeenCalledOnce();
-    act(() => disableBadge());
-    expect(clearAppBadge).toHaveBeenCalledOnce();
   });
 });

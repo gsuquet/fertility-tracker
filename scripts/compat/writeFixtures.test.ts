@@ -2,10 +2,9 @@
 // Run it once with: WRITE_COMPAT_FIXTURES=1 npx vitest run scripts/compat
 // The files then stay as they are: the rewrite must read them and write the same text.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createElement } from 'react';
-import { act, render } from '@testing-library/react';
+import { createRoot, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
-import { CycleProvider, useCycleData } from '../../src/context/CycleContext';
+import { createCycleData } from '../../src/ui/state/cycleData';
 import { groupObservationsIntoCycles } from '../../src/domain/cycleBoundaryDetector';
 import { buildDemoObservations } from '../../src/domain/demoData';
 import { encryptBackup } from '../../src/domain/encryptedBackup';
@@ -67,28 +66,21 @@ const recordJson = async (record: DeviceRecord) => ({
   privateKey: await exportJwk(record.privateKey),
 });
 
-type CycleData = ReturnType<typeof useCycleData>;
-const probed: { cycle: CycleData | null } = { cycle: null };
-const Probe = () => {
-  probed.cycle = useCycleData();
-  return null;
-};
-
 describe.runIf(process.env.WRITE_COMPAT_FIXTURES)('compat fixtures of 1.70.3', () => {
   it('writes the golden files', async () => {
     mkdirSync(OUT, { recursive: true });
     const write = (name: string, text: string) => writeFileSync(`${OUT}/${name}`, text);
     localStorage.clear();
 
-    // The provider calculates the stamps, cycle days and Peak Days, then saves them
-    render(createElement(CycleProvider, null, createElement(Probe)));
+    // The store calculates the stamps, cycle days and Peak Days, then saves them
+    const [data, dispose] = createRoot(dispose => [createCycleData(), dispose] as const);
     const raw = JSON.stringify(rawBackup());
     write('input-backup.json', raw);
-    await act(async () => {
-      expect(probed.cycle?.importDataJson(raw, 'replace')).toBe(true);
-    });
+    expect(data.importDataJson(raw, 'replace')).toBe(true);
+    flush();
     const stored = localStorage.getItem(STORAGE_OBSERVATIONS_KEY) as string;
-    const backup = (probed.cycle as CycleData).exportDataJson();
+    const backup = data.exportDataJson();
+    dispose();
     write('storage-v0.json', stored);
     write('backup.ftbackup', backup);
     const observations = parseObservationData(stored)?.observations as Observation[];

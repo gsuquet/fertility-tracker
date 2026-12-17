@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config';
-import react from '@vitejs/plugin-react';
 import solid from '@solidjs/vite-plugin';
 import { readFileSync } from 'fs';
 import { resolveCommitHash } from './scripts/version/commitHash.ts';
@@ -9,11 +8,7 @@ const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [
-    react({ exclude: /src\/ui\// }),
-    solid({ include: /src\/ui\/.*\.tsx$/ }),
-    serviceWorkerPlugin({ version: pkg.version }),
-  ],
+  plugins: [solid(), serviceWorkerPlugin({ version: pkg.version })],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString()),

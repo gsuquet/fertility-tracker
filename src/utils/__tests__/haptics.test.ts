@@ -1,8 +1,16 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook } from '../../test/watch';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_HAPTICS_OFF_KEY } from '../storageKeys';
-import { HAPTIC_PATTERNS, haptic, isHapticsSupported, setHapticsEnabled } from '../haptics';
-import { useHapticsEnabled } from '../../pwa/react';
+import {
+  HAPTIC_PATTERNS,
+  haptic,
+  isHapticsEnabled,
+  isHapticsSupported,
+  setHapticsEnabled,
+  subscribeToHaptics,
+} from '../haptics';
+
+const useHapticsEnabled = () => [subscribeToHaptics, isHapticsEnabled] as const;
 
 /** A fake Vibration API. */
 const installVibrate = (impl: () => boolean = () => true) => {

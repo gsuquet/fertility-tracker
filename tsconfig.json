@@ -10,7 +10,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "react-jsx",
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -22,6 +23,5 @@
     "verbatimModuleSyntax": true,
     "types": ["node", "vite/client", "vitest/globals"]
   },
-  "include": ["src", "scripts", "vite.config.ts"],
-  "exclude": ["src/ui"]
+  "include": ["src", "scripts", "vite.config.ts"]
 }

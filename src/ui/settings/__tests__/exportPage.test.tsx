@@ -41,11 +41,11 @@ describe('ExportPage', () => {
     expect(boxes[0]).toBeChecked();
     expect(screen.getByText('Current')).toBeInTheDocument();
     await click('Download PDF');
-    const [cycles, text, detail, format] = saved() ?? [];
+    const [cycles, text, detail] = saved() ?? [];
     expect(cycles).toHaveLength(1);
     expect(text?.locale).toBe('en-US');
     expect(text?.chartStrip.cycleBadge).toBe('Cycle');
-    expect([detail, format]).toEqual(['cycle-3', 'pdf']);
+    expect(detail).toBe('cycle-3');
     await vi.waitFor(() => expect(screen.getByText('PDF saved')).toBeInTheDocument());
   });
 

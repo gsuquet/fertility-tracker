@@ -1,11 +1,8 @@
 // The golden files of src/compat/fixtures come from version 1.70.3 (scripts/compat).
 // Existing users keep their data only while each of these tests passes: never change a fixture.
 import { readFileSync } from 'node:fs';
-import { createElement } from 'react';
 import { createRoot, flush } from 'solid-js';
-import { act, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { CycleProvider, useCycleData } from '../../context/CycleContext';
 import { groupObservationsIntoCycles } from '../../domain/cycleBoundaryDetector';
 import { decryptBackup, parseEncryptedBackup } from '../../domain/encryptedBackup';
 import { parseObservationData, serializeObservations } from '../../domain/storageFormat';
@@ -80,13 +77,6 @@ const deviceRecord = async ({ privateKey, ...record }: StoredRecord): Promise<De
   ),
 });
 
-type CycleData = ReturnType<typeof useCycleData>;
-const probed: { cycle: CycleData | null } = { cycle: null };
-const Probe = () => {
-  probed.cycle = useCycleData();
-  return null;
-};
-
 describe('data of version 1.70.3', () => {
   it('reads the browser storage in format 0 and 1, and writes the same text', () => {
     const observations = storedObservations();
@@ -99,25 +89,6 @@ describe('data of version 1.70.3', () => {
 
   it.each(['input-backup.json', 'backup.ftbackup', 'storage-v1.json'])(
     'calculates the same stamps, cycle days and Peak Days from %s',
-    async name => {
-      localStorage.clear();
-      render(createElement(CycleProvider, null, createElement(Probe)));
-      await act(async () => {
-        probed.cycle?.importDataJson(fixture(name), 'replace');
-      });
-      expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe(fixture('storage-v0.json'));
-      expect(probed.cycle?.exportDataJson()).toBe(fixture('backup.ftbackup'));
-      const cycles = groupObservationsIntoCycles(storedObservations()).map(c => ({
-        id: c.id,
-        startDate: c.startDate,
-        days: c.observations.map(o => [o.date, o.cycleDay, o.stamp, o.codeString, !!o.isPeakDay]),
-      }));
-      expect(cycles).toEqual(JSON.parse(fixture('cycles.json')));
-    }
-  );
-
-  it.each(['input-backup.json', 'backup.ftbackup', 'storage-v1.json'])(
-    'calculates the same data from %s in the Solid store',
     name => {
       localStorage.clear();
       const [data, dispose] = createRoot(dispose => [createCycleData(), dispose] as const);
@@ -125,6 +96,12 @@ describe('data of version 1.70.3', () => {
       flush();
       expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe(fixture('storage-v0.json'));
       expect(data.exportDataJson()).toBe(fixture('backup.ftbackup'));
+      const cycles = groupObservationsIntoCycles(storedObservations()).map(c => ({
+        id: c.id,
+        startDate: c.startDate,
+        days: c.observations.map(o => [o.date, o.cycleDay, o.stamp, o.codeString, !!o.isPeakDay]),
+      }));
+      expect(cycles).toEqual(JSON.parse(fixture('cycles.json')));
       dispose();
       localStorage.setItem(STORAGE_OBSERVATIONS_KEY, fixture('storage-v1.json'));
       createRoot(dispose => {

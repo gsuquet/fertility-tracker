@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { getExportFilename, saveFile } from '../exportUtils';
+import { downloadBackupFile, getExportFilename, saveFile } from '../exportUtils';
 import { getTodayStr } from '../dateUtils';
 
 describe('exportUtils', () => {
@@ -39,12 +39,9 @@ describe('exportUtils', () => {
     );
   });
 
-  it('gives the PNG file the print file name with .png', () => {
-    expect(getExportFilename('png', 'cycle-2')).toBe(
-      `fertility-tracker-chart-cycle-2-${getTodayStr()}.png`
-    );
-    expect(getExportFilename('png')).toMatch(
-      /^fertility-tracker-chart-export-\d{4}-\d{2}-\d{2}\.png$/
+  it('names a chart file without a detail export', () => {
+    expect(getExportFilename('pdf')).toMatch(
+      /^fertility-tracker-chart-export-\d{4}-\d{2}-\d{2}\.pdf$/
     );
   });
 });
@@ -87,6 +84,17 @@ describe('saveFile', () => {
     });
     return { names, revoke };
   };
+
+  it('names a plain and an encrypted backup download', () => {
+    const { names } = catchDownload();
+    downloadBackupFile('{}');
+    downloadBackupFile('x', true);
+    const today = getTodayStr();
+    expect(names).toEqual([
+      `fertility-tracker-backup-${today}.ftbackup`,
+      `fertility-tracker-backup-${today}-encrypted.ftbackup`,
+    ]);
+  });
 
   it('downloads the file outside iOS, and revokes the address one second later', async () => {
     const shared = stubShare(() => Promise.resolve());

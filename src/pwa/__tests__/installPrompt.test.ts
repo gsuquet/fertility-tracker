@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook } from '../../test/watch';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const setNavigator = (key: string, value: unknown) =>
@@ -16,7 +16,7 @@ const setDisplayMode = (installedMode: string | null) =>
 const load = async () => {
   vi.resetModules();
   const prompt = await import('../installPrompt');
-  const { useInstallMode } = await import('../react');
+  const useInstallMode = () => [prompt.subscribeToInstall, prompt.getInstallMode] as const;
   return { ...prompt, useInstallMode };
 };
 

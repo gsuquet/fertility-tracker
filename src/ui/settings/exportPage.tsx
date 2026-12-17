@@ -32,7 +32,7 @@ export function ExportPage() {
 
   // The file is made in the click: iOS opens its share sheet only from a click
   const savePdf = async () => {
-    const result = await saveChartFile(printCycles(), text(), fileDetail(), 'pdf');
+    const result = await saveChartFile(printCycles(), text(), fileDetail());
     if (result === 'failed') nav.showToast(t().failed);
     else if (result !== 'cancelled') nav.showToast(t().saved);
   };
