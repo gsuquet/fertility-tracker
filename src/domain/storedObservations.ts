@@ -17,7 +17,7 @@ import {
 } from '../utils/storageKeys';
 
 /** A change that replaced the observations and that the saved copy can undo. */
-export type DataChange = 'demo' | 'import' | 'merge' | 'clear' | 'earlier';
+export type DataChange = 'demo' | 'import' | 'merge' | 'earlier';
 
 export const reprocessObservations = (rawObs: Observation[]): Observation[] => {
   const groupedCycles = groupObservationsIntoCycles(rawObs);

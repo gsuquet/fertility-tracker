@@ -412,9 +412,14 @@ export const fr: Dictionary = {
     deleteAll: 'Supprimer toutes les données',
     deleteAllTitle: 'Supprimer toutes les données ?',
     deleteAllBody:
-      'Les {n} observations de cet appareil sont supprimées. Vous pouvez annuler juste après, ou restaurer un fichier de sauvegarde plus tard.',
+      'Les {n} observations et les copies automatiques de cet appareil sont supprimées. Vous pouvez annuler juste après, ou restaurer un fichier de sauvegarde plus tard.',
     deleteAllOk: 'Tout supprimer',
     deleted: 'Toutes les données sont supprimées',
+    erase: 'Effacer cet appareil',
+    eraseTitle: 'Effacer cet appareil ?',
+    eraseBody:
+      'Le tableau, ses copies, les réglages, le verrou de l’application et les clés de synchronisation de ce navigateur sont supprimés, sans annulation. Vos fichiers de sauvegarde et vos autres appareils gardent leurs données. Pour retirer cet appareil de la synchronisation, retirez-le depuis un autre appareil.',
+    eraseOk: 'Effacer',
     medical:
       'Ce n’est pas un dispositif médical. À utiliser avec une praticienne FertilityCare certifiée.',
     languages: { en: 'English', fr: 'Français' },

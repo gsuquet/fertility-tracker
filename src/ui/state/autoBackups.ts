@@ -10,7 +10,7 @@ import type { AutoBackupSettings, Snapshot } from '../../domain/autoBackup';
 import { parseObservationData } from '../../domain/storageFormat';
 import type { Observation } from '../../types/crms';
 import { getTodayStr } from '../../utils/dateUtils';
-import { readStorage, writeStorage } from '../../utils/storage';
+import { readStorage, removeStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_AUTO_BACKUP_KEY, STORAGE_SNAPSHOTS_KEY } from '../../utils/storageKeys';
 import type { CycleData } from './cycleData';
 
@@ -57,6 +57,11 @@ export function createAutoBackups(data: Pick<CycleData, 'observations'>) {
     settings,
     snapshots,
     change,
+    /** Deletes every copy: after a delete of all data, the device keeps no copy of the chart. */
+    clear() {
+      removeStorage(STORAGE_SNAPSHOTS_KEY);
+      setSnapshots([]);
+    },
     /** The observations of a copy. */
     observationsOf: (snapshot: Snapshot): Observation[] =>
       parseObservationData(snapshot.data)?.observations ?? [],

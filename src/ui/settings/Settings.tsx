@@ -1,6 +1,7 @@
 import { Match, Show, Switch, createSignal } from 'solid-js';
 import { isBackupDue } from '../../domain/backupReminder';
 import { getTodayStr } from '../../utils/dateUtils';
+import { eraseDevice } from '../../utils/eraseDevice';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
@@ -99,9 +100,9 @@ function Status() {
 }
 
 function Home() {
-  const { i18n, data, nav, theme } = useApp();
+  const { i18n, data, nav, theme, backups } = useApp();
   const t = () => i18n.dict().settings;
-  const [asking, setAsking] = createSignal(false);
+  const [asking, setAsking] = createSignal<'delete' | 'erase' | null>(null);
   const open = (page: SettingsPage) => () => nav.openSettings(page);
   const installMode = useInstallMode();
   const install = useInstall();
@@ -109,8 +110,15 @@ function Home() {
   const removeAll = () => {
     const before = data.observations();
     data.clearAllData();
-    setAsking(false);
+    backups.clear();
+    setAsking(null);
     nav.showToast(t().deleted, () => data.restore(before));
+  };
+  const erase = async () => {
+    setAsking(null);
+    await eraseDevice();
+    // The app starts again as on a new device
+    window.location.reload();
   };
   return (
     <>
@@ -165,12 +173,15 @@ function Home() {
         <Row icon="info" label={t().about} onClick={open('about')} />
       </Group>
       <Show when={data.observations().length}>
-        <button type="button" class="settings-danger" onClick={() => setAsking(true)}>
+        <button type="button" class="settings-danger" onClick={() => setAsking('delete')}>
           {t().deleteAll}
         </button>
       </Show>
+      <button type="button" class="settings-danger" onClick={() => setAsking('erase')}>
+        {t().erase}
+      </button>
       <p class="settings-note">{t().medical}</p>
-      <Show when={asking()}>
+      <Show when={asking() === 'delete'}>
         <Confirm
           title={t().deleteAllTitle}
           body={i18n.format(t().deleteAllBody, { n: data.observations().length })}
@@ -178,7 +189,18 @@ function Home() {
           cancel={i18n.dict().app.cancel}
           danger
           onOk={removeAll}
-          onCancel={() => setAsking(false)}
+          onCancel={() => setAsking(null)}
+        />
+      </Show>
+      <Show when={asking() === 'erase'}>
+        <Confirm
+          title={t().eraseTitle}
+          body={t().eraseBody}
+          ok={t().eraseOk}
+          cancel={i18n.dict().app.cancel}
+          danger
+          onOk={() => void erase()}
+          onCancel={() => setAsking(null)}
         />
       </Show>
     </>

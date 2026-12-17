@@ -165,8 +165,11 @@ export function createCycleData() {
       return true;
     },
     loadDemoData: () => replace('demo', buildDemoObservations(getTodayStr())),
+    /** Deletes the days and keeps no copy of them. The caller holds the days for Undo. */
     clearAllData() {
-      replace('clear', []);
+      dismissUndo();
+      setChosenCycle(null);
+      save([]);
       removeStorage(RECOVERY_KEY);
       setRecoveryData(null);
     },

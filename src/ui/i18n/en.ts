@@ -398,9 +398,14 @@ export const en = {
     deleteAll: 'Delete all data',
     deleteAllTitle: 'Delete all data?',
     deleteAllBody:
-      'All {n} observations on this device are deleted. You can undo right after, or restore a backup file later.',
+      'All {n} observations and the automatic copies on this device are deleted. You can undo right after, or restore a backup file later.',
     deleteAllOk: 'Delete all',
     deleted: 'All data deleted',
+    erase: 'Erase this device',
+    eraseTitle: 'Erase this device?',
+    eraseBody:
+      'The chart, its copies, the settings, the app lock and the sync keys of this browser are deleted, without undo. Your backup files and your other devices keep their data. To take this device out of the sync, remove it from another device.',
+    eraseOk: 'Erase',
     medical: 'Not a medical device. Use it with a certified FertilityCare Practitioner.',
     languages: { en: 'English', fr: 'Français' },
     languageNote: 'Codes such as 10KLAD stay the same in every language, as in the CrMS charts.',
