@@ -3,6 +3,7 @@ import { createI18n } from '../i18n/i18n';
 import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
+import { createSync } from '../state/sync';
 import { createTheme } from '../state/theme';
 import { AppContext } from './context';
 import { Shell } from './Shell';
@@ -15,6 +16,7 @@ export function App() {
     nav: createNav(),
     theme: createTheme(),
     backups: createAutoBackups(data),
+    sync: createSync(data),
   };
   createEffect(
     () => app.i18n.language(),
