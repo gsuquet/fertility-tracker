@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Check the CPU time of the relay routes against their budget"
+set -euo pipefail
+
+npm run test:relay-perf

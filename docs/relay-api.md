@@ -127,3 +127,14 @@ The object `invites/<invite id>` holds the messages of one [invitation](vault-fo
 ## Service worker
 
 The service worker ignores each request to `/api/`. Thus, the browser never gets a vault from the cache (Offline use and installation).
+
+## CPU budget
+
+A Worker on the Free plan of Cloudflare gets 10 ms of CPU for each request. `npm run test:relay-perf` (`scripts/perf/relay.perf.test.ts`) measures the `GET`, the `GET` with `304` and the `PUT` of a vault in Node, with the code of the Worker and a bucket in memory. It runs in CI for each pull request.
+
+| Vault                                  | Budget of the p95 |
+| -------------------------------------- | ----------------- |
+| 9 years of daily charting, about 50 KB | 5 ms              |
+| A vault at the size limit, about 1 MB  | 20 ms             |
+
+The second budget only catches a regression: a vault of that size is far above the size of a real chart.
