@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web"
+  },
+  "include": ["src/ui", "src/setupTests.ts", "src/vite-env.d.ts"],
+  "exclude": []
+}

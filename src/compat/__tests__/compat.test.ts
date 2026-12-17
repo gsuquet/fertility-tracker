@@ -2,6 +2,7 @@
 // Existing users keep their data only while each of these tests passes: never change a fixture.
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
+import { createRoot, flush } from 'solid-js';
 import { act, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CycleProvider, useCycleData } from '../../context/CycleContext';
@@ -17,6 +18,7 @@ import { finishSync, readShared, runSync } from '../../sync/syncRunner';
 import type { SyncStorage } from '../../sync/syncRunner';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
 import type { Observation } from '../../types/crms';
+import { createCycleData } from '../../ui/state/cycleData';
 import {
   STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
@@ -111,6 +113,26 @@ describe('data of version 1.70.3', () => {
         days: c.observations.map(o => [o.date, o.cycleDay, o.stamp, o.codeString, !!o.isPeakDay]),
       }));
       expect(cycles).toEqual(JSON.parse(fixture('cycles.json')));
+    }
+  );
+
+  it.each(['input-backup.json', 'backup.ftbackup', 'storage-v1.json'])(
+    'calculates the same data from %s in the Solid store',
+    name => {
+      localStorage.clear();
+      const [data, dispose] = createRoot(dispose => [createCycleData(), dispose] as const);
+      expect(data.importDataJson(fixture(name), 'replace')).toBe(true);
+      flush();
+      expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe(fixture('storage-v0.json'));
+      expect(data.exportDataJson()).toBe(fixture('backup.ftbackup'));
+      dispose();
+      localStorage.setItem(STORAGE_OBSERVATIONS_KEY, fixture('storage-v1.json'));
+      createRoot(dispose => {
+        expect(serializeObservations(createCycleData().observations())).toBe(
+          fixture('storage-v0.json')
+        );
+        dispose();
+      });
     }
   );
 

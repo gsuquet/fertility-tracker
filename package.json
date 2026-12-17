@@ -42,7 +42,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.ui.json && tsc --noEmit -p e2e",
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format .",
@@ -51,14 +51,20 @@
     "validate": "npm run check && npm run typecheck && npm run test:coverage && vite build"
   },
   "dependencies": {
+    "@solidjs/web": "2.0.5",
     "lucide-react": "1.77.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "solid-js": "2.0.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
+    "@babel/core": "8.1.8",
     "@biomejs/biome": "2.6.8",
     "@playwright/test": "1.65.1",
+    "@solidjs/babel-plugin": "2.0.4",
+    "@solidjs/testing-library": "1.0.0-rc.2",
+    "@solidjs/vite-plugin": "3.0.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
