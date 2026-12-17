@@ -13,7 +13,8 @@
       "!**/node_modules",
       "!package-lock.json",
       "!.mise/mise.lock",
-      "!docs/reference/screens/snapshots"
+      "!docs/reference/screens/snapshots",
+      "!src/compat/fixtures"
     ]
   },
   "formatter": {
