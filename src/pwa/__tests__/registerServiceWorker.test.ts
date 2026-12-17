@@ -54,7 +54,9 @@ const setSecureContext = (value: boolean) =>
 /** A fresh module for each test: the waiting worker is module state. */
 const load = async () => {
   vi.resetModules();
-  return import('../registerServiceWorker');
+  const worker = await import('../registerServiceWorker');
+  const { useUpdateReady } = await import('../useUpdateReady');
+  return { ...worker, useUpdateReady };
 };
 
 describe('registerServiceWorker', () => {

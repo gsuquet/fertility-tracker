@@ -668,6 +668,60 @@ export const fr: Dictionary = {
     partnerReader: 'Vous consultez un tableau partagé. Il se met à jour à l’ouverture de l’app.',
     partnerOff: 'Activez d’abord la synchronisation pour inviter un partenaire.',
   },
+  notices: {
+    recovery:
+      "Les observations enregistrées n'ont pas pu être lues. L'application garde une copie des données d'origine. Téléchargez la copie avant de la supprimer.",
+    recoveryNoCopy:
+      "Les observations enregistrées n'ont pas pu être lues, et l'application n'a pas pu en garder une copie. Téléchargez les données d'origine maintenant. Votre prochaine modification les remplace.",
+    recoveryPartial: {
+      one: "{n} enregistrement sauvegardé n'a pas pu être lu. L'application affiche les autres observations et garde une copie des données d'origine. Téléchargez la copie avant de la supprimer.",
+      other:
+        "{n} enregistrements sauvegardés n'ont pas pu être lus. L'application affiche les autres observations et garde une copie des données d'origine. Téléchargez la copie avant de la supprimer.",
+    },
+    recoveryPartialNoCopy: {
+      one: "{n} enregistrement sauvegardé n'a pas pu être lu, et l'application n'a pas pu en garder une copie. Téléchargez les données d'origine maintenant. Votre prochaine modification les remplace.",
+      other:
+        "{n} enregistrements sauvegardés n'ont pas pu être lus, et l'application n'a pas pu en garder une copie. Téléchargez les données d'origine maintenant. Votre prochaine modification les remplace.",
+    },
+    download: 'Télécharger les données illisibles',
+    deleteCopy: 'Supprimer la copie',
+    deleteTitle: 'Supprimer les données illisibles ?',
+    deleteBody:
+      "L'application ne garde aucune autre copie de ces données. Téléchargez-les d'abord si vous voulez les garder.",
+    saveFailed:
+      "Le navigateur n'a pas pu enregistrer vos observations. Vos modifications sont conservées seulement jusqu'à la fermeture ou au rechargement de la page. Sauvegardez vos données maintenant.",
+    backupNever:
+      "Vous n'avez aucune sauvegarde de vos observations. Téléchargez-en une pour garder une copie.",
+    backupOld:
+      'Votre dernière sauvegarde date de plus de {days} jours. Téléchargez-en une nouvelle pour garder une copie.',
+    backUpNow: 'Sauvegarder maintenant',
+    later: 'Plus tard',
+    updateReady: 'Une nouvelle version est prête.',
+    reload: 'Recharger',
+  },
+  welcome: {
+    title: 'Bienvenue',
+    steps: 'Étapes',
+    step: 'Étape {n}',
+    skip: 'Passer',
+    next: 'Suivant',
+    previous: 'Précédent',
+    privacyTitle: 'Votre tableau reste sur cet appareil',
+    privacy:
+      "Pas de compte ni de pistage. Vos observations sont enregistrées dans ce navigateur. La synchronisation est facultative et n'envoie qu'une copie chiffrée que le serveur ne peut pas lire.",
+    methodTitle: 'Le suivi avec le modèle Creighton',
+    method:
+      "Vous notez chaque jour ce que vous observez : saignements, glaire et sensation. L'application traduit chaque jour en tampon du tableau papier.",
+    stampsTitle: 'Les tampons',
+    stampsNote:
+      'Le dernier jour de glaire de type fertile est le Jour Sommet. Le guide explique chaque tampon et chaque code.',
+    startTitle: 'Commencer le suivi',
+    start:
+      "Notez votre premier jour depuis Aujourd’hui. Vous pouvez d'abord essayer l'application avec des cycles de démonstration, ou restaurer une sauvegarde.",
+    startFresh: 'Commencer',
+    demo: 'Explorer les cycles de démonstration',
+    restore: 'Restaurer une sauvegarde',
+  },
   shell: {
     sharedNote: 'Voici le tableau partagé. Vous pouvez le lire, mais pas le modifier.',
     brand: 'Suivi de fertilité',

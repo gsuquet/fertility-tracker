@@ -330,6 +330,7 @@ describe('DevicesPage', () => {
     answer = { ok: false as const, status: 302, error: 'signIn' };
     click('Try again');
     await until(() => expect(screen.getByRole('alert')).toHaveTextContent('Your sign-in'));
+    expect(screen.getByRole('button', { name: 'Settings, needs attention' })).toBeInTheDocument();
     click('Reload');
     expect(signInAgain).toHaveBeenCalled();
   });

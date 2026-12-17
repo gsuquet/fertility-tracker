@@ -1,10 +1,11 @@
 import { Show, createSignal, onSettled } from 'solid-js';
 import { takeInviteFragment } from '../../utils/inviteUrl';
+import { Welcome } from '../app/Welcome';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { JoinDialog } from './flows';
 
-/** The join of an invitation link opened in the app, and the question before a sync deletes days. */
+/** The join of an invitation link opened in the app, then the welcome, and the question before a sync deletes days. */
 export function AppSyncDialogs() {
   const { i18n, sync } = useApp();
   const s = () => i18n.dict().sync;
@@ -20,7 +21,7 @@ export function AppSyncDialogs() {
   });
   return (
     <>
-      <Show when={fragment()}>
+      <Show when={fragment()} fallback={<Welcome />}>
         {link => <JoinDialog fragment={link()} onClose={() => setFragment(null)} />}
       </Show>
       <Show when={sync.question()}>

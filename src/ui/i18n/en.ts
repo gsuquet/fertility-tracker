@@ -641,6 +641,58 @@ export const en = {
     partnerReader: 'You are viewing a shared chart. It updates when you open the app.',
     partnerOff: 'Turn on sync first to invite a partner.',
   },
+  notices: {
+    recovery:
+      'The saved observations could not be read. The app keeps a copy of the original data. Download the copy before you delete it.',
+    recoveryNoCopy:
+      'The saved observations could not be read, and the app could not keep a copy. Download the original data now. Your next change replaces it.',
+    recoveryPartial: {
+      one: '{n} saved record could not be read. The app shows the other observations and keeps a copy of the original data. Download the copy before you delete it.',
+      other:
+        '{n} saved records could not be read. The app shows the other observations and keeps a copy of the original data. Download the copy before you delete it.',
+    },
+    recoveryPartialNoCopy: {
+      one: '{n} saved record could not be read, and the app could not keep a copy. Download the original data now. Your next change replaces it.',
+      other:
+        '{n} saved records could not be read, and the app could not keep a copy. Download the original data now. Your next change replaces it.',
+    },
+    download: 'Download the unreadable data',
+    deleteCopy: 'Delete the copy',
+    deleteTitle: 'Delete the unreadable data?',
+    deleteBody:
+      'The app keeps no other copy of this data. Download it first if you want to keep it.',
+    saveFailed:
+      'The browser could not save your observations. Your changes stay only until you close or reload the page. Back up your data now.',
+    backupNever: 'You have no backup of your observations. Download one to keep a copy.',
+    backupOld: 'Your last backup is more than {days} days old. Download a new one to keep a copy.',
+    backUpNow: 'Back up now',
+    later: 'Later',
+    updateReady: 'A new version is ready.',
+    reload: 'Reload',
+  },
+  welcome: {
+    title: 'Welcome',
+    steps: 'Steps',
+    step: 'Step {n}',
+    skip: 'Skip',
+    next: 'Next',
+    previous: 'Previous',
+    privacyTitle: 'Your chart stays on this device',
+    privacy:
+      'No account and no tracking. Your observations are saved in this browser. Sync is optional and sends only an encrypted copy that the server cannot read.',
+    methodTitle: 'Charting with the Creighton Model',
+    method:
+      'You note what you observe each day: bleeding, mucus and sensation. The app turns each day into the stamp of the paper chart.',
+    stampsTitle: 'The stamps',
+    stampsNote:
+      'The last day of fertile-type mucus is Peak Day. The guide explains every stamp and code.',
+    startTitle: 'Start charting',
+    start:
+      'Log your first day from Today. You can try the app with demo cycles first, or bring back a backup.',
+    startFresh: 'Start',
+    demo: 'Explore demo cycles',
+    restore: 'Restore a backup',
+  },
   shell: {
     sharedNote: 'This is the shared chart. You can read it, but you cannot change it.',
     brand: 'Fertility tracker',

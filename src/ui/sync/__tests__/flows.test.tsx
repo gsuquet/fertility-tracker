@@ -370,6 +370,28 @@ describe('JoinDialog', () => {
 });
 
 describe('JoinDialog, more ends', () => {
+  it('stops checking when it closes during a wait', async () => {
+    const own = await owner();
+    renderInvite(own.relay, own.keyStore);
+    const link = await linkOf();
+    const relay = { ...own.relay };
+    const posted = vi.spyOn(relay, 'postInvite');
+    const checked = vi.spyOn(relay, 'getInvite');
+    invitePoll.ms = 300;
+    try {
+      const join = renderJoin(relay, createMemoryKeyStore(), link);
+      await typeName();
+      await until(() => expect(posted).toHaveBeenCalled());
+      await posted.mock.results[0]?.value;
+      const calls = checked.mock.calls.length;
+      join.unmount();
+      await new Promise(resolve => setTimeout(resolve, 400));
+      expect(checked.mock.calls.length).toBe(calls);
+    } finally {
+      invitePoll.ms = 10;
+    }
+  });
+
   it('sends the name with Enter, and stops when the device joined another way meanwhile', async () => {
     const own = await owner();
     renderInvite(own.relay, own.keyStore);

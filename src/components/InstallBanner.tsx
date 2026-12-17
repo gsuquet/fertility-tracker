@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useCycleData } from '../context/CycleContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useInstallMode } from '../pwa/installPrompt';
-import { useUpdateReady } from '../pwa/registerServiceWorker';
+import { useUpdateReady } from '../pwa/useUpdateReady';
 import { readStorage, writeStorage } from '../utils/storage';
 import { STORAGE_INSTALL_BANNER_CLOSED_KEY } from '../utils/storageKeys';
 import { useTopDialog } from './Modal';

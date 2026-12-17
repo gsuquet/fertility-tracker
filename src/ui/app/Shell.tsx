@@ -13,6 +13,8 @@ import { createSharedData } from '../state/sharedData';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
 import { AppSyncDialogs } from '../sync/AppSyncDialogs';
+import { needsAttention } from '../../utils/syncFailure';
+import { Notices } from './Notices';
 import { Toast } from './Toast';
 import { AppContext, useApp } from './context';
 import './shell.css';
@@ -20,7 +22,17 @@ import './shell.css';
 const TABS: Tab[] = ['today', 'chart', 'calendar', 'insights'];
 
 function Header() {
-  const { i18n, nav } = useApp();
+  const { i18n, nav, sync } = useApp();
+  const attention = () =>
+    needsAttention(
+      {
+        hasRecord: sync.hasRecord(),
+        lastError: sync.lastError(),
+        failures: sync.failures(),
+        lastSyncedAt: sync.lastSyncedAt(),
+      },
+      Date.now()
+    );
   const t = () => i18n.dict();
   const isToday = () => nav.selected() === getTodayStr();
   return (
@@ -97,8 +109,8 @@ function Header() {
       </button>
       <button
         type="button"
-        class="icon-button"
-        aria-label={t().app.settings}
+        class={['icon-button', { 'gear-attention': attention() }]}
+        aria-label={attention() ? t().app.settingsAttention : t().app.settings}
         onClick={() => nav.openSettings()}
       >
         <Icon name="gear" stroke={1.8} />
@@ -148,10 +160,13 @@ function Tabs() {
     </Switch>
   );
   return (
-    <Show when={shared.active()} fallback={tabs()}>
-      <p class="shared-note">{app.i18n.dict().shell.sharedNote}</p>
-      <AppContext value={{ ...app, data: shared.view }}>{tabs()}</AppContext>
-    </Show>
+    <>
+      <Notices />
+      <Show when={shared.active()} fallback={tabs()}>
+        <p class="shared-note">{app.i18n.dict().shell.sharedNote}</p>
+        <AppContext value={{ ...app, data: shared.view }}>{tabs()}</AppContext>
+      </Show>
+    </>
   );
 }
 

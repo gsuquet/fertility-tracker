@@ -42,6 +42,15 @@ describe('AppSyncDialogs', () => {
     expect(join()).toBeInTheDocument();
   });
 
+  it('shows the welcome of a first visit after the join', () => {
+    window.history.replaceState(null, '', '/#invite=bad');
+    renderWithApp(() => <AppSyncDialogs />, {}, undefined, true);
+    const join = screen.getByRole('dialog', { name: 'Join a synced chart' });
+    fireEvent.click(within(join).getByRole('button', { name: 'Cancel' }));
+    flush();
+    expect(screen.getByRole('dialog', { name: 'Welcome' })).toBeInTheDocument();
+  });
+
   it('asks before the sync deletes days', async () => {
     const harness = createRelayHarness();
     const answers: boolean[] = [];

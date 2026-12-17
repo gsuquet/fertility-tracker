@@ -8,8 +8,8 @@ import { en, fr } from '../../i18n';
 
 const state = vi.hoisted(() => ({ updateReady: true, applyUpdate: vi.fn() }));
 
+vi.mock('../../pwa/useUpdateReady', () => ({ useUpdateReady: () => state.updateReady }));
 vi.mock('../../pwa/registerServiceWorker', () => ({
-  useUpdateReady: () => state.updateReady,
   applyUpdate: state.applyUpdate,
 }));
 

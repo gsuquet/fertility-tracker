@@ -2,7 +2,8 @@ import type React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useCycleData } from '../context/CycleContext';
 import { useLanguage } from '../context/LanguageContext';
-import { applyUpdate, useUpdateReady } from '../pwa/registerServiceWorker';
+import { applyUpdate } from '../pwa/registerServiceWorker';
+import { useUpdateReady } from '../pwa/useUpdateReady';
 import { useTopDialog } from './Modal';
 
 /**

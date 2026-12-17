@@ -27,7 +27,8 @@ import { decryptBackup, encryptBackup, parseEncryptedBackup } from '../../domain
 import type { EncryptedBackup } from '../../domain/encryptedBackup';
 import type { BackupSummary, ImportMode } from '../../domain/backupImport';
 import { parseObservationData } from '../../domain/storageFormat';
-import { applyUpdate, checkForUpdate, useUpdateReady } from '../../pwa/registerServiceWorker';
+import { applyUpdate, checkForUpdate } from '../../pwa/registerServiceWorker';
+import { useUpdateReady } from '../../pwa/useUpdateReady';
 import type { UpdateCheckResult } from '../../pwa/registerServiceWorker';
 import { useBackUpNow } from '../../hooks/useBackUpNow';
 import { setShortcutsEnabled, useShortcutsEnabled } from '../../hooks/useKeyboardShortcuts';
