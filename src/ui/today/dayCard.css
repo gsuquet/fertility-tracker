@@ -1,0 +1,136 @@
+@layer components {
+  .day-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .day-card-top {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 16px 14px 16px 16px;
+    background: linear-gradient(90deg, var(--phase-bg), var(--surface));
+  }
+  .day-card-learn {
+    flex: none;
+    border: 0;
+    background: transparent;
+    padding: 6px;
+    margin: -6px;
+    border-radius: 16px;
+  }
+  .day-card-text {
+    flex: 1;
+    min-width: 0;
+    min-height: 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .day-card-code {
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+  }
+  .day-card-code .mono {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 30px;
+    overflow-wrap: anywhere;
+  }
+  .day-card-none {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 30px;
+  }
+  .day-card-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--ink-2);
+  }
+  .day-card-edit {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border: 0;
+    border-radius: 24px;
+    background: var(--primary);
+    color: var(--on-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .day-card-bottom {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 16px;
+    min-height: 104px;
+  }
+  .day-card-extra {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.875rem;
+    color: var(--ink-2);
+  }
+  .day-card-muted {
+    color: var(--muted);
+  }
+  .day-card-adds {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tag {
+    flex: none;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tag-i {
+    background: #fce7f3;
+    color: var(--intercourse);
+  }
+  .tag-pain {
+    background: var(--warning-bg);
+    color: var(--warning);
+  }
+  .tag-note {
+    background: var(--surface-sunk);
+    color: var(--ink-2);
+  }
+  :root[data-theme='dark'] .tag-i {
+    background: #3a1c2e;
+    color: #f9a8d4;
+  }
+  .chip-add {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 22px;
+    border: 1px dashed var(--line-strong);
+    background: var(--surface);
+    color: var(--accent-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .day-card-bottom .button-text {
+    margin-top: 4px;
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * The signing key chain (ADR 0012). Each new signing public key has a signature by the key
+ * The signing key chain. Each new signing public key has a signature by the key
  * before it. A member walks the chain from the newest key that it accepted to the current key.
  */
 import { fromBase64Url, toBase64Url, utf8 } from './bytes';

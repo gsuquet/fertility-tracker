@@ -1,5 +1,4 @@
-import type { TranslationSchema } from '../i18n';
-import { formatMessage } from '../i18n';
+import { formatMessage } from '../i18n/format';
 import type { StampType } from '../types/crms';
 import { getCycleEndDate } from '../domain/cycleBoundaryDetector';
 import { showsEmptyStamp } from '../domain/stampCalculator';
@@ -9,26 +8,46 @@ import { makeImagePdf } from './pdfFile';
 import type { PrintCycle } from './printCycles';
 import { PRINT_ROW_DAYS, cycleLength, printCode, printRows, shortDate } from './printCycles';
 
+/** The texts that the chart image writes. */
+export interface ChartImageText {
+  locale: string;
+  printExport: Record<'title' | 'subtitle' | 'exportDate' | 'cyclesIncluded', string>;
+  chartStrip: Record<
+    | 'cycleBadge'
+    | 'cycleDays'
+    | 'peakShort'
+    | 'legendTitle'
+    | 'legendMenses'
+    | 'legendDry'
+    | 'legendFertile'
+    | 'legendPostPeak'
+    | 'legendPeakDay',
+    string
+  >;
+  common: Record<'monthDay', string>;
+  labels: Record<'intercourse', string>;
+}
+
 /**
  * The colors of the image: the light theme values of `tokens.css`. The image is always on white
  * paper, as the print is, in each theme. A test compares them with the tokens.
  */
 export const IMAGE_COLORS = {
   paper: '#ffffff',
-  text: '#1a2230', // --text-primary
-  muted: '#5b5f66', // --text-muted
-  grid: '#e4dfd4', // --bg-surface-border
+  text: '#1a2230', // --ink
+  muted: '#5b5f66', // --muted
+  grid: '#e4dfd4', // --line
   red: '#e11d48', // --stamp-red
-  darkGreen: '#15803d', // --stamp-dark-green
+  darkGreen: '#15803d', // --stamp-green
   white: '#ffffff', // --stamp-white
-  whiteBorder: '#64748b', // --stamp-white-border
-  whiteText: '#0f172a', // --stamp-white-text
+  whiteBorder: '#64748b', // --stamp-white-edge
+  whiteText: '#1a2231', // --stamp-white-ink
   lightGreen: '#4ade80', // --stamp-light-green
-  lightGreenText: '#064e3b', // --stamp-light-green-text
+  lightGreenText: '#064e3b', // --stamp-light-green-ink
   yellow: '#eab308', // --stamp-yellow
-  empty: '#64748b', // --stamp-empty
-  peak: '#7c3aed', // --color-peak
-  ink: '#1f3a5f', // --brand-ink
+  empty: '#77716a', // --empty-edge
+  peak: '#6d28d9', // --peak
+  ink: '#1f3a5f', // --accent
 } as const;
 
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
@@ -140,7 +159,7 @@ function stampOps(x: number, y: number, size: number, marks: StampMarks): DrawOp
  */
 export function layoutChartImage(
   cycles: PrintCycle[],
-  t: TranslationSchema,
+  t: ChartImageText,
   exportDate: string,
   measure: MeasureText
 ): ChartImageLayout {
@@ -363,9 +382,6 @@ export const imageScale = (layout: ChartImageLayout) =>
 /** The JPEG quality of the image in the PDF file: the text stays sharp */
 export const PDF_JPEG_QUALITY = 0.92;
 
-/** The file formats of the chart image */
-export type ChartFileFormat = 'png' | 'pdf';
-
 /** What became of the chart file. It is `failed` also when the browser cannot make the image. */
 export type ChartFileResult = SaveResult;
 
@@ -378,21 +394,19 @@ function dataUrlBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/**
- * Draws the cycles on a canvas and saves a PNG file, or a PDF file with the image on landscape
- * pages that end between two cycles.
- * The drawing and the encoding have no wait, so the share sheet of iOS still has the click.
- * It gives `failed` when the browser has no 2D canvas or cannot encode a canvas this large.
- */
-export async function saveChartFile(
-  cycles: PrintCycle[],
-  t: TranslationSchema,
-  fileDetail: string,
-  format: ChartFileFormat
-): Promise<ChartFileResult> {
+interface DrawnChart {
+  bytes: Uint8Array<ArrayBuffer>;
+  dataUrl: string;
+  width: number;
+  height: number;
+  pageBreaks: number[];
+}
+
+/** Draws the cycles on a canvas and encodes it. Null when the browser cannot. */
+function drawChart(cycles: PrintCycle[], t: ChartImageText, type: string): DrawnChart | null {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  if (!ctx) return 'failed';
+  if (!ctx) return null;
   const measure: MeasureText = (value, textFont) => {
     ctx.font = textFont;
     return ctx.measureText(value).width;
@@ -403,24 +417,38 @@ export async function saveChartFile(
   canvas.width = Math.round(layout.width * scale);
   canvas.height = Math.round(layout.height * scale);
   paintChartImage(ctx, layout, scale);
-  const type = format === 'png' ? 'image/png' : 'image/jpeg';
   const dataUrl = canvas.toDataURL(type, PDF_JPEG_QUALITY);
   // A browser that cannot encode the canvas gives an empty address
-  if (!dataUrl.startsWith(`data:${type};base64,`)) return 'failed';
-  const bytes = dataUrlBytes(dataUrl);
-  const blob =
-    format === 'png'
-      ? new Blob([bytes], { type })
-      : new Blob(
-          [
-            makeImagePdf(
-              bytes,
-              canvas.width,
-              canvas.height,
-              layout.pageBreaks.map(y => Math.round(y * scale))
-            ),
-          ],
-          { type: 'application/pdf' }
-        );
-  return saveFile(blob, getExportFilename(format, fileDetail));
+  if (!dataUrl.startsWith(`data:${type};base64,`)) return null;
+  return {
+    bytes: dataUrlBytes(dataUrl),
+    dataUrl,
+    width: canvas.width,
+    height: canvas.height,
+    pageBreaks: layout.pageBreaks.map(y => Math.round(y * scale)),
+  };
+}
+
+/** The PNG image of the cycles as a `data:` address, to print. Null when the browser cannot. */
+export const chartImageUrl = (cycles: PrintCycle[], t: ChartImageText): string | null =>
+  drawChart(cycles, t, 'image/png')?.dataUrl ?? null;
+
+/**
+ * Draws the cycles on a canvas and saves a PDF file with the image on landscape pages that end
+ * between two cycles.
+ * The drawing and the encoding have no wait, so the share sheet of iOS still has the click.
+ * It gives `failed` when the browser has no 2D canvas or cannot encode a canvas this large.
+ */
+export async function saveChartFile(
+  cycles: PrintCycle[],
+  t: ChartImageText,
+  fileDetail: string
+): Promise<ChartFileResult> {
+  const chart = drawChart(cycles, t, 'image/jpeg');
+  if (!chart) return 'failed';
+  const pdf = makeImagePdf(chart.bytes, chart.width, chart.height, chart.pageBreaks);
+  return saveFile(
+    new Blob([pdf], { type: 'application/pdf' }),
+    getExportFilename('pdf', fileDetail)
+  );
 }

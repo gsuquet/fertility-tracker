@@ -1,5 +1,5 @@
 /**
- * Gives a clock to each local change (ADR 0012). The engine compares the observations with the
+ * Gives a clock to each local change. The engine compares the observations with the
  * days of the previous comparison, so no write path of the application changes.
  */
 import type { Observation } from '../../types/crms';

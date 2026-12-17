@@ -1,0 +1,255 @@
+import { haptic } from '../../utils/haptics';
+import { For, Match, Show, Switch, onSettled } from 'solid-js';
+import { addDays, getTodayStr } from '../../utils/dateUtils';
+import { Icon } from '../components/Icon';
+import type { IconName } from '../components/Icon';
+import type { Dictionary } from '../i18n/i18n';
+import type { Tab } from '../state/nav';
+import { Calendar } from '../calendar/Calendar';
+import { Chart } from '../chart/Chart';
+import { GuideSheet } from '../guide/GuideSheet';
+import { Insights } from '../insights/Insights';
+import { Settings } from '../settings/Settings';
+import { useAppBadge, useShortcuts } from '../state/device';
+import { useHistory } from '../state/history';
+import { createSharedData } from '../state/sharedData';
+import { LogSheet } from '../log/LogSheet';
+import { Today } from '../today/Today';
+import { AppSyncDialogs } from '../sync/AppSyncDialogs';
+import { needsAttention } from '../../utils/syncFailure';
+import {
+  clearLaunchShortcut,
+  listenForLaunches,
+  readLaunchShortcut,
+} from '../../utils/launchShortcut';
+import type { LaunchShortcut } from '../../utils/launchShortcut';
+import { readStorage } from '../../utils/storage';
+import { STORAGE_HAS_SEEN_WELCOME_KEY } from '../../utils/storageKeys';
+import { Notices } from './Notices';
+import { Toast } from './Toast';
+import { AppContext, useApp } from './context';
+import './shell.css';
+
+const TABS: Tab[] = ['today', 'chart', 'calendar', 'insights'];
+
+function Header() {
+  const { i18n, nav, sync } = useApp();
+  const attention = () =>
+    needsAttention(
+      {
+        hasRecord: sync.hasRecord(),
+        lastError: sync.lastError(),
+        failures: sync.failures(),
+        lastSyncedAt: sync.lastSyncedAt(),
+      },
+      Date.now()
+    );
+  const t = () => i18n.dict();
+  const isToday = () => nav.selected() === getTodayStr();
+  return (
+    <header class="app-header">
+      <Show
+        when={nav.settings()}
+        fallback={
+          <span class="brand" role="img" aria-label={t().shell.brand}>
+            <Icon name="sprout" size={18} stroke={2} />
+          </span>
+        }
+      >
+        {page => (
+          <button
+            type="button"
+            class="icon-button"
+            aria-label={t().app.back}
+            onClick={() => (page() === 'home' ? nav.closeSettings() : nav.openSettings())}
+          >
+            <Icon name="left" />
+          </button>
+        )}
+      </Show>
+      <Switch fallback={<h1 class="page-title">{t().app.tabs[nav.tab()]}</h1>}>
+        <Match when={nav.settings()}>
+          {page => (
+            <h1 class="page-title">
+              {page() === 'home'
+                ? t().settings.title
+                : t().settings.pages[page() as keyof Dictionary['settings']['pages']]}
+            </h1>
+          )}
+        </Match>
+        <Match when={nav.tab() === 'today'}>
+          <div class="date-nav">
+            <button
+              type="button"
+              class="icon-button"
+              aria-label={t().today.previous}
+              onClick={() => nav.select(addDays(nav.selected(), -1))}
+            >
+              <Icon name="left" />
+            </button>
+            <h1 class="date-title" tabindex="-1">
+              <button type="button" onClick={() => nav.select(getTodayStr())}>
+                {i18n.date(nav.selected(), { weekday: 'short', day: 'numeric', month: 'short' })}
+              </button>
+            </h1>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label={t().today.next}
+              disabled={isToday()}
+              onClick={() => nav.select(addDays(nav.selected(), 1))}
+            >
+              <Icon name="right" />
+            </button>
+          </div>
+        </Match>
+      </Switch>
+      <div class="grow" />
+      <Show when={!nav.settings() && nav.tab() === 'today' && !isToday()}>
+        <button type="button" class="text-button" onClick={() => nav.select(getTodayStr())}>
+          {t().today.jump}
+        </button>
+      </Show>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label={t().app.guide}
+        onClick={() => nav.openGuide('all')}
+      >
+        <Icon name="help" stroke={1.8} />
+      </button>
+      <button
+        type="button"
+        class={['icon-button', { 'gear-attention': attention() }]}
+        aria-label={attention() ? t().app.settingsAttention : t().app.settings}
+        onClick={() => nav.openSettings()}
+      >
+        <Icon name="gear" stroke={1.8} />
+      </button>
+    </header>
+  );
+}
+
+function TabBar() {
+  const { i18n, nav } = useApp();
+  return (
+    <nav class="tab-bar" aria-label={i18n.dict().app.pages}>
+      <For each={TABS}>
+        {tab => (
+          <button
+            type="button"
+            aria-current={!nav.settings() && nav.tab() === tab ? 'page' : undefined}
+            onClick={() => {
+              haptic('light');
+              nav.go(tab);
+            }}
+          >
+            <Icon name={tab as IconName} />
+            <span>{i18n.dict().app.tabs[tab]}</span>
+          </button>
+        )}
+      </For>
+    </nav>
+  );
+}
+
+/** The page of the tab. A partner device shows the shared chart, read only. */
+function Tabs() {
+  const app = useApp();
+  const shared = createSharedData(app.data, app.sync.sharedDays);
+  const tabs = () => (
+    <Switch>
+      <Match when={app.nav.tab() === 'today'}>
+        <Today />
+      </Match>
+      <Match when={app.nav.tab() === 'chart'}>
+        <Chart />
+      </Match>
+      <Match when={app.nav.tab() === 'calendar'}>
+        <Calendar />
+      </Match>
+      <Match when={app.nav.tab() === 'insights'}>
+        <Insights />
+      </Match>
+    </Switch>
+  );
+  return (
+    <>
+      <Notices />
+      <Show when={shared.active()} fallback={tabs()}>
+        <p class="shared-note">{app.i18n.dict().shell.sharedNote}</p>
+        <AppContext value={{ ...app, data: shared.view }}>{tabs()}</AppContext>
+      </Show>
+    </>
+  );
+}
+
+function useAppKeys() {
+  const { nav, sync } = useApp();
+  const onToday = () => !nav.settings() && nav.tab() === 'today';
+  const moveDay = (by: number) => {
+    const next = addDays(nav.selected(), by);
+    if (onToday() && next <= getTodayStr()) nav.select(next);
+  };
+  useShortcuts({
+    today: () => nav.go('today'),
+    chart: () => nav.go('chart'),
+    calendar: () => nav.go('calendar'),
+    analytics: () => nav.go('insights'),
+    newEntry: () => {
+      // Nobody changes the shared chart
+      if (sync.sharedDays() === null) nav.openLog(nav.selected());
+    },
+    prevDay: () => moveDay(-1),
+    nextDay: () => moveDay(1),
+    goToToday: () => {
+      if (onToday()) nav.select(getTodayStr());
+    },
+    help: () => nav.openSettings('shortcuts'),
+  });
+}
+
+/** The shortcuts of the app icon, and a backup file opened with the app. */
+function useLaunches() {
+  const { nav, sync } = useApp();
+  const open = (shortcut: LaunchShortcut) => {
+    if (shortcut === 'chart') {
+      nav.go('chart');
+      return;
+    }
+    nav.go('today');
+    // The welcome comes first, nobody changes the shared chart, and an open log keeps its draft
+    if (!readStorage(STORAGE_HAS_SEEN_WELCOME_KEY) || sync.sharedDays() !== null || nav.logDate())
+      return;
+    nav.openLog(getTodayStr());
+  };
+  const first = readLaunchShortcut();
+  onSettled(() => {
+    clearLaunchShortcut();
+    if (first) open(first);
+    listenForLaunches(open, text => nav.openRestore(text));
+  });
+}
+
+export function Shell() {
+  const { nav, data } = useApp();
+  useHistory(nav);
+  useAppKeys();
+  useLaunches();
+  useAppBadge(data.observations);
+  return (
+    <div class="shell">
+      <Header />
+      <main class="page">
+        <Show when={nav.settings()} fallback={<Tabs />}>
+          {page => <Settings page={page()} />}
+        </Show>
+      </main>
+      <TabBar />
+      <Show when={nav.logDate()}>{date => <LogSheet date={date()} />}</Show>
+      <Show when={nav.guide()}>{key => <GuideSheet focus={key()} />}</Show>
+      <AppSyncDialogs />
+      <Toast />
+    </div>
+  );
+}

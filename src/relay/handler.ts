@@ -1,4 +1,4 @@
-/** The relay of the encrypted sync: the routes in /api/ on an R2 bucket. See docs/reference/relay-api.md. */
+/** The relay of the encrypted sync: the routes in /api/ on an R2 bucket. See docs/relay-api.md. */
 import { utf8 } from '../domain/vault/bytes';
 import { readVaultObject } from '../domain/vault/vaultObject';
 import type { RelayBucket } from './bucket';

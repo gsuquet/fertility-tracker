@@ -1,81 +1,73 @@
+import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { en } from '../src/i18n/locales/en';
+import { en } from '../src/ui/i18n/en';
 import { STORAGE_HAS_SEEN_WELCOME_KEY } from '../src/utils/storageKeys';
 
-/** The date of "today" in the browser, so that the dates on the screen are stable. */
-export const TODAY = '2026-10-27';
+export { en };
+
+/** The day after the last day of the 1.70.3 data, so that its last cycle is the current one. */
+export const TODAY = '2026-12-01';
+
+/** A file of the data written by version 1.70.3. */
+export const compatFixture = (name: string) =>
+  readFileSync(new URL(`../src/compat/fixtures/${name}`, import.meta.url), 'utf8');
 
 /** Fixes the browser clock at noon UTC on {@link TODAY}. Timers keep running. */
 export const fixClock = async (page: Page) => {
   await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00Z`));
 };
 
-/** Marks the welcome guide as seen, so that it does not cover the page. */
-export const skipWelcome = async (page: Page) => {
-  await page.addInitScript(key => {
-    // A reload must keep the data of the test, so set only the welcome flag.
-    window.localStorage.setItem(key, 'true');
-  }, STORAGE_HAS_SEEN_WELCOME_KEY);
+/** Writes browser storage before the app starts, on the first load only. */
+export const seedStorage = async (page: Page, items: Record<string, string>) => {
+  await page.addInitScript(entries => {
+    if (sessionStorage.getItem('e2e-seeded')) return;
+    sessionStorage.setItem('e2e-seeded', '1');
+    for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+  }, items);
 };
 
-/** Opens the application on a returning visit, with a fixed date. */
-export const openApp = async (page: Page) => {
+/** Opens the app on a returning visit, with a fixed date and the given storage. */
+export const openApp = async (page: Page, items: Record<string, string> = {}) => {
   await fixClock(page);
-  await skipWelcome(page);
+  await seedStorage(page, { [STORAGE_HAS_SEEN_WELCOME_KEY]: 'true', ...items });
   await page.goto('/');
+  await expect(tab(page, en.app.tabs.today)).toHaveAttribute('aria-current', 'page');
 };
 
-/** Escapes the characters that have a meaning in a regular expression. */
-export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The tab bar, at the bottom on a phone and on the side on a desktop. */
+export const tabs = (page: Page) => page.getByRole('navigation', { name: en.app.pages });
 
-/**
- * A pattern for a translated template, for example `en.chartStrip.filledCellLabel`.
- * Each placeholder without a value matches any text.
- */
-export const labelPattern = (template: string, values: Record<string, string | number>) =>
-  new RegExp(
-    `^${template
-      .split(/(\{\w+\})/)
-      .map(part => {
-        const name = /^\{(\w+)\}$/.exec(part)?.[1];
-        if (name === undefined) return escapeRegExp(part);
-        return Object.hasOwn(values, name) ? escapeRegExp(String(values[name])) : '.*';
-      })
-      .join('')}$`
-  );
+/** A button of the tab bar. */
+export const tab = (page: Page, name: string) =>
+  tabs(page).getByRole('button', { name, exact: true });
 
-/** Opens Settings from the gear of the top bar. */
+/** Opens a page from the tab bar and waits for the page slide to end. */
+export const openTab = async (page: Page, name: string) => {
+  await tab(page, name).click();
+  await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+};
+
+/** Opens Settings from the gear. */
 export const openSettings = async (page: Page) => {
-  await page.getByRole('banner').getByRole('button', { name: en.settings.open }).click();
-  const settings = page.getByRole('dialog', { name: en.settings.title });
-  await expect(settings).toBeVisible();
-  return settings;
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: new RegExp(`^${en.app.settings}`) })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: en.settings.title })).toBeVisible();
 };
 
-/** Loads the demo cycles from Settings, when the app has no data. */
-export const loadDemoData = async (page: Page) => {
-  const settings = await openSettings(page);
-  await settings.getByRole('button', { name: en.settings.loadDemo }).click();
-  await expect(settings).toBeHidden();
+/** Opens a page of Settings. */
+export const openSettingsPage = async (page: Page, name: string) => {
+  await openSettings(page);
+  await page
+    .locator('.settings-row')
+    .and(page.getByRole('button', { name: new RegExp(`^${name}( |$)`) }))
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 };
 
-/** Opens Share chart from the chart options menu. */
-export const openShareChart = async (page: Page) => {
-  const panel = page.getByRole('tabpanel', { name: en.tabs.chart });
-  if (!(await panel.isVisible())) {
-    const nav = page.getByRole('navigation', { name: en.mobileTabs.navLabel });
-    if (await nav.isVisible()) {
-      await nav.getByRole('button', { name: en.mobileTabs.chart, exact: true }).click();
-    } else {
-      await page.getByRole('tab', { name: en.tabs.chart }).click();
-    }
-    // A click during the page slide reaches the slide, not the page
-    await page.waitForFunction(() => !document.documentElement.dataset.pageTransition);
-  }
-  await page.getByRole('button', { name: en.chartStrip.optionsLabel }).click();
-  await page.getByRole('menuitem', { name: en.chartStrip.shareChart }).click();
-  const dialog = page.getByRole('dialog', { name: en.exportModal.title });
-  await expect(dialog).toBeVisible();
-  return dialog;
-};
+/** The observations saved in the browser. */
+export const storedText = (page: Page, key: string) =>
+  page.evaluate(k => window.localStorage.getItem(k), key);

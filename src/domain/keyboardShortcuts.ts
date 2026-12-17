@@ -1,4 +1,4 @@
-/** The actions that a key can start. See docs/reference/application-behavior.md#keyboard-shortcuts. */
+/** The actions that a key can start. */
 export type ShortcutId =
   | 'today'
   | 'chart'

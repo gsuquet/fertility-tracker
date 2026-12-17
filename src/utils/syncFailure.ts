@@ -1,5 +1,4 @@
-/** The cause of a failed sync action, as a key of the `sync` texts. See docs/reference/screens/settings.md. */
-import type { SyncControl } from '../hooks/useSync';
+/** The cause of a failed sync action, as a key of the `sync` texts. */
 import type { VaultError } from '../sync/deviceVault';
 
 export type SyncFailure =
@@ -67,9 +66,14 @@ export const WARNING_AGE_MS = 24 * 60 * 60 * 1000;
 export const isStale = (lastSyncedAt: number | null, now: number): boolean =>
   lastSyncedAt !== null && now - lastSyncedAt > WARNING_AGE_MS;
 
-/** True when the sync needs the user. See docs/reference/screens/navigation.md#sync-warning. */
+/** True when the sync needs the user. */
 export const needsAttention = (
-  control: Pick<SyncControl, 'hasRecord' | 'lastError' | 'failures' | 'lastSyncedAt'>,
+  control: {
+    hasRecord: boolean | null;
+    lastError: VaultError | null;
+    failures: number;
+    lastSyncedAt: number | null;
+  },
   now: number
 ): boolean => {
   const { hasRecord, lastError, failures, lastSyncedAt } = control;

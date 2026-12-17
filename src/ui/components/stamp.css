@@ -1,0 +1,111 @@
+@layer components {
+  .stamp {
+    flex: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--edge);
+    background: var(--fill);
+    color: var(--mark);
+  }
+  .stamp-red {
+    --fill: var(--stamp-red);
+    --edge: var(--stamp-red);
+    --mark: var(--stamp-on-fill);
+  }
+  .stamp-green {
+    --fill: var(--stamp-green);
+    --edge: var(--stamp-green);
+    --mark: var(--stamp-on-fill);
+  }
+  .stamp-white {
+    --fill: var(--stamp-white);
+    --edge: var(--stamp-white-edge);
+    --mark: var(--stamp-white-ink);
+  }
+  .stamp-lightGreen {
+    --fill: var(--stamp-light-green);
+    --edge: var(--stamp-light-green-edge);
+    --mark: var(--stamp-light-green-ink);
+  }
+  .stamp-yellow {
+    --fill: var(--stamp-yellow);
+    --edge: var(--stamp-yellow-edge);
+    --mark: var(--stamp-yellow-ink);
+  }
+  .stamp-empty {
+    --fill: transparent;
+    --edge: var(--stamp-white-edge);
+    border-style: dashed;
+  }
+  .stamp-none {
+    --fill: transparent;
+    --edge: var(--empty-edge);
+    border-style: dashed;
+  }
+  .stamp-peak {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--ring);
+  }
+  .stamp svg {
+    fill: currentColor;
+  }
+  .stamp-drop {
+    width: 44%;
+    height: 44%;
+  }
+  .stamp-baby {
+    width: 64%;
+    height: 64%;
+  }
+  .stamp-baby-small {
+    position: absolute;
+    left: 8%;
+    top: 10%;
+    width: 56%;
+    height: 56%;
+  }
+  .stamp [data-t]::after {
+    content: attr(data-t);
+  }
+  .stamp-count {
+    position: absolute;
+    right: 10%;
+    bottom: 6%;
+    font-size: var(--count-font);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stamp-badge {
+    position: absolute;
+    top: calc(var(--badge) / -2);
+    width: var(--badge);
+    height: var(--badge);
+    border-radius: 50%;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font-size: var(--badge-font);
+    font-weight: 800;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stamp-badge-p {
+    right: calc(var(--badge) / -2);
+    background: var(--peak);
+  }
+  .stamp-badge-i {
+    left: calc(var(--badge) / -2);
+    background: var(--intercourse);
+  }
+  @media (forced-colors: active) {
+    .stamp {
+      border-color: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+}

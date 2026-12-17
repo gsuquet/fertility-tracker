@@ -1,5 +1,5 @@
 /**
- * The three-way merge of the sync (ADR 0012): the local days, the base of the last merge and the
+ * The three-way merge of the sync: the local days, the base of the last merge and the
  * remote vault, date by date. A day stays one unit: the merge never mixes the fields of two days.
  */
 import { sameDay } from './canonical';

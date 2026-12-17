@@ -1,0 +1,100 @@
+@layer components {
+  .calendar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px 16px;
+  }
+  .calendar-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .calendar-nav h2 {
+    flex: 1;
+    margin: 0;
+    text-align: center;
+    font-size: 1.125rem;
+  }
+  .calendar-nav .icon-button:disabled {
+    opacity: 0.35;
+  }
+  .calendar-weekdays,
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .calendar-weekdays {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--muted);
+  }
+  .calendar-grid {
+    padding: 4px;
+    border-radius: var(--radius-xl);
+  }
+  .calendar-day {
+    min-width: 0;
+    min-height: 84px;
+    border: 2px dashed transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+  }
+  .calendar-out {
+    color: var(--muted);
+  }
+  .calendar-day:disabled {
+    opacity: 0.5;
+  }
+  .calendar-today {
+    border-color: var(--accent);
+    background: var(--surface-sunk);
+  }
+  .calendar-selected {
+    border-style: solid;
+    border-color: var(--accent);
+    background: var(--selected);
+  }
+  .calendar-number {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .calendar-code {
+    padding: 0 1px;
+    font-size: 0.5625rem;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    text-align: center;
+    word-break: break-all;
+  }
+  .calendar-mark {
+    padding: 0 3px;
+    border-radius: 4px;
+    font-size: 0.5625rem;
+    font-weight: 700;
+    background: var(--phase-bleed-bg);
+    color: var(--phase-bleed-ink);
+  }
+  .calendar-colors {
+    align-self: flex-start;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px;
+    color: var(--accent-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}

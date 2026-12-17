@@ -1,0 +1,303 @@
+@layer components {
+  .shell {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--page);
+  }
+  .app-header {
+    height: 56px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    width: 32px;
+    height: 32px;
+    margin: 0 4px 0 8px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .grow {
+    flex: 1;
+  }
+  .date-nav {
+    display: flex;
+    align-items: center;
+  }
+  .date-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+  .date-title button {
+    border: 0;
+    background: transparent;
+    padding: 0 2px;
+    min-width: 96px;
+    height: 44px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .page-title {
+    margin: 0 0 0 12px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .page {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .tab-bar {
+    height: 60px;
+    flex: none;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: stretch;
+    padding: 0 4px 4px;
+  }
+  .tab-bar button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-top: 2px solid transparent;
+    color: var(--muted);
+    padding: 0;
+  }
+  .tab-bar button span {
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+  .tab-bar button[aria-current='page'] {
+    color: var(--accent-ink);
+    border-top-color: var(--accent-ink);
+  }
+  .tab-bar button[aria-current='page'] span {
+    font-weight: 700;
+  }
+}
+
+@layer components {
+  .shared-note {
+    margin: 12px 16px 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--surface-sunk);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+}
+@layer components {
+  .notice {
+    margin: 12px 16px 0;
+    padding: 12px 14px;
+    display: grid;
+    gap: 10px;
+  }
+  .notice[role='alert'] {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+  }
+  .notice p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .gear-attention {
+    position: relative;
+  }
+  .gear-attention::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+}
+@layer components {
+  .install-banner {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+  }
+  .install-banner-text {
+    display: grid;
+    gap: 2px;
+    font-size: 0.875rem;
+  }
+  .install-banner-text span {
+    color: var(--ink-2);
+  }
+}
+
+/* Tablet: the pages keep a readable width. Desktop: a side rail, and Today in two columns. */
+@layer components {
+  @media (min-width: 720px) {
+    .shell {
+      --page-max: 720px;
+    }
+    .today,
+    .insights,
+    .calendar,
+    .settings {
+      width: 100%;
+      max-width: var(--page-max);
+      margin-inline: auto;
+    }
+    .notice,
+    .shared-note {
+      width: calc(min(100%, var(--page-max)) - 32px);
+      margin-inline: auto;
+    }
+    .ring-card .cycle-ring {
+      width: min(100%, 360px);
+    }
+  }
+  @media (min-width: 1024px) {
+    .shell {
+      --page-max: 1040px;
+      display: grid;
+      grid-template-columns: 216px minmax(0, 1fr);
+      grid-template-rows: 56px minmax(0, 1fr);
+      grid-template-areas: 'header header' 'rail page';
+    }
+    .app-header {
+      grid-area: header;
+    }
+    .page {
+      grid-area: page;
+    }
+    .tab-bar {
+      grid-area: rail;
+      height: auto;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 4px;
+      padding: 12px 10px;
+      border-top: 0;
+      border-right: 1px solid var(--line);
+    }
+    .tab-bar button {
+      flex: none;
+      height: 44px;
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 0 14px;
+      border-top: 0;
+      border-radius: 10px;
+    }
+    .tab-bar button span {
+      font-size: 0.9375rem;
+    }
+    .tab-bar button[aria-current='page'] {
+      background: var(--selected);
+    }
+    .today {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 16px;
+    }
+    .today > .status-chips {
+      grid-column: 1 / -1;
+    }
+    .today > .ring-card {
+      grid-column: 2;
+      grid-row: 2 / span 4;
+    }
+    .insights,
+    .settings {
+      max-width: 760px;
+    }
+  }
+}
+
+/* The page slides on a page change. The header and the tab bar stay in place. */
+@layer components {
+  :root[data-page-transition] .page {
+    view-transition-name: page;
+  }
+  :root[data-page-transition] .app-header {
+    view-transition-name: app-header;
+  }
+  :root[data-page-transition] .tab-bar {
+    view-transition-name: tab-bar;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 180ms;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+  ::view-transition-group(app-header),
+  ::view-transition-group(tab-bar) {
+    z-index: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-page-transition='forward']::view-transition-old(page) {
+      animation: 180ms ease-out both page-out-left;
+    }
+    :root[data-page-transition='forward']::view-transition-new(page) {
+      animation: 180ms ease-out both page-in-right;
+    }
+    :root[data-page-transition='back']::view-transition-old(page) {
+      animation: 180ms ease-out both page-out-right;
+    }
+    :root[data-page-transition='back']::view-transition-new(page) {
+      animation: 180ms ease-out both page-in-left;
+    }
+  }
+  @keyframes page-out-left {
+    to {
+      opacity: 0;
+      transform: translateX(-12%);
+    }
+  }
+  @keyframes page-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(12%);
+    }
+  }
+  @keyframes page-out-right {
+    to {
+      opacity: 0;
+      transform: translateX(12%);
+    }
+  }
+  @keyframes page-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-12%);
+    }
+  }
+}

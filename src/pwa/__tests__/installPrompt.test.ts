@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook } from '../../test/watch';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const setNavigator = (key: string, value: unknown) =>
@@ -15,7 +15,9 @@ const setDisplayMode = (installedMode: string | null) =>
 /** A fresh module for each test: the kept event is module state. */
 const load = async () => {
   vi.resetModules();
-  return import('../installPrompt');
+  const prompt = await import('../installPrompt');
+  const useInstallMode = () => [prompt.subscribeToInstall, prompt.getInstallMode] as const;
+  return { ...prompt, useInstallMode };
 };
 
 /** Sends `beforeinstallprompt` as Chromium does, and returns the event. */

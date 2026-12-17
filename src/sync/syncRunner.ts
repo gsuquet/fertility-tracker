@@ -1,4 +1,4 @@
-/** One sync of the application with the vault of the device. See docs/reference/sync-client.md. */
+/** One sync of the application with the vault of the device. */
 import type { Observation, ObservationInput } from '../types/crms';
 import { keepEditsDuringSync, newSyncState, syncOnce } from '../domain/sync/engine';
 import type { SyncResult, SyncState } from '../domain/sync/engine';

@@ -1,4 +1,4 @@
-/** The client of the relay: one function for each route. See docs/reference/sync-client.md. */
+/** The client of the relay: one function for each route. */
 import type { InviteStep } from '../relay/invites';
 
 export type RelayResult =

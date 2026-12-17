@@ -1,4 +1,4 @@
-/** A new vault for this device, and the vault store of the sync engine. See docs/reference/sync-client.md. */
+/** A new vault for this device, and the vault store of the sync engine. */
 import type { VaultStore } from '../domain/sync/engine';
 import type { VaultDay } from '../domain/sync/vaultContent';
 import { randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';

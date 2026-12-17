@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react';
-
 /**
  * The message that activates a waiting worker: `SKIP_WAITING` of src/sw/serviceWorker.ts. The page
  * does not import the worker code. Else the build puts that code in a shared chunk, and sw.js, a
@@ -29,15 +27,16 @@ const setNewWorker = (worker: ServiceWorker | null) => {
   for (const listener of listeners) listener();
 };
 
-const subscribe = (listener: () => void) => {
+/** Calls the listener when a new version is ready or goes away. Returns the unsubscribe. */
+export const subscribeToUpdate = (listener: () => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
-const isUpdateReady = () => newWorker !== null;
-
 /** True when a new version is installed and waits for **Reload**. */
-export const useUpdateReady = (): boolean => useSyncExternalStore(subscribe, isUpdateReady);
+export const isUpdateReady = () => newWorker !== null;
 
 /** Keeps the new worker until a newer one replaces it (state `redundant`). */
 const offerWorker = (worker: ServiceWorker) => {

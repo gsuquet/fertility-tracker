@@ -1,7 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react';
 import { isUserObservation } from '../domain/backupReminder';
 import type { Observation } from '../types/crms';
-import { getTodayStr } from '../utils/dateUtils';
+
 import { readStorage, writeStorage } from '../utils/storage';
 import { STORAGE_BADGE_ON_KEY } from '../utils/storageKeys';
 import { isInstalled, isIos } from './installPrompt';
@@ -36,20 +35,21 @@ export const updateAppBadge = (show: boolean): void => {
 let memoryOn: boolean | null = null;
 const listeners = new Set<() => void>();
 
-const getEnabled = () => memoryOn ?? readStorage(STORAGE_BADGE_ON_KEY) === 'true';
+/** True while the user has the badge on. It is off by default. */
+export const isBadgeEnabled = () => memoryOn ?? readStorage(STORAGE_BADGE_ON_KEY) === 'true';
 
-const subscribe = (listener: () => void) => {
+/** Calls the listener when the badge is turned on or off. Returns the unsubscribe. */
+export const subscribeToBadge = (listener: () => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 const setEnabled = (on: boolean) => {
   memoryOn = writeStorage(STORAGE_BADGE_ON_KEY, String(on)) ? null : on;
   for (const listener of listeners) listener();
 };
-
-/** True while the user has the badge on. It is off by default. */
-export const useBadgeEnabled = (): boolean => useSyncExternalStore(subscribe, getEnabled);
 
 /** Turns the badge off. */
 export const disableBadge = (): void => setEnabled(false);
@@ -76,40 +76,3 @@ export const enableBadge = async (): Promise<'on' | 'denied'> => {
   setEnabled(true);
   return 'on';
 };
-
-/** How often the app looks for a new date, in milliseconds. */
-const DATE_CHECK_INTERVAL = 60_000;
-
-/**
- * Keeps the dot on the app icon up to date while the badge is on: at the start, after each change
- * of the observations, when the date changes and when the app shows again. Removes the dot when
- * it is off.
- */
-export function useAppBadge(observations: readonly Observation[]): void {
-  const enabled = useBadgeEnabled();
-  useEffect(() => {
-    if (!enabled) {
-      updateAppBadge(false);
-      return;
-    }
-    let day = getTodayStr();
-    const update = () => {
-      day = getTodayStr();
-      updateAppBadge(showsBadge(observations, day));
-    };
-    update();
-    // A check each minute, not a timer to midnight: a timer of the browser stops while the
-    // computer sleeps, and the time zone can change
-    const timer = setInterval(() => {
-      if (getTodayStr() !== day) update();
-    }, DATE_CHECK_INTERVAL);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') update();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [enabled, observations]);
-}

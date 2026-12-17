@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { en, fr } from '../../i18n';
+import { en as enDict } from '../../ui/i18n/en';
+import { fr as frDict } from '../../ui/i18n/fr';
 import { makeObservation } from '../../test/factories';
 import type { Cycle } from '../../types/crms';
-import type { ChartImageLayout, DrawOp } from '../chartImage';
+import type { ChartImageLayout, ChartImageText, DrawOp } from '../chartImage';
 import {
+  chartImageUrl,
   IMAGE_COLORS,
   IMAGE_SCALE,
   IMAGE_WIDTH,
@@ -18,6 +20,9 @@ import {
 } from '../chartImage';
 import { getTodayStr } from '../dateUtils';
 import { selectPrintCycles } from '../printCycles';
+
+const en: ChartImageText = { locale: enDict.locale, ...enDict.chartFile };
+const fr: ChartImageText = { locale: frDict.locale, ...frDict.chartFile };
 
 const cycle: Cycle = {
   id: 'c1',
@@ -170,23 +175,23 @@ describe('layoutChartImage', () => {
 
 describe('IMAGE_COLORS', () => {
   it('has the light theme values of the tokens', () => {
-    const css = readFileSync(resolve(__dirname, '../../styles/tokens/tokens.css'), 'utf8');
-    const light = css.slice(css.indexOf(':root {'), css.indexOf("[data-theme='dark']"));
+    const css = readFileSync(resolve(__dirname, '../../ui/styles/tokens.css'), 'utf8');
+    const light = css.slice(css.indexOf(':root {'), css.indexOf(":root[data-theme='dark']"));
     const tokens: Record<string, keyof typeof IMAGE_COLORS> = {
-      '--text-primary': 'text',
-      '--text-muted': 'muted',
-      '--bg-surface-border': 'grid',
+      '--ink': 'text',
+      '--muted': 'muted',
+      '--line': 'grid',
       '--stamp-red': 'red',
-      '--stamp-dark-green': 'darkGreen',
+      '--stamp-green': 'darkGreen',
       '--stamp-white': 'white',
-      '--stamp-white-border': 'whiteBorder',
-      '--stamp-white-text': 'whiteText',
+      '--stamp-white-edge': 'whiteBorder',
+      '--stamp-white-ink': 'whiteText',
       '--stamp-light-green': 'lightGreen',
-      '--stamp-light-green-text': 'lightGreenText',
+      '--stamp-light-green-ink': 'lightGreenText',
       '--stamp-yellow': 'yellow',
-      '--stamp-empty': 'empty',
-      '--color-peak': 'peak',
-      '--brand-ink': 'ink',
+      '--empty-edge': 'empty',
+      '--peak': 'peak',
+      '--accent': 'ink',
     };
     for (const [token, key] of Object.entries(tokens)) {
       expect(light, token).toContain(`${token}: ${IMAGE_COLORS[key]};`);
@@ -334,25 +339,13 @@ describe('saveChartFile', () => {
     return { blobs, names };
   };
 
-  it('draws the cycles and downloads a PNG file with the print file name', async () => {
-    const { ctx, encodings } = fakeCanvas();
-    const { blobs, names } = catchDownload();
-    await expect(saveChartFile(cycles(), en, 'cycle-1', 'png')).resolves.toBe('downloaded');
-    expect(names).toEqual([`fertility-tracker-chart-cycle-1-${getTodayStr()}.png`]);
-    expect(encodings[0]?.type).toBe('image/png');
-    expect(encodings[0]?.size[0]).toBe(IMAGE_WIDTH * IMAGE_SCALE);
-    expect(encodings[0]?.size[1]).toBeGreaterThan(0);
-    expect(ctx.calls).toContain(`scale(${IMAGE_SCALE},${IMAGE_SCALE})`);
-    expect(blobs[0]?.type).toBe('image/png');
-    expect([...new Uint8Array(await (blobs[0] as Blob).arrayBuffer())]).toEqual([1, 2, 3]);
-  });
-
   it('downloads a PDF file with the JPEG image of the cycles', async () => {
     const { encodings } = fakeCanvas();
     const { blobs, names } = catchDownload();
-    await expect(saveChartFile(cycles(), en, 'cycle-1', 'pdf')).resolves.toBe('downloaded');
+    await expect(saveChartFile(cycles(), en, 'cycle-1')).resolves.toBe('downloaded');
     expect(names).toEqual([`fertility-tracker-chart-cycle-1-${getTodayStr()}.pdf`]);
     expect(encodings[0]).toMatchObject({ type: 'image/jpeg', quality: PDF_JPEG_QUALITY });
+    expect(encodings[0]?.size[0]).toBe(IMAGE_WIDTH * IMAGE_SCALE);
     const pdf = blobs[0] as Blob;
     expect(pdf.type).toBe('application/pdf');
     const text = new TextDecoder('latin1').decode(await pdf.arrayBuffer());
@@ -367,7 +360,7 @@ describe('saveChartFile', () => {
   it('makes and downloads the file in the click, with no wait before it', () => {
     fakeCanvas();
     const { names } = catchDownload();
-    void saveChartFile(cycles(), en, 'cycle-1', 'pdf');
+    void saveChartFile(cycles(), en, 'cycle-1');
     expect(names).toHaveLength(1);
   });
 
@@ -376,7 +369,7 @@ describe('saveChartFile', () => {
     const { blobs } = catchDownload();
     // Eight cycles of one row are taller than one landscape A4 page
     const many = Array.from({ length: 8 }, (_, index) => ({ ...cycle, id: `c${index}` }));
-    await saveChartFile(selectPrintCycles(many, ['all'], getTodayStr()), en, 'all-cycles', 'pdf');
+    await saveChartFile(selectPrintCycles(many, ['all'], getTodayStr()), en, 'all-cycles');
     const text = new TextDecoder('latin1').decode(await (blobs[0] as Blob).arrayBuffer());
     expect(text).toContain('/Count 2');
     expect(encodings).toHaveLength(1);
@@ -384,20 +377,27 @@ describe('saveChartFile', () => {
 
   it('fails when the browser has no 2D canvas', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    await expect(saveChartFile(cycles(), en, 'cycle-1', 'png')).resolves.toBe('failed');
+    await expect(saveChartFile(cycles(), en, 'cycle-1')).resolves.toBe('failed');
   });
 
   it('fails when the browser cannot encode the canvas', async () => {
     // A canvas too large for the browser gives an empty address
     fakeCanvas(() => 'data:,');
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
-    await expect(saveChartFile(cycles(), en, 'cycle-1', 'pdf')).resolves.toBe('failed');
+    await expect(saveChartFile(cycles(), en, 'cycle-1')).resolves.toBe('failed');
     expect(click).not.toHaveBeenCalled();
+  });
+
+  it('gives the PNG image to print, or null when the browser cannot draw it', () => {
+    fakeCanvas();
+    expect(chartImageUrl(cycles(), en)).toMatch(/^data:image\/png;base64,/);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    expect(chartImageUrl(cycles(), en)).toBeNull();
   });
 
   it('fails when the browser gives another image format', async () => {
     // A browser without JPEG gives a PNG image
     fakeCanvas(() => `data:image/png;base64,${BYTES}`);
-    await expect(saveChartFile(cycles(), en, 'cycle-1', 'pdf')).resolves.toBe('failed');
+    await expect(saveChartFile(cycles(), en, 'cycle-1')).resolves.toBe('failed');
   });
 });

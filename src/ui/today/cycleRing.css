@@ -1,0 +1,132 @@
+@layer components {
+  .cycle-ring {
+    position: relative;
+    width: min(100%, 300px);
+    aspect-ratio: 1;
+  }
+  .cycle-ring svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .ring-day path {
+    fill: var(--fill);
+    stroke: var(--edge);
+    stroke-width: 1.2;
+    cursor: pointer;
+  }
+  .ring-day.stamp-empty path,
+  .ring-day.stamp-none path,
+  .ring-future {
+    fill: none;
+    stroke-dasharray: 3 2;
+  }
+  .ring-day.stamp-none path,
+  .ring-future {
+    stroke: var(--line-faint);
+    fill: none;
+    stroke-width: 1.2;
+  }
+  .ring-peak > path:not(.ring-glyph) {
+    stroke: var(--ring);
+    stroke-width: 2.5;
+  }
+  .ring-selected > path:not(.ring-glyph):not(.ring-halo) {
+    stroke-width: 1.5;
+  }
+  .ring-selected.stamp-none > path:not(.ring-halo),
+  .ring-selected.stamp-empty > path:not(.ring-halo) {
+    fill: var(--surface);
+  }
+  .cycle-ring .ring-day path.ring-halo {
+    fill: none;
+    stroke: var(--surface);
+    stroke-width: 6;
+    stroke-dasharray: none;
+  }
+  .cycle-ring .ring-day path.ring-glyph {
+    fill: var(--mark);
+    stroke: none;
+    stroke-dasharray: none;
+    pointer-events: none;
+  }
+  .cycle-ring .ring-day.stamp-white path.ring-glyph {
+    fill: #1a2231;
+  }
+  .ring-count {
+    font-size: 8px;
+    font-weight: 800;
+    fill: var(--stamp-light-green-ink);
+    pointer-events: none;
+  }
+  .ring-arc {
+    fill: none;
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .ring-arc-bleed {
+    stroke: var(--stamp-red);
+  }
+  .ring-arc-dry {
+    stroke: #15803e;
+  }
+  .ring-arc-fertile {
+    stroke: var(--stamp-white-edge);
+  }
+  .ring-arc-count {
+    stroke: var(--stamp-light-green);
+  }
+  .ring-arc-yellow {
+    stroke: var(--stamp-yellow);
+  }
+  .ring-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    fill: var(--ink-2);
+  }
+  .ring-week {
+    font-size: 9px;
+    fill: var(--muted);
+  }
+  .ring-p circle {
+    fill: var(--peak);
+    stroke: var(--surface);
+    stroke-width: 1.5;
+  }
+  .ring-p text {
+    font-size: 10px;
+    font-weight: 800;
+    fill: #ffffff;
+  }
+  .ring-center {
+    position: absolute;
+    inset: 29%;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 2px;
+  }
+  .ring-since-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ring-since-value {
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .ring-peak-line {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--peak-ink);
+  }
+}

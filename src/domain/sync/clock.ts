@@ -1,5 +1,5 @@
 /**
- * Hybrid logical clocks (ADR 0012): the time in milliseconds, a counter and the member id. A
+ * Hybrid logical clocks: the time in milliseconds, a counter and the member id. A
  * later clock wins a conflict. The counter orders two changes in the same millisecond.
  */
 

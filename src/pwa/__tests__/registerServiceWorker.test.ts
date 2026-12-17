@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook } from '../../test/watch';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKIP_WAITING } from '../../sw/serviceWorker';
 
@@ -54,7 +54,9 @@ const setSecureContext = (value: boolean) =>
 /** A fresh module for each test: the waiting worker is module state. */
 const load = async () => {
   vi.resetModules();
-  return import('../registerServiceWorker');
+  const worker = await import('../registerServiceWorker');
+  const useUpdateReady = () => [worker.subscribeToUpdate, worker.isUpdateReady] as const;
+  return { ...worker, useUpdateReady };
 };
 
 describe('registerServiceWorker', () => {

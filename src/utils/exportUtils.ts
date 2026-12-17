@@ -13,12 +13,8 @@ export const BACKUP_EXTENSION = 'ftbackup';
  * - print single cycle: 'fertility-tracker-chart-cycle-1-2026-07-31'
  * - print all cycles: 'fertility-tracker-chart-all-cycles-2026-07-31'
  * - pdf single cycle: 'fertility-tracker-chart-cycle-1-2026-07-31.pdf'
- * - png single cycle: 'fertility-tracker-chart-cycle-1-2026-07-31.png'
  */
-export function getExportFilename(
-  type: 'backup' | 'print' | 'pdf' | 'png',
-  detail?: string
-): string {
+export function getExportFilename(type: 'backup' | 'print' | 'pdf', detail?: string): string {
   const dateStr = getTodayStr();
 
   if (type === 'backup') {

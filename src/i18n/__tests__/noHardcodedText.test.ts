@@ -20,6 +20,8 @@ const NON_TEXT_PROPS = new Set([
   'id',
   'key',
   'stamp',
+  'icon',
+  'only',
   'size',
   'variant',
   'fill',
@@ -28,6 +30,9 @@ const NON_TEXT_PROPS = new Set([
   'describedBy',
   'panelClassName',
   'idPrefix',
+  'name',
+  'class',
+  'role',
 ]);
 
 /** Codes and symbols that are the same in each language */
@@ -135,7 +140,10 @@ const componentFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      return entry.name === '__tests__' || path === join(SRC, 'test') ? [] : componentFiles(path);
+      // The gallery is a development page, never in the bundle
+      const skip =
+        entry.name === '__tests__' || entry.name === 'gallery' || path === join(SRC, 'test');
+      return skip ? [] : componentFiles(path);
     }
     return entry.name.endsWith('.tsx') ? [path] : [];
   });

@@ -1,5 +1,5 @@
 /**
- * The content of the vault (ADR 0012): one entry for each date, with the canonical day or a
+ * The content of the vault: one entry for each date, with the canonical day or a
  * tombstone, its clock and the manual Peak Day with its own clock. The content comes from other
  * devices, so `parseVaultDays()` checks each field.
  */

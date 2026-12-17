@@ -1,5 +1,5 @@
 /**
- * Wrapped keys (ADR 0012). An owner device wraps the data key and the signing key for each
+ * Wrapped keys. An owner device wraps the data key and the signing key for each
  * member with an ephemeral ECDH key, HKDF-SHA256 and AES-256-GCM. The additional data binds the
  * vault, the member, the key id and the purpose.
  */

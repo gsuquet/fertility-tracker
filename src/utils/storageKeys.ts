@@ -24,3 +24,7 @@ export const STORAGE_INSTALL_BANNER_CLOSED_KEY = 'fertility_tracker_install_bann
 export const STORAGE_SHORTCUTS_OFF_KEY = 'fertility_tracker_shortcuts_off';
 export const STORAGE_BADGE_ON_KEY = 'fertility_tracker_badge_on';
 export const STORAGE_HAPTICS_OFF_KEY = 'fertility_tracker_haptics_off';
+export const STORAGE_CHART_HINT_SEEN_KEY = 'fertility_tracker_chart_hint_seen';
+export const STORAGE_AUTO_BACKUP_KEY = 'fertility_tracker_auto_backup';
+export const STORAGE_SNAPSHOTS_KEY = 'fertility_tracker_snapshots';
+export const STORAGE_SYNC_ACTIVITY_KEY = 'fertility_tracker_sync_activity';

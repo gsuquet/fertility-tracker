@@ -1,4 +1,4 @@
-/** Removal of a member, a new recovery code and a recovery with the code. See docs/reference/sync-client.md. */
+/** Removal of a member, a new recovery code and a recovery with the code. */
 import { fromBase64Url, randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
 import {
   lookupObjectContext,

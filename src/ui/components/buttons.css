@@ -1,0 +1,112 @@
+@layer components {
+  .button-primary,
+  .button-secondary,
+  .button-danger {
+    min-height: 44px;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0 16px;
+  }
+  .button-primary {
+    border: 0;
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .button-secondary {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .button-danger {
+    border: 1px solid var(--danger);
+    background: var(--danger);
+    color: #ffffff;
+  }
+  .button-text {
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--accent-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .icon-button {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 0;
+    background: transparent;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    padding: 0;
+  }
+  .text-button {
+    height: 44px;
+    flex: none;
+    border: 0;
+    background: transparent;
+    border-radius: 12px;
+    padding: 0 8px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--accent-ink);
+  }
+  .switch {
+    width: 100%;
+    min-height: 60px;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    text-align: left;
+    color: var(--ink);
+  }
+  .switch-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.9375rem;
+  }
+  .switch-text small {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .switch-track {
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--switch-off);
+    position: relative;
+    flex: none;
+  }
+  .switch-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background: var(--knob);
+    transition: left 0.15s;
+  }
+  .switch[aria-checked='true'] .switch-track {
+    background: var(--switch-on);
+  }
+  .switch[aria-checked='true'] .switch-track::after {
+    left: 22px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+}

@@ -1,4 +1,4 @@
-/** The Worker of the application. See docs/reference/deployment.md#requests-to-the-worker. */
+/** The Worker of the application. */
 import { handleRelay } from './handler';
 import type { RelayEnv } from './handler';
 

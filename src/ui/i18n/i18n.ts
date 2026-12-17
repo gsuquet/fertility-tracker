@@ -1,0 +1,51 @@
+import { createMemo, createSignal } from 'solid-js';
+import { formatMessage } from '../../i18n/format';
+import { readStorage, writeStorage } from '../../utils/storage';
+import { STORAGE_LANGUAGE_KEY } from '../../utils/storageKeys';
+import { en } from './en';
+import { fr } from './fr';
+
+export type Language = 'en' | 'fr';
+type Strings<T> = { [K in keyof T]: T[K] extends string ? string : Strings<T[K]> };
+export type Dictionary = Strings<typeof en>;
+export interface Plural {
+  one: string;
+  other: string;
+}
+
+const dictionaries: Record<Language, Dictionary> = { en, fr };
+
+const initialLanguage = (): Language => {
+  const saved = readStorage(STORAGE_LANGUAGE_KEY);
+  if (saved === 'en' || saved === 'fr') return saved;
+  return navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+};
+
+export type I18n = ReturnType<typeof createI18n>;
+
+/** The language of the pages, saved with the key and the values of 1.x. */
+export function createI18n() {
+  const [language, setLanguage] = createSignal<Language>(initialLanguage());
+  const dict = createMemo(() => dictionaries[language()]);
+  const locale = () => dict().locale;
+  return {
+    language,
+    dict,
+    locale,
+    setLanguage(next: Language) {
+      writeStorage(STORAGE_LANGUAGE_KEY, next);
+      setLanguage(next);
+    },
+    /** A text with its `{name}` values. */
+    format: formatMessage,
+    /** The singular or the plural of a text with `{n}`, by the rules of the language. */
+    plural(entry: Plural, n: number, values: Record<string, string | number> = {}) {
+      const form = new Intl.PluralRules(locale()).select(n) === 'one' ? entry.one : entry.other;
+      return formatMessage(form, { n: new Intl.NumberFormat(locale()).format(n), ...values });
+    },
+    /** A date in the words of the language, from `YYYY-MM-DD`. */
+    date(iso: string, options: Intl.DateTimeFormatOptions) {
+      return new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), options);
+    },
+  };
+}

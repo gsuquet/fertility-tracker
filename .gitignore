@@ -187,6 +187,7 @@ jspm_packages/
 
 ### Playwright ###
 /test-results/
+/.lighthouseci/
 /playwright-report/
 /blob-report/
 /playwright/.cache/

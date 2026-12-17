@@ -145,8 +145,6 @@ describe('main', () => {
   it('reads the standard input when there is no file and returns 1 for an incorrect message', () => {
     expect(main([], 'Add a page')).toBe(1);
     expect(log).toHaveBeenCalledWith('Commit message "Add a page":');
-    expect(log).toHaveBeenCalledWith(
-      expect.stringContaining('Read docs/reference/commit-messages.md')
-    );
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('Read AGENTS.md'));
   });
 });

@@ -86,6 +86,6 @@ export function main(args: string[], stdin: string): number {
 
   console.log(`Commit message "${headerOf(message)}":`);
   for (const error of errors) console.log(`  ${error}`);
-  console.log('Read docs/reference/commit-messages.md.');
+  console.log('Read AGENTS.md.');
   return 1;
 }

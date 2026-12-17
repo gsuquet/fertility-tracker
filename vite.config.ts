@@ -1,18 +1,16 @@
 import { defineConfig } from 'vitest/config';
-import react from '@vitejs/plugin-react';
+import solid from '@solidjs/vite-plugin';
 import { readFileSync } from 'fs';
-import { resolveCommitHash } from './scripts/version/commitHash.ts';
 import { serviceWorkerPlugin } from './scripts/pwa/serviceWorkerPlugin.ts';
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), serviceWorkerPlugin({ version: pkg.version })],
+  plugins: [solid(), serviceWorkerPlugin({ version: pkg.version })],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
-    __COMMIT_HASH__: JSON.stringify(resolveCommitHash(process.env)),
   },
   test: {
     globals: true,
@@ -25,7 +23,13 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.{ts,tsx}', 'scripts/**/*.ts'],
-      exclude: ['**/*.test.{ts,tsx}', 'src/test/**', 'src/setupTests.ts', 'src/vite-env.d.ts'],
+      exclude: [
+        '**/*.test.{ts,tsx}',
+        'src/test/**',
+        'src/ui/test/**',
+        'src/setupTests.ts',
+        'src/vite-env.d.ts',
+      ],
       // Every line, branch and function must run in a test. CI fails below 100%.
       thresholds: {
         100: true,

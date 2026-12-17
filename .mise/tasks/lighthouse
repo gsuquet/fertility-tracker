@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Build the app and check the Lighthouse scores of lighthouserc.json"
+set -euo pipefail
+
+npx --no-install vite build
+npm run test:lighthouse

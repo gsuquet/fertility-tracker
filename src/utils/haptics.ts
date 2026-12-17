@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import { readStorage, writeStorage } from './storage';
 import { STORAGE_HAPTICS_OFF_KEY } from './storageKeys';
 
@@ -17,11 +16,16 @@ export const isHapticsSupported = (): boolean => typeof navigator.vibrate === 'f
 let memoryOff: boolean | null = null;
 const listeners = new Set<() => void>();
 
-const getEnabled = () => !(memoryOff ?? readStorage(STORAGE_HAPTICS_OFF_KEY) === 'true');
+/** True while the user has the vibrations on. They are on by default. */
+export const isHapticsEnabled = () =>
+  !(memoryOff ?? readStorage(STORAGE_HAPTICS_OFF_KEY) === 'true');
 
-const subscribe = (listener: () => void) => {
+/** Calls the listener when the vibrations are turned on or off. Returns the unsubscribe. */
+export const subscribeToHaptics = (listener: () => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 /** Turns the vibrations on or off. They are on by default. */
@@ -30,15 +34,12 @@ export const setHapticsEnabled = (on: boolean): void => {
   for (const listener of listeners) listener();
 };
 
-/** True while the user has the vibrations on. */
-export const useHapticsEnabled = (): boolean => useSyncExternalStore(subscribe, getEnabled);
-
 /**
  * Gives a short vibration. Does nothing without the Vibration API, when the user turned the
  * vibrations off, or when the user prefers reduced motion.
  */
 export const haptic = (kind: HapticKind): void => {
-  if (!isHapticsSupported() || !getEnabled()) return;
+  if (!isHapticsSupported() || !isHapticsEnabled()) return;
   if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
   try {
     navigator.vibrate(HAPTIC_PATTERNS[kind]);

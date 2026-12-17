@@ -1,5 +1,5 @@
 /**
- * The encrypted backup file (ADR 0012, step 1). The browser makes an AES-256-GCM key from the
+ * The encrypted backup file. The browser makes an AES-256-GCM key from the
  * password with PBKDF2-SHA256, so the password and the key never leave the device. The plain
  * text is gzip-compressed and padded to steps of 16 KB, so the file size does not show how many
  * days the user recorded. Only WebCrypto and CompressionStream: no cryptography library.

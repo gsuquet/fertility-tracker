@@ -1,0 +1,88 @@
+@layer components {
+  .welcome {
+    width: min(94vw, 440px);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+    padding: 20px;
+  }
+  .welcome-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .welcome-header h2 {
+    flex: 1;
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .welcome-step {
+    min-height: 260px;
+  }
+  .welcome-step h3 {
+    margin: 18px 0 6px;
+    font-size: 1rem;
+  }
+  .welcome-step p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .welcome-step .welcome-legal {
+    margin-top: 18px;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .welcome-stamps {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .welcome-stamps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9375rem;
+  }
+  .welcome-start {
+    display: grid;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .welcome-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .welcome-dots {
+    flex: 1;
+    display: flex;
+    gap: 2px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .welcome-dots button {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    padding: 8px;
+    background: none;
+    cursor: pointer;
+  }
+  .welcome-dots button::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+  .welcome-dots button[aria-current='step']::before {
+    background: var(--primary);
+  }
+}
