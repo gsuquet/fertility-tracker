@@ -12,7 +12,8 @@ import {
   isCodeIn,
 } from '../../types/crms';
 import type { ObservationInput } from '../../types/crms';
-import { SYNC_DAY_FIELDS, toSyncDay } from './canonical';
+import { SYNC_DAY_FIELDS, sameDay, toSyncDay } from './canonical';
+import { compareClocks } from './clock';
 import type { SyncDay } from './canonical';
 import type { Clock } from './clock';
 
@@ -42,6 +43,10 @@ const isCount = (value: unknown): value is number =>
 /** A real calendar date in the YYYY-MM-DD form. */
 const isDate = (value: unknown): value is string => {
   if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
+  // Each month has the days 1 to 28: only a later day needs the slower check of the calendar
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  if (month >= 1 && month <= 12 && day >= 1 && day <= 28) return true;
   const time = Date.parse(`${value}T00:00:00Z`);
   // An impossible month or day gives NaN, and 30 February moves to March
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
@@ -138,6 +143,30 @@ export function serializeVaultDays(days: VaultDay[]): string {
         clock: clockJson(entry.clock),
         ...(peak ? { peak: { value: peak.value, clock: clockJson(peak.clock) } } : {}),
       };
+    })
+  );
+}
+
+const samePeak = (a: PeakState | undefined, b: PeakState | undefined): boolean =>
+  a === undefined || b === undefined
+    ? a === b
+    : a.value === b.value && compareClocks(a.clock, b.clock) === 0;
+
+/**
+ * True when the two lists, sorted by date, give the same text with `serializeVaultDays()`. The
+ * comparison makes no text.
+ */
+export function sameVaultDays(a: VaultDay[], b: VaultDay[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((entry, index) => {
+      const other = b[index] as VaultDay;
+      return (
+        entry.date === other.date &&
+        sameDay(entry.day, other.day) &&
+        compareClocks(entry.clock, other.clock) === 0 &&
+        samePeak(entry.peak, other.peak)
+      );
     })
   );
 }

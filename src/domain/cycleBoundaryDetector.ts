@@ -31,6 +31,22 @@ export function isFirstBleedingDayOfSeries(
   return false;
 }
 
+type CycleFields = Pick<Observation, 'bleeding' | 'isCycleStart'>;
+
+/**
+ * True when the day starts a new cycle after the day before it:
+ * 1. Explicitly marked as manual cycle start (isCycleStart === true) -> true
+ * 2. Explicitly marked as NOT cycle start (isCycleStart === false) -> false
+ * 3. Otherwise default: Menses bleeding (H, M, L, VL) following non-bleeding or dry days
+ */
+export function startsNewCycle(day: CycleFields, previous: CycleFields | undefined): boolean {
+  if (day.isCycleStart !== undefined) return day.isCycleStart;
+  return (
+    isCodeIn(MENSES_BLEEDING_CODES, day.bleeding) &&
+    (!previous?.bleeding || previous.bleeding === 'B')
+  );
+}
+
 /**
  * Group a chronological list of observations into distinct menstrual cycles.
  * A new cycle begins whenever a menses phase (Bleeding H, M, L, VL) starts after an infertile/luteal phase,
@@ -47,19 +63,7 @@ export function groupObservationsIntoCycles(observations: Observation[]): Cycle[
   let currentCycleStartDate = first.date;
 
   for (const [i, obs] of sorted.entries()) {
-    const prevObs = i > 0 ? sorted[i - 1] : undefined;
-
-    // Detect if this observation starts a NEW cycle:
-    // 1. Explicitly marked as manual cycle start (isCycleStart === true) -> true
-    // 2. Explicitly marked as NOT cycle start (isCycleStart === false) -> false
-    // 3. Otherwise default: Menses bleeding (H, M, L, VL) following non-bleeding or dry days
-    let isNewCycle = false;
-    if (obs.isCycleStart !== undefined) {
-      isNewCycle = i > 0 && obs.isCycleStart === true;
-    } else {
-      const isMensesStart = isCodeIn(MENSES_BLEEDING_CODES, obs.bleeding);
-      isNewCycle = i > 0 && isMensesStart && (!prevObs?.bleeding || prevObs.bleeding === 'B');
-    }
+    const isNewCycle = i > 0 && startsNewCycle(obs, sorted[i - 1]);
 
     if (isNewCycle && currentCycleObs.length > 0) {
       // Process and save previous cycle

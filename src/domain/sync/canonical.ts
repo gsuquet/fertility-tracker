@@ -58,5 +58,17 @@ export function toSyncDay(observation: ObservationInput): SyncDay {
 export const dayKey = (day: SyncDay | null): string =>
   day === null ? 'null' : JSON.stringify(SYNC_DAY_FIELDS.map(field => day[field] ?? null));
 
-/** True when the two canonical days are the same. Two `null` values are the same. */
-export const sameDay = (a: SyncDay | null, b: SyncDay | null): boolean => dayKey(a) === dayKey(b);
+const sameValue = (a: SyncDay[keyof SyncDay], b: SyncDay[keyof SyncDay]): boolean =>
+  Array.isArray(a) && Array.isArray(b)
+    ? a.length === b.length && a.every((item, index) => item === b[index])
+    : a === b;
+
+/**
+ * True when the two canonical days are the same. Two `null` values are the same. The same result
+ * as a comparison of `dayKey()`, without a JSON text for each day.
+ */
+export const sameDay = (a: SyncDay | null, b: SyncDay | null): boolean => {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return SYNC_DAY_FIELDS.every(field => sameValue(a[field], b[field]));
+};

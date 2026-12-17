@@ -1,6 +1,6 @@
 /** The relay of the encrypted sync: the routes in /api/ on an R2 bucket. See docs/relay-api.md. */
 import { utf8 } from '../domain/vault/bytes';
-import { readVaultObject } from '../domain/vault/vaultObject';
+import { readVaultHeader } from '../domain/vault/vaultObject';
 import type { RelayBucket } from './bucket';
 import {
   CREATE_ONLY,
@@ -10,6 +10,7 @@ import {
   isId,
   memberOf,
   noContent,
+  notModified,
   ok,
   ownerOf,
   tokenHashOf,
@@ -34,16 +35,19 @@ async function getVault(bucket: RelayBucket, vaultId: string, request: Request) 
   const stored = await bucket.get(`vaults/${vaultId}`);
   if (!stored) return fail(404, 'notFound');
   const text = await stored.text();
-  const read = readVaultObject(text);
-  if (!memberOf(read?.header.keyring ?? [], await tokenHashOf(request))) return fail(401, 'token');
+  const header = readVaultHeader(text);
+  if (!memberOf(header?.keyring ?? [], await tokenHashOf(request))) return fail(401, 'token');
+  // The device has this vault already: it skips the download and the decryption
+  const ifNoneMatch = request.headers.get('If-None-Match');
+  if (ifNoneMatch !== null && etagOf(ifNoneMatch) === stored.etag) return notModified(stored.etag);
   return ok(text, stored.etag);
 }
 
 async function putVault(bucket: RelayBucket, vaultId: string, request: Request, now: Date) {
   const text = await bodyOf(request, MAX_VAULT_BYTES);
   if (text === null) return fail(413, 'tooLarge');
-  const read = readVaultObject(text);
-  if (!read || read.header.vaultId !== vaultId) return fail(400, 'invalid');
+  const header = readVaultHeader(text);
+  if (!header || header.vaultId !== vaultId) return fail(400, 'invalid');
   const ifMatch = request.headers.get('If-Match');
   const create = request.headers.get('If-None-Match') === '*';
   if (ifMatch === null && !create) return fail(428, 'condition');
@@ -52,7 +56,7 @@ async function putVault(bucket: RelayBucket, vaultId: string, request: Request, 
     // A new vault gets no history copy, so a stranger cannot double the storage
     if (utf8(text).length > MAX_NEW_VAULT_BYTES) return fail(413, 'tooLarge');
     if (await bucket.head(key)) return fail(412, 'changed');
-    const caller = memberOf(read.header.keyring, await tokenHashOf(request));
+    const caller = memberOf(header.keyring, await tokenHashOf(request));
     if (caller?.role !== 'owner') return fail(403, 'owner');
     const created = await bucket.put(key, text, { onlyIf: CREATE_ONLY });
     return created ? ok('{}', created.etag) : fail(412, 'changed');
@@ -60,12 +64,12 @@ async function putVault(bucket: RelayBucket, vaultId: string, request: Request, 
   const stored = await bucket.get(key);
   if (!stored) return fail(404, 'notFound');
   const storedText = await stored.text();
-  const storedRead = readVaultObject(storedText);
-  const caller = memberOf(storedRead?.header.keyring ?? [], await tokenHashOf(request));
-  if (!storedRead || !caller) return fail(401, 'token');
+  const storedHeader = readVaultHeader(storedText);
+  const caller = memberOf(storedHeader?.keyring ?? [], await tokenHashOf(request));
+  if (!storedHeader || !caller) return fail(401, 'token');
   if (caller.role !== 'owner') return fail(403, 'owner');
   if (etagOf(ifMatch) !== stored.etag) return fail(412, 'changed');
-  if (read.header.counter !== storedRead.header.counter + 1) return fail(409, 'counter');
+  if (header.counter !== storedHeader.counter + 1) return fail(409, 'counter');
   const limit = Math.max(MAX_NEW_VAULT_BYTES, utf8(storedText).length + MAX_VAULT_GROWTH_BYTES);
   if (utf8(text).length > limit) return fail(413, 'tooLarge');
   const written = await bucket.put(key, text, { onlyIf: { etagMatches: stored.etag } });

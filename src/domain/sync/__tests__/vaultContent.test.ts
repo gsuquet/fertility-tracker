@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseVaultDays, serializeVaultDays, toObservationInputs } from '../vaultContent';
+import {
+  parseVaultDays,
+  sameVaultDays,
+  serializeVaultDays,
+  toObservationInputs,
+} from '../vaultContent';
 import type { VaultDay } from '../vaultContent';
 
 const clock = { time: 5, counter: 1, member: 'phone' };
@@ -40,12 +45,21 @@ describe('parseVaultDays', () => {
     ).toHaveLength(1);
   });
 
+  it('reads the last days of the months, and 29 February of a leap year', () => {
+    const dates = ['2024-02-29', '2026-01-31', '2026-04-30', '2026-12-31'];
+    expect(parseVaultDays(dates.map(date => ({ ...valid, date })))?.map(e => e.date)).toEqual(
+      dates
+    );
+  });
+
   it('gives null when one item is not valid', () => {
     const invalid: unknown[] = [
       'text',
       [null],
       [valid, valid],
       [{ ...valid, date: '2026-02-30' }],
+      [{ ...valid, date: '2026-02-29' }],
+      [{ ...valid, date: '2026-04-31' }],
       [{ ...valid, date: '2026-13-01' }],
       [{ ...valid, date: '2026-00-10' }],
       [{ ...valid, date: '2026-10-00' }],
@@ -109,5 +123,29 @@ describe('toObservationInputs', () => {
       { date: '2026-10-02', stretch: '10', isManualPeak: true },
       { date: '2026-10-03', stretch: '0' },
     ]);
+  });
+});
+
+describe('sameVaultDays', () => {
+  it('gives the result of a comparison of the texts of serializeVaultDays()', () => {
+    const base = parseVaultDays([valid, { date: '2026-10-01', day: null, clock }]) as VaultDay[];
+    const later = { ...clock, time: 6 };
+    const [first, second] = base as [VaultDay, VaultDay];
+    const lists: VaultDay[][] = [
+      base,
+      structuredClone(base),
+      [first],
+      [first, { ...second, date: '2026-10-03' }],
+      [first, { ...second, day: { stretch: '10' } }],
+      [first, { ...second, clock: later }],
+      [first, { ...second, peak: { value: false, clock } }],
+      [first, { ...second, peak: { value: true, clock: later } }],
+      [{ ...first, peak: { value: false, clock } }, second],
+    ];
+    for (const a of lists) {
+      for (const b of lists) {
+        expect(sameVaultDays(a, b)).toBe(serializeVaultDays(a) === serializeVaultDays(b));
+      }
+    }
   });
 });

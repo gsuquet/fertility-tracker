@@ -10,7 +10,7 @@ import { dayKey, toSyncDay } from './canonical';
 import { firstSyncDays, stampLocalChanges } from './localChanges';
 import { mergeDays } from './merge';
 import type { SyncConflict } from './merge';
-import { serializeVaultDays, toObservationInputs } from './vaultContent';
+import { sameVaultDays, toObservationInputs } from './vaultContent';
 import type { VaultDay } from './vaultContent';
 
 /** More deleted days than this need the confirmation of the user. */
@@ -27,11 +27,22 @@ export interface SyncState {
   local: VaultDay[];
   /** The vault days of the last merge. Null before the first merge. */
   base: VaultDay[] | null;
+  /** The ETag of the vault that has the days of the base, when the device knows it. */
+  etag?: string;
+}
+
+/** The days of a vault and its ETag. */
+export interface KnownVault {
+  days: VaultDay[];
+  etag: string;
 }
 
 export interface VaultStore {
-  /** The vault days and their ETag, or null when the vault has no content. */
-  read(): Promise<{ days: VaultDay[]; etag: string } | null>;
+  /**
+   * The vault days and their ETag, or null when the vault has no content. With `known`, the
+   * store can give `known` again when the vault still has that ETag.
+   */
+  read(known?: KnownVault | null): Promise<KnownVault | null>;
   /** The new ETag, or null when the vault changed after the read (`412`). */
   write(days: VaultDay[], etag: string | null): Promise<string | null>;
 }
@@ -45,6 +56,8 @@ export interface SyncInput {
   saveFailed: boolean;
   /** The observations key is missing from the browser storage. */
   observationsMissing: boolean;
+  /** The state has the local changes already, from `stampLocalChanges()`. */
+  stamped?: boolean;
   confirmDeletions: (dates: string[]) => Promise<boolean>;
 }
 
@@ -75,7 +88,8 @@ export function newSyncState(member: string, observations: Observation[]): SyncS
 
 /** Removes the base. The next sync is a first sync, and the vault wins on each date. */
 export function dropBase(state: SyncState, observations: Observation[]): SyncState {
-  return { ...state, base: null, local: firstSyncDays(observations, state.member) };
+  const { etag: _etag, ...rest } = state;
+  return { ...rest, base: null, local: firstSyncDays(observations, state.member) };
 }
 
 /**
@@ -88,17 +102,28 @@ export async function syncOnce(input: SyncInput): Promise<SyncResult> {
   const { store } = input;
   let state = input.state;
   // Without the observations key, the device reads the vault as a new device: it deletes no day
-  if (input.observationsMissing) state = { ...state, local: [], base: null };
-  const stamped = stampLocalChanges(
-    input.observationsMissing ? [] : input.observations,
-    state.local,
-    state.clock,
-    input.now
-  );
-  state = { ...state, local: stamped.days, clock: stamped.clock };
+  if (input.observationsMissing) state = dropBase({ ...state, local: [] }, []);
+  if (!input.stamped) {
+    const stamped = stampLocalChanges(
+      input.observationsMissing ? [] : input.observations,
+      state.local,
+      state.clock,
+      input.now
+    );
+    state = { ...state, local: stamped.days, clock: stamped.clock };
+  }
+  // Without a local change, the base and its ETag let the store skip the download of an
+  // unchanged vault. A local change needs the vault for the write.
+  const { base, etag: baseEtag } = state;
+  let known =
+    base !== null && baseEtag !== undefined && sameVaultDays(state.local, base)
+      ? { days: base, etag: baseEtag }
+      : null;
 
   for (let attempt = 0; attempt < MAX_SYNC_ATTEMPTS; attempt++) {
-    const remote = await store.read();
+    const remote = await store.read(known);
+    // After a changed vault (`412`), the next read gets the vault again
+    known = null;
     const remoteDays = remote?.days ?? [];
     const merged = mergeDays(state.local, state.base, remoteDays);
     if (
@@ -107,9 +132,11 @@ export async function syncOnce(input: SyncInput): Promise<SyncResult> {
     ) {
       return { status: 'cancelled', state };
     }
-    if (serializeVaultDays(merged.days) !== serializeVaultDays(remoteDays)) {
-      const etag = await store.write(merged.days, remote?.etag ?? null);
-      if (etag === null) continue;
+    let etag = remote?.etag;
+    if (!sameVaultDays(merged.days, remoteDays)) {
+      const written = await store.write(merged.days, remote?.etag ?? null);
+      if (written === null) continue;
+      etag = written;
     }
     const clock = receiveClock(
       state.clock,
@@ -117,7 +144,13 @@ export async function syncOnce(input: SyncInput): Promise<SyncResult> {
     );
     return {
       status: 'synced',
-      state: { member: state.member, clock, local: merged.days, base: merged.days },
+      state: {
+        member: state.member,
+        clock,
+        local: merged.days,
+        base: merged.days,
+        ...(etag === undefined ? {} : { etag }),
+      },
       observations: toObservationInputs(merged.days),
       conflicts: merged.conflicts,
       changed: merged.changedDates.length > 0,

@@ -101,7 +101,7 @@ A deleted day loses its manual Peak Day. `firstSyncDays(observations, member)` g
 - When the base is `null`, a local day with time 0 that is different from the remote entry always loses, also to a tombstone. It goes to the conflicts, and a lost day counts as a deleted day.
 - The `peak` of each date merges by its own clock: the later clock wins, with the same rule for time 0. When the two clocks are equal, `false` wins.
 - After the merge, a cycle with two or more manual Peak Days keeps the one with the later `peak` clock. When the clocks are equal, the later date stays. The other dates get the `peak` value `false`, with their clock.
-- The cycles come from `groupObservationsIntoCycles()` on the days that are not deleted.
+- The cycles come from the days that are not deleted, with the rule of `groupObservationsIntoCycles()`: `startsNewCycle()` tells where a cycle starts.
 - The result gives the merged days, the conflicts, the dates that changed on the device and the dates that the merge deletes on the device.
 
 A conflict (`SyncConflict`) has the date, the losing day or `null` for a losing deletion, and its clock. `addConflicts(list, added)` keeps one conflict for each date: the new one replaces the old one. The list is sorted by date.
@@ -110,12 +110,14 @@ A conflict (`SyncConflict`) has the date, the losing day or `null` for a losing 
 
 `syncOnce(input)` does one sync with a vault store. A vault store has two functions:
 
-| Function            | Result                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `read()`            | The vault days and their ETag, or `null` when the vault has no content.                     |
-| `write(days, etag)` | The new ETag. `null` when the vault changed after the read, as the HTTP answer `412` tells. |
+| Function            | Result                                                                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read(known)`       | The vault days and their ETag, or `null` when the vault has no content. When the vault still has the ETag of `known`, the store can give `known` again, as the HTTP answer `304` tells. |
+| `write(days, etag)` | The new ETag. `null` when the vault changed after the read, as the HTTP answer `412` tells.                                                                                             |
 
-The sync state (`SyncState`) has the member id, the last clock, the days of the last comparison (`local`) and the base.
+The sync state (`SyncState`) has the member id, the last clock, the days of the last comparison (`local`), the base, and the ETag of the vault that has the days of the base when the device knows it.
+
+When the local days are the days of the base, the first read of a sync gives the base and its ETag as `known`. A device without a change thus reads an unchanged vault without its text. A device with a change reads the vault in full, because the write needs it. After a `412`, the next read gets the vault again. The vault store of the device (`vaultStoreOf()`) reads the vault only for a write after a `304`, and gives `null` when the vault has a different ETag then.
 
 | Condition                          | Result                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -127,9 +129,9 @@ The sync state (`SyncState`) has the member id, the last clock, the days of the 
 
 In a normal sync:
 
-1. The engine calls `stampLocalChanges()`. Thus, a change saved just before the sync gets its clock.
+1. The engine calls `stampLocalChanges()`. Thus, a change saved just before the sync gets its clock. With `stamped`, the state has the local changes already: `runSync()` stamps them before the sync, so that their clocks stay after a relay error.
 2. It reads the vault and merges.
-3. When the merged days are different from the vault days, it writes them with the ETag of the read. Else, it does not write.
+3. When the merged days are different from the vault days, it writes them with the ETag of the read. Else, it does not write. `sameVaultDays()` compares the two lists as their texts of `serializeVaultDays()` would compare.
 4. When the write gives `null`, it reads, merges and writes again. After 5 attempts, the status is `busy`.
 5. The status is `synced`. The result gives the new state, the observation inputs, the conflicts, `changed` and `changedDates`.
 
@@ -151,6 +153,7 @@ The application then saves these observations, then the state of the result, and
 
 `syncStorage.ts` gives the text of the sync state and of the conflict list.
 
-- `serializeSyncState()` and `parseSyncState()` write and read the member, the clock, the local days and the base. The days use `serializeVaultDays()` and `parseVaultDays()`.
+- `serializeSyncState()` and `parseSyncState()` write and read the member, the clock, the local days, the base and its ETag. The days use `serializeVaultDays()` and `parseVaultDays()`. A state without an ETag has no `etag` field. `parseSyncState()` drops an ETag without a base. An earlier version ignores the field, and a missing ETag only gives a full read of the vault.
+- `sameSyncState()` tells when two states give the same text. When `runSync()` gives the stored state again, the result has `stateUnchanged`, and `finishSync()` does not write the state.
 - `parseSyncState()` gives `null` when the text is missing, or when a field is not valid. It also gives `null` when the member of the clock is not the member of the state.
 - `serializeConflicts()` and `parseConflicts()` use the same form as the vault days. `parseConflicts()` gives an empty list for a text that is missing or not valid.

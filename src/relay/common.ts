@@ -1,6 +1,6 @@
 /** The answers, the ids, the tokens and the owner check that the routes of the relay share. */
 import { fromBase64Url, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
-import { readVaultObject } from '../domain/vault/vaultObject';
+import { readVaultHeader } from '../domain/vault/vaultObject';
 import type { Member } from '../domain/vault/vaultObject';
 import type { RelayBucket } from './bucket';
 
@@ -23,7 +23,14 @@ export const ok = (body: string, etag: string) => {
   return new Response(body, { status: 200, headers });
 };
 
-/** True for the base64url text of exactly 16 bytes, without extra bits. */
+/** The answer to a read with the ETag of the stored object in `If-None-Match`. */
+export const notModified = (etag: string) => {
+  const headers = baseHeaders();
+  headers.delete('Content-Type');
+  headers.set('ETag', `"${etag}"`);
+  return new Response(null, { status: 304, headers });
+};
+
 export const noContent = () => {
   const headers = baseHeaders();
   headers.delete('Content-Type');
@@ -75,8 +82,8 @@ export async function storedMember(
   request: Request
 ): Promise<Member | Response> {
   const stored = await bucket.get(`vaults/${vaultId}`);
-  const read = stored ? readVaultObject(await stored.text()) : null;
-  const member = memberOf(read?.header.keyring ?? [], await tokenHashOf(request));
+  const header = stored ? readVaultHeader(await stored.text()) : null;
+  const member = memberOf(header?.keyring ?? [], await tokenHashOf(request));
   return member ?? fail(401, 'token');
 }
 

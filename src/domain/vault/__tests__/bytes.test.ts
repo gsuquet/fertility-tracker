@@ -9,6 +9,11 @@ describe('bytes', () => {
     expect(fromBase64Url('')).toEqual(new Uint8Array());
   });
 
+  it('writes and reads more bytes than one chunk', () => {
+    const bytes = randomBytes(20_000);
+    expect(fromBase64Url(toBase64Url(bytes))).toEqual(bytes);
+  });
+
   it('gives null for a text that is not base64url', () => {
     for (const value of ['a+b', 'a/b', 'ab==', 'abcde', 7, null]) {
       expect(fromBase64Url(value)).toBeNull();

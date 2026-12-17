@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_RELAY_HOST } from '../../relay/handler';
+import { createRelayClient } from '../relayClient';
 import { serializeSyncState } from '../../domain/sync/syncStorage';
 import { parseConflicts, parseSyncState } from '../../domain/sync/syncStorage';
 import { makeObservation } from '../../test/factories';
@@ -90,6 +92,39 @@ describe('runSync', () => {
     // A change after the first sync wins over the vault
     const second = await runSync({ ...input([day('2026-10-01', 'M')]), now: 2_000 });
     expect(second.status === 'synced' && second.observations[0]?.bleeding).toBe('M');
+  });
+
+  it('reads an unchanged vault without its text, and does not write the same state again', async () => {
+    const { input, storage, fetcher, keyStore } = await setup();
+    const finish = (result: Awaited<ReturnType<typeof runSync>>) =>
+      finishSync(result, {
+        storage,
+        sent: input().observations,
+        current: input().observations,
+        applyObservations: () => true,
+      });
+    expect(finish(await runSync(input()))).toBe(true);
+    const statuses: number[] = [];
+    const relay = createRelayClient(async request => {
+      const response = await fetcher(request);
+      statuses.push(response.status);
+      return response;
+    }, `https://${DEFAULT_RELAY_HOST}`);
+    const write = vi.spyOn(storage, 'write');
+    const same = await runSync({ ...input(), relay, now: 2_000 });
+    expect(statuses).toEqual([304]);
+    expect(same).toMatchObject({ status: 'synced', stateUnchanged: true });
+    expect(finish(same)).toBe(true);
+    expect(write.mock.calls.map(([key]) => key)).toEqual([STORAGE_SYNC_CONFLICTS_KEY]);
+    // A change: the device reads the vault in full for the write, and saves the new state
+    const changed = await runSync({ ...input([day('2026-10-01', 'M')]), relay, now: 3_000 });
+    expect(statuses).toEqual([304, 200, 200]);
+    expect(changed).not.toHaveProperty('stateUnchanged');
+    expect(finish(changed)).toBe(true);
+    expect(parseSyncState(storage.read(STORAGE_SYNC_STATE_KEY))?.etag).toBe(
+      changed.status === 'synced' ? changed.state.etag : null
+    );
+    expect((await keyStore.load())?.last?.counter).toBe(3);
   });
 
   it('uses a new state for a stored state of another member', async () => {
