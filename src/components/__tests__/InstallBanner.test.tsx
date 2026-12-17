@@ -11,8 +11,11 @@ import { STORAGE_INSTALL_BANNER_CLOSED_KEY } from '../../utils/storageKeys';
 
 const state = vi.hoisted(() => ({ mode: 'prompt' as InstallMode, updateReady: false }));
 
-vi.mock('../../pwa/installPrompt', () => ({ useInstallMode: () => state.mode }));
-vi.mock('../../pwa/useUpdateReady', () => ({ useUpdateReady: () => state.updateReady }));
+vi.mock('../../pwa/react', async original => ({
+  ...(await original<object>()),
+  useInstallMode: () => state.mode,
+  useUpdateReady: () => state.updateReady,
+}));
 
 const observations = (count: number) =>
   Array.from({ length: count }, (_, i) =>

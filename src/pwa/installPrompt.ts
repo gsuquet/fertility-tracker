@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react';
-
 /**
  * How the browser installs the app: `prompt` (Chromium, from `beforeinstallprompt`), `ios`
  * (the steps of the Share menu) or null (installed, or the browser cannot install it).
@@ -64,12 +62,13 @@ export const getInstallMode = (): InstallMode => {
   return isIosSafari() ? 'ios' : null;
 };
 
-const subscribe = (listener: () => void) => {
+/** Calls the listener when the install mode can change. Returns the unsubscribe. */
+export const subscribeToInstall = (listener: () => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
-
-export const useInstallMode = (): InstallMode => useSyncExternalStore(subscribe, getInstallMode);
 
 /** Shows the install prompt of the browser. The event is then used, so the mode changes. */
 export async function promptInstall(): Promise<void> {

@@ -71,7 +71,7 @@ describe('Settings', () => {
       'Print or share': 'export',
       'My devices': 'devices',
       Partner: 'partner',
-      'Reminder badge': 'badge',
+      'Keyboard shortcuts': 'shortcuts',
       'About and release notes': 'about',
     };
     for (const [name, page] of Object.entries(rows)) {

@@ -55,7 +55,7 @@ const setSecureContext = (value: boolean) =>
 const load = async () => {
   vi.resetModules();
   const worker = await import('../registerServiceWorker');
-  const { useUpdateReady } = await import('../useUpdateReady');
+  const { useUpdateReady } = await import('../react');
   return { ...worker, useUpdateReady };
 };
 

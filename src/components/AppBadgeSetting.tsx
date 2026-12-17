@@ -7,8 +7,8 @@ import {
   enableBadge,
   isBadgeSupported,
   needsNotificationPermission,
-  useBadgeEnabled,
 } from '../pwa/appBadge';
+import { useBadgeEnabled } from '../pwa/react';
 
 /**
  * The switch row of the app icon badge in Settings

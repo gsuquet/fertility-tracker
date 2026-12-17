@@ -9,6 +9,7 @@ import { Chart } from '../chart/Chart';
 import { GuideSheet } from '../guide/GuideSheet';
 import { Insights } from '../insights/Insights';
 import { Settings } from '../settings/Settings';
+import { useAppBadge, useShortcuts } from '../state/device';
 import { createSharedData } from '../state/sharedData';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
@@ -170,8 +171,35 @@ function Tabs() {
   );
 }
 
+function useAppKeys() {
+  const { nav, sync } = useApp();
+  const onToday = () => !nav.settings() && nav.tab() === 'today';
+  const moveDay = (by: number) => {
+    const next = addDays(nav.selected(), by);
+    if (onToday() && next <= getTodayStr()) nav.select(next);
+  };
+  useShortcuts({
+    today: () => nav.go('today'),
+    chart: () => nav.go('chart'),
+    calendar: () => nav.go('calendar'),
+    analytics: () => nav.go('insights'),
+    newEntry: () => {
+      // Nobody changes the shared chart
+      if (sync.sharedDays() === null) nav.openLog(nav.selected());
+    },
+    prevDay: () => moveDay(-1),
+    nextDay: () => moveDay(1),
+    goToToday: () => {
+      if (onToday()) nav.select(getTodayStr());
+    },
+    help: () => nav.openSettings('shortcuts'),
+  });
+}
+
 export function Shell() {
-  const { nav } = useApp();
+  const { nav, data } = useApp();
+  useAppKeys();
+  useAppBadge(data.observations);
   return (
     <div class="shell">
       <Header />

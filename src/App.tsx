@@ -9,8 +9,8 @@ import {
   useCycleUi,
   useSharedCycleData,
 } from './context/CycleContext';
-import { isInstalled, isIos, promptInstall, useInstallMode } from './pwa/installPrompt';
-import { useAppBadge } from './pwa/appBadge';
+import { isInstalled, isIos, promptInstall } from './pwa/installPrompt';
+import { useAppBadge, useInstallMode } from './pwa/react';
 import { checkAndRecordVersionSeen } from './domain/appVersion';
 import { STORAGE_HAS_SEEN_WELCOME_KEY } from './utils/storageKeys';
 import { useToast } from './hooks/useToast';

@@ -1,10 +1,15 @@
 import type { JSX } from '@solidjs/web';
-import { Show, createSignal, onSettled } from 'solid-js';
+import { Show, createSignal } from 'solid-js';
 import { BACKUP_REMINDER_DAYS, isBackupDue } from '../../domain/backupReminder';
-import { applyUpdate, isUpdateReady, subscribeToUpdate } from '../../pwa/registerServiceWorker';
+import { applyUpdate } from '../../pwa/registerServiceWorker';
 import { getTodayStr } from '../../utils/dateUtils';
 import { downloadBackupFile } from '../../utils/exportUtils';
 import { Confirm } from '../components/Dialog';
+import { Icon } from '../components/Icon';
+import { useUpdateReady, useInstallMode } from '../state/device';
+import { useInstall } from '../settings/devicePages';
+import { readStorage, writeStorage } from '../../utils/storage';
+import { STORAGE_INSTALL_BANNER_CLOSED_KEY } from '../../utils/storageKeys';
 import { useApp } from './context';
 
 function Notice(props: { role: 'alert' | 'note' | 'status'; text: string; children: JSX.Element }) {
@@ -61,12 +66,52 @@ function Recovery(props: { text: string }) {
   );
 }
 
+/** The banner shows once the app has proved useful. */
+export const INSTALL_BANNER_MIN_DAYS = 3;
+
+/** A one-time install offer. After Install or its close button, it never shows again. */
+function InstallBanner() {
+  const { i18n, data } = useApp();
+  const t = () => i18n.dict().settings.install;
+  const mode = useInstallMode();
+  const install = useInstall();
+  const [closed, setClosed] = createSignal(readStorage(STORAGE_INSTALL_BANNER_CLOSED_KEY) !== null);
+  const close = () => {
+    writeStorage(STORAGE_INSTALL_BANNER_CLOSED_KEY, 'true');
+    setClosed(true);
+  };
+  return (
+    <Show when={!closed() && data.observations().length >= INSTALL_BANNER_MIN_DAYS && mode()}>
+      {current => (
+        <aside class="card notice install-banner" aria-labelledby="install-banner-title">
+          <span class="install-banner-text">
+            <strong id="install-banner-title">{t().bannerTitle}</strong>
+            <span>{t().bannerText}</span>
+          </span>
+          <button
+            type="button"
+            class="button-primary"
+            onClick={() => {
+              close();
+              install(current());
+            }}
+          >
+            {t().bannerInstall}
+          </button>
+          <button type="button" class="icon-button" aria-label={t().bannerClose} onClick={close}>
+            <Icon name="close" size={18} />
+          </button>
+        </aside>
+      )}
+    </Show>
+  );
+}
+
 /** The notices above the pages: unreadable data, a failed save, an old backup, a new version. */
 export function Notices() {
   const { i18n, data } = useApp();
   const t = () => i18n.dict().notices;
-  const [updateReady, setUpdateReady] = createSignal(isUpdateReady());
-  onSettled(() => subscribeToUpdate(() => setUpdateReady(isUpdateReady())));
+  const updateReady = useUpdateReady();
   const backUp = () => {
     downloadBackupFile(data.exportDataJson());
     data.markBackedUp();
@@ -114,7 +159,7 @@ export function Notices() {
           </button>
         </Notice>
       </Show>
-      <Show when={updateReady()}>
+      <Show when={updateReady()} fallback={<InstallBanner />}>
         <Notice role="status" text={t().updateReady}>
           <button type="button" class="button-primary" onClick={() => applyUpdate()}>
             {t().reload}

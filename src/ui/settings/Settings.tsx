@@ -6,6 +6,9 @@ import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { AboutPage, LanguagePage, ThemePage } from './appPages';
 import { BackupPage } from './backupPage';
+import { BadgePage, InstallPage, ShortcutsPage, useInstall } from './devicePages';
+import { isBadgeSupported } from '../../pwa/appBadge';
+import { useInstallMode } from '../state/device';
 import { ExportPage } from './exportPage';
 import { RestorePage } from './restorePage';
 import { DevicesPage, PartnerPage } from '../sync/SyncPage';
@@ -22,6 +25,8 @@ export type SettingsPage =
   | 'language'
   | 'theme'
   | 'badge'
+  | 'install'
+  | 'shortcuts'
   | 'about';
 
 function Status() {
@@ -96,6 +101,8 @@ function Home() {
   const t = () => i18n.dict().settings;
   const [asking, setAsking] = createSignal(false);
   const open = (page: SettingsPage) => () => nav.openSettings(page);
+  const installMode = useInstallMode();
+  const install = useInstall();
   const removeAll = () => {
     const before = data.observations();
     data.clearAllData();
@@ -127,7 +134,20 @@ function Home() {
           value={t().themes[theme.choice()]}
           onClick={open('theme')}
         />
-        <Row icon="bell" label={t().pages.badge} onClick={open('badge')} />
+        <Show when={isBadgeSupported()}>
+          <Row icon="bell" label={t().pages.badge} onClick={open('badge')} />
+        </Show>
+        <Row icon="keyboard" label={t().pages.shortcuts} onClick={open('shortcuts')} />
+        <Show when={installMode()}>
+          {mode => (
+            <Row
+              icon="install"
+              label={t().pages.install}
+              hint={t().install.hint}
+              onClick={() => install(mode())}
+            />
+          )}
+        </Show>
       </Group>
       <Group title={t().groups.help}>
         <Row icon="book" label={t().guide} onClick={() => nav.openGuide('all')} />
@@ -179,6 +199,15 @@ export function Settings(props: { page: string }) {
         </Match>
         <Match when={props.page === 'theme'}>
           <ThemePage />
+        </Match>
+        <Match when={props.page === 'badge'}>
+          <BadgePage />
+        </Match>
+        <Match when={props.page === 'install'}>
+          <InstallPage />
+        </Match>
+        <Match when={props.page === 'shortcuts'}>
+          <ShortcutsPage />
         </Match>
         <Match when={props.page === 'about'}>
           <AboutPage />

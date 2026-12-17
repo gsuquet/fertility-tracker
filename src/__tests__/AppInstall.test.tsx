@@ -14,7 +14,8 @@ const install = vi.hoisted(() => ({
 }));
 
 vi.mock('../pwa/installPrompt', () => ({
-  useInstallMode: () => install.mode,
+  getInstallMode: () => install.mode,
+  subscribeToInstall: () => () => undefined,
   isIos: () => install.ios,
   isInstalled: () => install.installed,
   promptInstall: install.promptInstall,

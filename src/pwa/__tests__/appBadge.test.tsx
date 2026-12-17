@@ -10,9 +10,8 @@ import {
   needsNotificationPermission,
   showsBadge,
   updateAppBadge,
-  useAppBadge,
-  useBadgeEnabled,
 } from '../appBadge';
+import { useAppBadge, useBadgeEnabled } from '../react';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)';
 const MAC_SAFARI =

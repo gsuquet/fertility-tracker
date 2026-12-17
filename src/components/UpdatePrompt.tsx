@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { useCycleData } from '../context/CycleContext';
 import { useLanguage } from '../context/LanguageContext';
 import { applyUpdate } from '../pwa/registerServiceWorker';
-import { useUpdateReady } from '../pwa/useUpdateReady';
+import { useUpdateReady } from '../pwa/react';
 import { useTopDialog } from './Modal';
 
 /**

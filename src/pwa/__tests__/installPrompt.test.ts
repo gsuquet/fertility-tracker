@@ -15,7 +15,9 @@ const setDisplayMode = (installedMode: string | null) =>
 /** A fresh module for each test: the kept event is module state. */
 const load = async () => {
   vi.resetModules();
-  return import('../installPrompt');
+  const prompt = await import('../installPrompt');
+  const { useInstallMode } = await import('../react');
+  return { ...prompt, useInstallMode };
 };
 
 /** Sends `beforeinstallprompt` as Chromium does, and returns the event. */

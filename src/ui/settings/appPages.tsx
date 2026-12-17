@@ -1,5 +1,6 @@
 import { For } from 'solid-js';
 import { getAppVersion, getBuildDate } from '../../domain/appVersion';
+import { UpdateCheck } from './devicePages';
 import { useApp } from '../app/context';
 import { Icon } from '../components/Icon';
 import type { Language } from '../i18n/i18n';
@@ -70,6 +71,7 @@ export function AboutPage() {
           </span>
         </span>
       </section>
+      <UpdateCheck />
       <h2 class="settings-heading">{t().whatsNew}</h2>
       <ul class="card settings-notes-list">
         <For each={t().releaseNotes}>{note => <li>{note}</li>}</For>

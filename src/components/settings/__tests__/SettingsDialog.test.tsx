@@ -40,7 +40,10 @@ const update = vi.hoisted(() => ({
   checkForUpdate: vi.fn<() => Promise<UpdateCheckResult>>(),
 }));
 
-vi.mock('../../../pwa/useUpdateReady', () => ({ useUpdateReady: () => update.ready }));
+vi.mock('../../../pwa/react', async original => ({
+  ...(await original<object>()),
+  useUpdateReady: () => update.ready,
+}));
 vi.mock('../../../pwa/registerServiceWorker', () => ({
   applyUpdate: update.applyUpdate,
   checkForUpdate: update.checkForUpdate,
