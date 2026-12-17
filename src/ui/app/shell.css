@@ -154,3 +154,86 @@
     color: var(--ink-2);
   }
 }
+
+/* Tablet: the pages keep a readable width. Desktop: a side rail, and Today in two columns. */
+@layer components {
+  @media (min-width: 720px) {
+    .shell {
+      --page-max: 720px;
+    }
+    .today,
+    .insights,
+    .calendar,
+    .settings {
+      width: 100%;
+      max-width: var(--page-max);
+      margin-inline: auto;
+    }
+    .notice,
+    .shared-note {
+      width: calc(min(100%, var(--page-max)) - 32px);
+      margin-inline: auto;
+    }
+    .ring-card .cycle-ring {
+      width: min(100%, 360px);
+    }
+  }
+  @media (min-width: 1024px) {
+    .shell {
+      --page-max: 1040px;
+      display: grid;
+      grid-template-columns: 216px minmax(0, 1fr);
+      grid-template-rows: 56px minmax(0, 1fr);
+      grid-template-areas: 'header header' 'rail page';
+    }
+    .app-header {
+      grid-area: header;
+    }
+    .page {
+      grid-area: page;
+    }
+    .tab-bar {
+      grid-area: rail;
+      height: auto;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 4px;
+      padding: 12px 10px;
+      border-top: 0;
+      border-right: 1px solid var(--line);
+    }
+    .tab-bar button {
+      flex: none;
+      height: 44px;
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 0 14px;
+      border-top: 0;
+      border-radius: 10px;
+    }
+    .tab-bar button span {
+      font-size: 0.9375rem;
+    }
+    .tab-bar button[aria-current='page'] {
+      background: var(--selected);
+    }
+    .today {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 16px;
+    }
+    .today > .status-chips {
+      grid-column: 1 / -1;
+    }
+    .today > .ring-card {
+      grid-column: 2;
+      grid-row: 2 / span 4;
+    }
+    .insights,
+    .settings {
+      max-width: 760px;
+    }
+  }
+}
