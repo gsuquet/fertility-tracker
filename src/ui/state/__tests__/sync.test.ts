@@ -102,6 +102,48 @@ describe('createSync', () => {
     dispose();
   });
 
+  it('does not sync again after a sync that changes nothing', async () => {
+    const { load, runs } = await setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { sync, dispose } = start(load);
+    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
+    await vi.advanceTimersByTimeAsync(CHANGE_SYNC_DELAY_MS + 100);
+    expect(runs.count).toBe(1);
+    dispose();
+  });
+
+  it('keeps the wait of a change when a sync that changes nothing ends', async () => {
+    const { load, runs, services, vault } = await setup();
+    const { sync, data, dispose } = start(load);
+    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>(resolve => (release = resolve));
+    const runSync = services.runner.runSync;
+    services.runner = {
+      ...services.runner,
+      runSync: async input => {
+        const result = await runSync(input);
+        await blocked;
+        return result;
+      },
+    };
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const quiet = sync.syncNow();
+    await until(() => expect(runs.count).toBe(2));
+    data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
+    flush();
+    release();
+    await quiet;
+    flush();
+    await vi.advanceTimersByTimeAsync(CHANGE_SYNC_DELAY_MS + 100);
+    expect(runs.count).toBe(3);
+    const store = await vault();
+    await vi.waitFor(async () => expect((await store.read())?.days).toHaveLength(1));
+    // The next test must not get the writes of this sync
+    await sync.withSync(async () => undefined);
+    dispose();
+  });
+
   it('syncs after a change, when the page shows after a minute and when the browser is online', async () => {
     const { load, runs } = await setup();
     vi.useFakeTimers({ shouldAdvanceTime: true });
