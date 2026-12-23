@@ -18,7 +18,7 @@ import {
   STORAGE_SYNC_CONFLICTS_KEY,
   STORAGE_SYNC_STATE_KEY,
 } from '../utils/storageKeys';
-import { VaultError, openSession, vaultStoreOf } from './deviceVault';
+import { VaultError, openSession, renewToken, vaultStoreOf } from './deviceVault';
 import { getTodayStr } from '../utils/dateUtils';
 import type { DeviceRecord, KeyStore } from './keyStore';
 import type { RelayClient } from './relayClient';
@@ -62,7 +62,7 @@ export async function runSync(input: RunInput): Promise<RunResult> {
   const stamped = stampLocalChanges(observations, first.local, first.clock, input.now);
   const state = { ...first, local: stamped.days, clock: stamped.clock };
   try {
-    const store = vaultStoreOf(relay, keyStore, record);
+    const store = vaultStoreOf(relay, keyStore, await renewToken(relay, keyStore, record));
     const result = await syncOnce({ ...input, stamped: true, state, store });
     if (result.status === 'synced' && stored && sameSyncState(stored, result.state)) {
       return { ...result, stateUnchanged: true };

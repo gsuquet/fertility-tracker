@@ -1,5 +1,5 @@
 import { Show, createSignal } from 'solid-js';
-import { LOCK_AFTER_MINUTES, MIN_PASSCODE_LENGTH } from '../../domain/appLock';
+import { LOCK_AFTER_MINUTES, MIN_PASSCODE_LENGTH, passcodeProblem } from '../../domain/appLock';
 import type { LockAfter, LockRecord } from '../../domain/appLock';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
@@ -16,8 +16,11 @@ function TurnOn() {
     const form = event.currentTarget as HTMLFormElement;
     const field = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value;
     const passcode = field('passcode');
-    if (passcode.length < MIN_PASSCODE_LENGTH) {
-      setError(i18n.format(t().tooShort, { n: MIN_PASSCODE_LENGTH }));
+    const problem = passcodeProblem(passcode);
+    if (problem) {
+      setError(
+        problem === 'short' ? i18n.format(t().tooShort, { n: MIN_PASSCODE_LENGTH }) : t().tooSimple
+      );
       return;
     }
     if (passcode !== field('again')) {
@@ -45,6 +48,7 @@ function TurnOn() {
         {t().again}
         <input type="password" name="again" autocomplete="new-password" />
       </label>
+      <p class="settings-note">{i18n.format(t().rule, { n: MIN_PASSCODE_LENGTH })}</p>
       <p class="settings-error" role="alert">
         {error()}
       </p>

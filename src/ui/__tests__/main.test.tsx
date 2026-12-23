@@ -59,4 +59,22 @@ describe('main entry point', () => {
     root.textContent = '';
     await closeLockedStorage();
   });
+
+  it('starts again when another tab turned the lock off during the unlock', async () => {
+    const { record } = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+    const web = await vi.importActual<typeof Web>('@solidjs/web');
+    render.mockImplementation((code, element) => web.render(code, element));
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
+    await import('../main');
+    const root = document.getElementById('root') as HTMLElement;
+    localStorage.removeItem(STORAGE_LOCK_KEY);
+    (root.querySelector('input') as HTMLInputElement).value = '482913';
+    root.querySelector('form')?.requestSubmit();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 4000 });
+    expect(render).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+    root.textContent = '';
+  });
 });

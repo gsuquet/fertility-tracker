@@ -1,5 +1,6 @@
 /** The device record of the sync in IndexedDB. */
 import type { Member } from '../domain/vault/vaultObject';
+import { openText, sealText } from '../utils/storage';
 import { STORAGE_BLOCKED } from '../utils/syncFailure';
 
 export interface DeviceRecord {
@@ -13,11 +14,23 @@ export interface DeviceRecord {
   /** The last signing public key that the device accepted. */
   trustedSigningKey: string;
   last: { counter: number; digest?: string } | null;
+  /** True after the app lock encrypted a plain token: the plain token can stay on the disk. */
+  renewToken?: boolean;
+  /** The token that a renewal sent to the relay. The relay did not confirm it yet. */
+  nextToken?: string;
+}
+
+/** The record with the app lock. The browser stores a CryptoKey only as it is. */
+interface SealedRecord {
+  sealed: string;
+  privateKey: CryptoKey;
 }
 
 export interface KeyStore {
   load(): Promise<DeviceRecord | null>;
   save(record: DeviceRecord): Promise<void>;
+  /** Saves the record without encryption, just before the app lock turns off. */
+  savePlain(record: DeviceRecord): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -77,12 +90,35 @@ export function openKeyStore(factory: IDBFactory | undefined = globalThis.indexe
       database.close();
     }
   };
+  const put = async (value: DeviceRecord | SealedRecord) => {
+    await run('readwrite', store => store.put(value, KEY));
+  };
+  /** The record encrypted with the app lock, or null without the lock. */
+  const seal = async ({ privateKey, ...rest }: DeviceRecord): Promise<SealedRecord | null> => {
+    const sealed = await sealText(DATABASE, JSON.stringify(rest));
+    return sealed === null ? null : { sealed, privateKey };
+  };
   return {
-    load: async () =>
-      ((await run('readonly', store => store.get(KEY))) as DeviceRecord | undefined) ?? null,
-    save: async record => {
-      await run('readwrite', store => store.put(record, KEY));
+    load: async () => {
+      const stored = (await run('readonly', store => store.get(KEY))) as
+        | DeviceRecord
+        | SealedRecord
+        | undefined;
+      if (!stored) return null;
+      if (!('sealed' in stored)) {
+        // A plain record from before the lock is encrypted now
+        const marked = { ...stored, renewToken: true };
+        const sealed = await seal(marked);
+        if (!sealed) return stored;
+        await put(sealed);
+        return marked;
+      }
+      const text = await openText(DATABASE, stored.sealed);
+      if (text === null) throw new Error('The sync record is locked');
+      return { ...JSON.parse(text), privateKey: stored.privateKey } as DeviceRecord;
     },
+    save: async record => put((await seal(record)) ?? record),
+    savePlain: put,
     clear: async () => {
       await run('readwrite', store => store.delete(KEY));
     },

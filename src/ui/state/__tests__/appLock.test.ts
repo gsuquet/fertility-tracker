@@ -2,12 +2,28 @@ import { createRoot, flush } from 'solid-js';
 import { createLock, isSealed } from '../../../domain/appLock';
 import { closeLockedStorage, readStorage, writeStorage } from '../../../utils/storage';
 import { STORAGE_LOCK_KEY, STORAGE_OBSERVATIONS_KEY } from '../../../utils/storageKeys';
+import { createFakeIndexedDb } from '../../../test/fakeIndexedDb';
+import { createRelayHarness } from '../../../test/relayHarness';
+import { limitStorage } from '../../../test/storageQuota';
+import { createVault, openSession } from '../../../sync/deviceVault';
+import { openKeyStore } from '../../../sync/keyStore';
+import type { DeviceRecord } from '../../../sync/keyStore';
+import * as runner from '../../../sync/syncRunner';
 import { createAppLock, readLockRecord } from '../appLock';
+import { createCycleData } from '../cycleData';
+import { createSync } from '../sync';
+import type { SyncServices } from '../sync';
 
-const start = () =>
+/** The sync code with the real key store and the relay in memory. */
+const services = (factory: IDBFactory | undefined = createFakeIndexedDb().factory) => {
+  const { relay } = createRelayHarness();
+  return { relay, keyStore: openKeyStore(factory), runner } satisfies SyncServices;
+};
+
+const start = (load: SyncServices = services()) =>
   createRoot(dispose => {
-    const lock = createAppLock();
-    return { lock, dispose };
+    const sync = createSync(createCycleData(), async () => load);
+    return { lock: createAppLock(sync), sync, dispose };
   });
 
 const reloads = () => {
@@ -23,13 +39,13 @@ const setVisibility = (state: 'hidden' | 'visible') => {
 
 describe('createAppLock', () => {
   afterEach(async () => {
-    await closeLockedStorage();
     vi.restoreAllMocks();
+    await closeLockedStorage();
     vi.useRealTimers();
   });
 
   it('turns the lock on and off, and keeps the chart readable', async () => {
-    writeStorage(STORAGE_OBSERVATIONS_KEY, '[{"notes":"secret"}]');
+    writeStorage(STORAGE_OBSERVATIONS_KEY, '[]');
     const { lock, dispose } = start();
     flush();
     expect(lock.record()).toBeNull();
@@ -37,13 +53,13 @@ describe('createAppLock', () => {
     expect(lock.record()?.after).toBe(5);
     expect(readLockRecord()).toEqual(lock.record());
     expect(isSealed(localStorage.getItem(STORAGE_OBSERVATIONS_KEY))).toBe(true);
-    expect(readStorage(STORAGE_OBSERVATIONS_KEY)).toBe('[{"notes":"secret"}]');
+    expect(readStorage(STORAGE_OBSERVATIONS_KEY)).toBe('[]');
     lock.setAfter(15);
     expect(readLockRecord()?.after).toBe(15);
     await lock.turnOff();
     expect(lock.record()).toBeNull();
     expect(localStorage.getItem(STORAGE_LOCK_KEY)).toBeNull();
-    expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe('[{"notes":"secret"}]');
+    expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe('[]');
     // Without a lock, the time does not change
     lock.setAfter(1);
     expect(localStorage.getItem(STORAGE_LOCK_KEY)).toBeNull();
@@ -93,6 +109,78 @@ describe('createAppLock', () => {
     expect(reload).not.toHaveBeenCalled();
     window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_LOCK_KEY }));
     expect(reload).toHaveBeenCalledOnce();
+    dispose();
+  });
+
+  it('encrypts the keys of the sync, replaces its token, and gives them back', async () => {
+    const { factory, databases } = createFakeIndexedDb();
+    const stored = () =>
+      JSON.stringify(databases.get('fertility-tracker-sync')?.get('device')?.get('current'));
+    const load = services(factory);
+    const { record: old } = await createVault(load.relay, load.keyStore, 'Phone');
+    expect(stored()).toContain(old.token);
+    const { lock, sync, dispose } = start(load);
+    flush();
+    await lock.turnOn('482913');
+    expect(stored()).not.toContain(old.token);
+    expect(stored()).not.toContain(old.vaultId);
+    await sync.syncNow();
+    const next = (await load.keyStore.load()) as DeviceRecord;
+    expect(next.token).not.toBe(old.token);
+    // A copy of the disk from before the lock reads nothing more
+    await expect(openSession(load.relay, { save: async () => {} }, old)).rejects.toMatchObject({
+      detail: { status: 401 },
+    });
+    await lock.turnOff();
+    expect(await load.keyStore.load()).toEqual(next);
+    expect(stored()).toContain(next.token);
+    dispose();
+  });
+
+  it('works in a browser that blocks IndexedDB, and not after another failure', async () => {
+    const blocked = start({ ...services(), keyStore: openKeyStore(undefined) });
+    flush();
+    await blocked.lock.turnOn('482913');
+    expect(blocked.lock.record()).not.toBeNull();
+    await blocked.lock.turnOff();
+    blocked.dispose();
+    const { factory, state } = createFakeIndexedDb();
+    const broken = start(services(factory));
+    flush();
+    await broken.sync.syncNow();
+    state.failNextOpen = true;
+    await expect(broken.lock.turnOn('482913')).rejects.toThrow('Fake failure');
+    expect(readLockRecord()).toBeNull();
+    broken.dispose();
+  });
+
+  it('stays off when the encrypted chart does not fit', async () => {
+    const text = JSON.stringify([{ date: '2026-10-01', bleeding: 'H', notes: 'x'.repeat(3000) }]);
+    writeStorage(STORAGE_OBSERVATIONS_KEY, text);
+    const { lock, sync, dispose } = start();
+    flush();
+    await sync.syncNow();
+    limitStorage(600);
+    await expect(lock.turnOn('482913')).rejects.toThrow('Not encrypted');
+    expect(lock.record()).toBeNull();
+    expect(readLockRecord()).toBeNull();
+    expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe(text);
+    dispose();
+  });
+
+  it('never writes over the lock of another tab', async () => {
+    const { lock, dispose } = start();
+    flush();
+    const other = JSON.stringify((await createLock('of another tab')).record);
+    localStorage.setItem(STORAGE_LOCK_KEY, other);
+    await expect(lock.turnOn('482913')).rejects.toThrow('The lock changed');
+    expect(localStorage.getItem(STORAGE_LOCK_KEY)).toBe(other);
+    localStorage.removeItem(STORAGE_LOCK_KEY);
+    await lock.turnOn('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, other);
+    lock.setAfter(15);
+    await expect(lock.turnOff()).rejects.toThrow('The lock changed');
+    expect(localStorage.getItem(STORAGE_LOCK_KEY)).toBe(other);
     dispose();
   });
 });

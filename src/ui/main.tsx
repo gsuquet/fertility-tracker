@@ -22,7 +22,11 @@ if (import.meta.env.DEV && window.location.hash === '#gallery') {
       <LockScreen
         record={record}
         onUnlock={async key => {
-          await openLockedStorage(key);
+          // Another tab turned the lock off or changed it: this key must not encrypt the chart
+          if ((await openLockedStorage(key, record)) === 'stale') {
+            window.location.reload();
+            return;
+          }
           dispose();
           render(() => <App />, root);
         }}
