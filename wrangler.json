@@ -3,6 +3,7 @@
   "name": "fertility-tracker",
   "compatibility_date": "2026-10-23",
   "keep_vars": true,
+  "vars": { "ACCESS_TEAM_DOMAIN": "gsuquet.cloudflareaccess.com" },
   "main": "src/relay/worker.ts",
   "assets": {
     "directory": "./dist",
