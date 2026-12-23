@@ -214,7 +214,7 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
             sent,
             current: data.observations(),
             applyObservations: (observations, changed) => {
-              appliedBySync = changed;
+              appliedBySync = true;
               const ok = data.applySyncedObservations(observations, changed);
               if (!ok) appliedBySync = false;
               return ok;
