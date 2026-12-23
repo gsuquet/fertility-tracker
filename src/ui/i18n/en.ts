@@ -409,7 +409,7 @@ export const en = {
       passkeyOn: 'Face ID or the fingerprint unlocks the app.',
       passkeyTurnOff: 'Stop using Face ID or fingerprint',
       passkeyNote:
-        'Somebody could hold the phone to your face or finger more easily than learn your passcode. The passkey can sync to your other devices through iCloud Keychain or Google Password Manager.',
+        'The phone’s own PIN or password also unlocks the passkey, so anyone who knows it can open the app. Somebody could also hold the phone to your face or finger more easily than learn your passcode. The passkey can sync to your other devices through iCloud Keychain or Google Password Manager.',
       limits:
         'The lock protects the chart when somebody else opens the app or copies the browser data. It does not protect against harmful software on an unlocked device.',
     },

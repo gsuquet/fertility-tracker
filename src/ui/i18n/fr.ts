@@ -423,7 +423,7 @@ export const fr: Dictionary = {
       passkeyOn: 'Face ID ou l’empreinte déverrouille l’application.',
       passkeyTurnOff: 'Ne plus utiliser Face ID ou l’empreinte',
       passkeyNote:
-        'Quelqu’un pourrait approcher le téléphone de votre visage ou de votre doigt plus facilement que connaître votre code. La clé d’accès peut se synchroniser avec vos autres appareils par le trousseau iCloud ou le gestionnaire de mots de passe de Google.',
+        'Le code ou le mot de passe du téléphone ouvre aussi la clé d’accès : qui le connaît peut ouvrir l’application. Quelqu’un pourrait aussi approcher le téléphone de votre visage ou de votre doigt plus facilement que connaître votre code. La clé d’accès peut se synchroniser avec vos autres appareils par le trousseau iCloud ou le gestionnaire de mots de passe de Google.',
       limits:
         'Le verrou protège le tableau quand quelqu’un d’autre ouvre l’application ou copie les données du navigateur. Il ne protège pas contre un logiciel malveillant sur un appareil déverrouillé.',
     },
