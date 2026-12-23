@@ -8,7 +8,8 @@ These rules apply to each change in this repository. They apply to people too.
 2. Keep coverage at 100% for statements, branches, functions and lines. Do not add coverage ignore comments. Remove code that no test can reach.
 3. Let the code and the tests explain the behavior. Add a comment only when the reason is not clear from the code.
 4. Keep the browser data and the backup files of earlier versions readable. The golden files in `src/compat/fixtures/` must pass. When you change a format, update [Data format](docs/data-format.md) or [Vault format](docs/vault-format.md).
-5. Before you push, run `mise run validate`. All the checks must pass.
+5. When you change the documentation, follow the [style guide](STYLE-GUIDE.md).
+6. Before you push, run `mise run validate`. All the checks must pass.
 
 ## Versions
 

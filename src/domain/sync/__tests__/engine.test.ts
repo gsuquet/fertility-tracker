@@ -3,16 +3,25 @@ import { createMemoryVaultStore } from '../../../test/memoryVaultStore';
 import { makeObservation } from '../../../test/factories';
 import type { Observation, ObservationInput } from '../../../types/crms';
 import { zeroClock } from '../clock';
+import { stampLocalChanges } from '../localChanges';
 import { addConflicts } from '../merge';
 import {
   MAX_DELETIONS_WITHOUT_CONFIRMATION,
   MAX_SYNC_ATTEMPTS,
-  dropBase,
   keepEditsDuringSync,
   newSyncState,
   syncOnce,
 } from '../engine';
 import type { SyncInput, SyncResult, SyncState, VaultStore } from '../engine';
+
+/** The state with the local changes of the device, as the application makes it before a sync. */
+const stampedState = (
+  { state, observations }: { state: SyncState; observations: Observation[] },
+  now: number
+): SyncState => {
+  const stamped = stampLocalChanges(observations, state.local, state.clock, now);
+  return { ...state, local: stamped.days, clock: stamped.clock };
+};
 
 type Store = ReturnType<typeof createMemoryVaultStore>;
 
@@ -27,20 +36,15 @@ const device = (member: string, observations: Observation[] = []) => {
       extra: Partial<SyncInput> = {}
     ): Promise<SyncResult> {
       const result = await syncOnce({
-        state: self.state,
-        observations: self.observations,
+        state: stampedState(self, now),
         store,
-        now,
-        recoveryData: false,
-        saveFailed: false,
-        observationsMissing: false,
         confirmDeletions: async () => true,
         ...extra,
       });
       if (result.status === 'synced') {
         self.observations = result.observations.map(input => toObservation(member, input));
       }
-      if (result.status !== 'skipped') self.state = result.state;
+      self.state = result.state;
       return result;
     },
   };
@@ -169,13 +173,8 @@ describe('syncOnce', () => {
     ];
     const result = synced(
       await syncOnce({
-        state: phone.state,
-        observations: sent,
+        state: stampedState({ state: phone.state, observations: sent }, 3000),
         store,
-        now: 3000,
-        recoveryData: false,
-        saveFailed: false,
-        observationsMissing: false,
         confirmDeletions: async () => true,
       })
     );
@@ -218,13 +217,8 @@ describe('syncOnce', () => {
     const sent = phone.observations;
     const result = synced(
       await syncOnce({
-        state: phone.state,
-        observations: sent,
+        state: stampedState({ state: phone.state, observations: sent }, 3000),
         store,
-        now: 3000,
-        recoveryData: false,
-        saveFailed: false,
-        observationsMissing: false,
         confirmDeletions: async () => true,
       })
     );
@@ -253,21 +247,6 @@ describe('syncOnce', () => {
     expect(phone.state.base).toBeNull();
   });
 
-  it('skips the sync while recovery data exists or the last save failed', async () => {
-    const store = createMemoryVaultStore();
-    const read = vi.spyOn(store, 'read');
-    const phone = device('phone', [makeObservation({ date: '2026-10-01' })]);
-    expect(await phone.sync(store, 1, { recoveryData: true })).toEqual({
-      status: 'skipped',
-      reason: 'recoveryData',
-    });
-    expect(await phone.sync(store, 1, { saveFailed: true })).toEqual({
-      status: 'skipped',
-      reason: 'saveFailed',
-    });
-    expect(read).not.toHaveBeenCalled();
-  });
-
   it('skips the read of an unchanged vault, and reads it again after a change', async () => {
     const store = createMemoryVaultStore();
     const phone = device('phone', [makeObservation({ date: '2026-10-01', stretch: '0' })]);
@@ -288,30 +267,6 @@ describe('syncOnce', () => {
     await tablet.sync(store, 5000);
     expect(synced(await phone.sync(store, 6000)).changed).toBe(true);
     expect(dates(phone.observations)).toEqual(['2026-10-02']);
-  });
-
-  it('uses the local days of a state that has the local changes already', async () => {
-    const store = createMemoryVaultStore();
-    const phone = device('phone');
-    phone.observations = [makeObservation({ date: '2026-10-01', stretch: '0' })];
-    // The state has no local days: without the stamp, the sync sends nothing
-    synced(await phone.sync(store, 1000, { stamped: true }));
-    expect(store.days()).toEqual([]);
-  });
-
-  it('reads the vault as a new device when the observations key is missing', async () => {
-    const store = createMemoryVaultStore();
-    const phone = device('phone', [
-      makeObservation({ date: '2026-10-01', stretch: '0' }),
-      makeObservation({ date: '2026-10-02', stretch: '2' }),
-    ]);
-    await phone.sync(store, 1000);
-    phone.observations = [];
-    const result = synced(await phone.sync(store, 2000, { observationsMissing: true }));
-    expect(store.unchanged).toBe(0);
-    expect(dates(phone.observations)).toEqual(['2026-10-01', '2026-10-02']);
-    expect(result.changed).toBe(true);
-    expect(store.days().every(d => d.day !== null)).toBe(true);
   });
 
   it('asks before it deletes more than 7 days, and does not write after a no', async () => {
@@ -447,20 +402,4 @@ describe('syncOnce with random changes', () => {
       expect(devices[0]?.observations.length).toBeGreaterThan(3);
     }
   );
-});
-
-describe('dropBase', () => {
-  it('removes the base and gives the days the zero clock', () => {
-    const state: SyncState = {
-      member: 'phone',
-      clock: { time: 5, counter: 0, member: 'phone' },
-      local: [],
-      base: [],
-    };
-    expect(dropBase(state, [makeObservation({ date: '2026-10-01', stretch: '0' })])).toEqual({
-      ...state,
-      base: null,
-      local: [{ date: '2026-10-01', day: { stretch: '0' }, clock: zeroClock('phone') }],
-    });
-  });
 });
