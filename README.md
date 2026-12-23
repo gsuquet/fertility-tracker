@@ -42,6 +42,8 @@ The code and its tests are the specification. A few pages give what must stay st
 - [Vault format](docs/vault-format.md), [Sync rules](docs/sync-rules.md) and [Relay API](docs/relay-api.md): the encrypted sync.
 - [Legal and medical limits](docs/legal-and-medical-limits.md).
 
+To write or change documentation, follow the [style guide](docs/style-guide.md).
+
 ## Contribute
 
 1. Make a branch from `main`.
