@@ -10,13 +10,13 @@ Welcome to the project! This style guide is for the people and the coding agents
 
 Use this guide when you write or review one of these texts:
 
-- `README.md`, `AGENTS.md` and the pages in `docs/`.
+- `README.md`, `AGENTS.md`, this guide and the pages in `docs/`.
 - Issues, pull request descriptions and release notes.
-- Code comments. For when to add one, read [AGENTS.md](../AGENTS.md).
+- Code comments. For when to add one, read [AGENTS.md](AGENTS.md).
 
 The text of the user interface is in `src/ui/i18n/en.ts` and `src/ui/i18n/fr.ts`. Only the glossary, the medical wording and the inclusive writing rules apply to it. The interface can use contractions and a more friendly tone.
 
-[AGENTS.md](../AGENTS.md) gives the format of commit messages and pull request titles.
+[AGENTS.md](AGENTS.md) gives the format of commit messages and pull request titles.
 
 ## Our preferred style guide
 
@@ -81,7 +81,7 @@ This table gives the terms to use and the terms to avoid, in alphabetical order:
 
 ### Medical wording
 
-Fertility Tracker is not a medical device. [Legal and medical limits](legal-and-medical-limits.md) gives the limits, and each text must agree with them.
+Fertility Tracker is not a medical device. [Legal and medical limits](docs/legal-and-medical-limits.md) gives the limits, and each text must agree with them.
 
 - Tell what the application does with the observations. Do not tell the reader what to do about their fertility.
 - Do not write that the application predicts, detects or confirms ovulation or a pregnancy.
