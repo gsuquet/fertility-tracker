@@ -1,7 +1,8 @@
 import { Show, createEffect, createSignal } from 'solid-js';
-import { unlock } from '../../domain/appLock';
+import { unlock, unlockWithPasskey } from '../../domain/appLock';
 import type { LockRecord } from '../../domain/appLock';
 import { eraseDevice } from '../../utils/eraseDevice';
+import { passkeySecret } from '../../utils/passkey';
 import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { createI18n } from '../i18n/i18n';
@@ -47,6 +48,18 @@ export function LockScreen(props: {
     input.value = '';
     input.focus();
   };
+  const withPasskey = async (passkey: { id: string; salt: string }) => {
+    setError('');
+    setWorking(true);
+    const secret = await passkeySecret(passkey.id, passkey.salt);
+    const key = secret && (await unlockWithPasskey(props.record, secret));
+    if (key) {
+      await props.onUnlock(key);
+      return;
+    }
+    setWorking(false);
+    setError(t().passkeyFailed);
+  };
   const erase = async () => {
     setAsking(false);
     await eraseDevice();
@@ -61,6 +74,18 @@ export function LockScreen(props: {
         </span>
         <h1>{t().title}</h1>
         <p>{t().body}</p>
+        <Show when={props.record.passkey}>
+          {passkey => (
+            <button
+              type="button"
+              class="button-secondary"
+              disabled={working()}
+              onClick={() => void withPasskey(passkey())}
+            >
+              {t().passkey}
+            </button>
+          )}
+        </Show>
         <label class="lock-field">
           {t().passcode}
           <input type="password" name="passcode" autocomplete="current-password" autofocus />

@@ -1,6 +1,7 @@
-import { Show, createSignal } from 'solid-js';
+import { Show, createSignal, onSettled } from 'solid-js';
 import { LOCK_AFTER_MINUTES, MIN_PASSCODE_LENGTH } from '../../domain/appLock';
 import type { LockAfter, LockRecord } from '../../domain/appLock';
+import { isPasskeySupported } from '../../utils/passkey';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { Choices } from './rows';
@@ -56,10 +57,68 @@ function TurnOn() {
   );
 }
 
+/** Face ID or a fingerprint: a passkey that unlocks the app, beside the passcode. */
+function Passkey(props: { record: LockRecord }) {
+  const { i18n, lock } = useApp();
+  const t = () => i18n.dict().settings.lock;
+  const [error, setError] = createSignal('');
+  const [working, setWorking] = createSignal(false);
+
+  const submit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const input = (event.currentTarget as HTMLFormElement).elements.namedItem(
+      'current'
+    ) as HTMLInputElement;
+    setError('');
+    setWorking(true);
+    const result = await lock.addPasskey(input.value, i18n.dict().app.name);
+    setWorking(false);
+    if (result === 'added') return;
+    setError(result === 'passcode' ? t().passkeyWrong : t().passkeyDevice);
+    input.value = '';
+  };
+
+  return (
+    <section class="settings-group">
+      <h2>{t().passkeyTitle}</h2>
+      <Show
+        when={props.record.passkey}
+        fallback={
+          <form class="card settings-panel" onSubmit={submit}>
+            <p class="settings-panel-body">{t().passkeyIntro}</p>
+            <label class="settings-field">
+              {t().passkeyPasscode}
+              <input type="password" name="current" autocomplete="current-password" />
+            </label>
+            <p class="settings-error" role="alert">
+              {error()}
+            </p>
+            <button type="submit" class="button-primary" disabled={working()}>
+              {working() ? t().passkeyWorking : t().passkeyTurnOn}
+            </button>
+          </form>
+        }
+      >
+        <div class="card settings-panel">
+          <p class="settings-panel-body">{t().passkeyOn}</p>
+          <button type="button" class="button-secondary" onClick={() => lock.removePasskey()}>
+            {t().passkeyTurnOff}
+          </button>
+        </div>
+      </Show>
+      <p class="settings-note">{t().passkeyNote}</p>
+    </section>
+  );
+}
+
 function LockOn(props: { record: LockRecord }) {
   const { i18n, lock } = useApp();
   const t = () => i18n.dict().settings.lock;
   const [asking, setAsking] = createSignal(false);
+  const [passkeys, setPasskeys] = createSignal(false);
+  onSettled(() => {
+    void isPasskeySupported().then(setPasskeys);
+  });
   const [error, setError] = createSignal('');
   const turnOff = async () => {
     setAsking(false);
@@ -83,6 +142,9 @@ function LockOn(props: { record: LockRecord }) {
         value={`${props.record.after}`}
         onChange={value => lock.setAfter(Number(value) as LockAfter)}
       />
+      <Show when={passkeys() || props.record.passkey}>
+        <Passkey record={props.record} />
+      </Show>
       <button type="button" class="settings-danger" onClick={() => setAsking(true)}>
         {t().turnOff}
       </button>

@@ -31,6 +31,21 @@ With the app lock, each key of `storageKeys.ts` is encrypted, except `fertility_
 - The page starts again when another tab writes the lock record. It decrypts the values that another tab writes.
 - Nobody can reset a forgotten passcode. The lock screen offers **Erase this device**.
 
+### Passkey unlock
+
+With Face ID or a fingerprint, the lock record also holds `passkey`: `{ "id", "salt", "iv", "key" }`.
+
+| Part         | Format                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `id`         | The passkey credential id, base64url                                                                                |
+| `salt`       | 32 random bytes, base64url, sent as the WebAuthn PRF `eval.first` input                                             |
+| Wrapping key | HKDF-SHA256 of the PRF secret, salt `fertility-tracker-lock-passkey:1`, info the `id`, to an AES-256-GCM key        |
+| `iv`, `key`  | The same storage key, wrapped with the wrapping key. The additional data is `fertility-tracker-lock-passkey:1:<id>` |
+
+- The passkey is a second way to open the same storage key. The passcode still works, and a passkey can be added only after the passcode opens the lock.
+- The passkey needs user verification on a platform authenticator, and the PRF extension. The settings offer it only where the device can check the person.
+- Turning the passkey off removes `passkey` from the record. The passkey itself stays on the device until the person deletes it there.
+
 ## Backup file
 
 A backup file has the format that the application writes. While `WRITE_SCHEMA_VERSION` is 0, it is a JSON array of observations. The file of **Back up now** is not encrypted. For an encrypted file, read [Encrypted backup file](#encrypted-backup-file). The application restores a backup file in format 0 or in format 1. Read Storage format.

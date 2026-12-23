@@ -1,5 +1,12 @@
 import { createSignal, onSettled } from 'solid-js';
-import { createLock, parseLockRecord } from '../../domain/appLock';
+import {
+  createLock,
+  parseLockRecord,
+  unlockBytes,
+  withPasskey,
+  withoutPasskey,
+} from '../../domain/appLock';
+import { createPasskey } from '../../utils/passkey';
 import type { LockAfter, LockRecord } from '../../domain/appLock';
 import {
   closeLockedStorage,
@@ -70,6 +77,23 @@ export function createAppLock() {
       await closeLockedStorage();
       removeStorage(STORAGE_LOCK_KEY);
       setRecord(null);
+    },
+    /**
+     * Adds a passkey that unlocks the app with Face ID or a fingerprint. The passcode comes
+     * first: the passkey wraps the storage key that the passcode unwraps.
+     */
+    async addPasskey(passcode: string, name: string): Promise<'added' | 'passcode' | 'device'> {
+      const current = record() as LockRecord;
+      const raw = await unlockBytes(current, passcode);
+      if (!raw) return 'passcode';
+      const made = await createPasskey(name);
+      if (!made) return 'device';
+      save(await withPasskey(current, raw, made));
+      return 'added';
+    },
+    /** The passcode alone unlocks again. The passkey stays on the device, unused. */
+    removePasskey() {
+      save(withoutPasskey(record() as LockRecord));
     },
     setAfter(after: LockAfter) {
       const current = record();

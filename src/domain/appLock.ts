@@ -28,7 +28,26 @@ export interface LockRecord {
   iv: string;
   key: string;
   after: LockAfter;
+  /** Optional. The storage key wrapped with the secret of a passkey: Face ID or a fingerprint. */
+  passkey?: PasskeyRecord;
 }
+
+/**
+ * The passkey of the lock. The PRF extension of WebAuthn gives a secret of the passkey for the
+ * salt, only after Face ID, a fingerprint or the PIN of the device. HKDF-SHA256 of that secret
+ * wraps the storage key.
+ */
+export interface PasskeyRecord {
+  /** The credential id of the passkey. */
+  id: string;
+  /** The PRF salt: 32 random bytes. */
+  salt: string;
+  iv: string;
+  key: string;
+}
+
+/** The bytes of the PRF salt of a new passkey. */
+export const PASSKEY_SALT_BYTES = 32;
 
 const wrapData = (record: Pick<LockRecord, 'iterations' | 'salt'>) =>
   utf8(`fertility-tracker-lock:${FORMAT}:${record.iterations}:${record.salt}`);
@@ -81,12 +100,22 @@ export function parseLockRecord(text: string | null): LockRecord | null {
     fromBase64Url(salt)?.length === SALT_BYTES &&
     fromBase64Url(iv)?.length === IV_BYTES &&
     (fromBase64Url(key)?.length ?? 0) > 0 &&
-    LOCK_AFTER_MINUTES.includes(after as LockAfter);
+    LOCK_AFTER_MINUTES.includes(after as LockAfter) &&
+    isPasskeyRecord(value.passkey);
   return valid ? (value as unknown as LockRecord) : null;
 }
 
 /** The storage key of the lock, or null for a wrong passcode. */
 export async function unlock(record: LockRecord, passcode: string): Promise<CryptoKey | null> {
+  const raw = await unlockBytes(record, passcode);
+  return raw && importStorageKey(raw);
+}
+
+/** The bytes of the storage key, or null for a wrong passcode. A new passkey wraps them. */
+export async function unlockBytes(
+  record: LockRecord,
+  passcode: string
+): Promise<Uint8Array<ArrayBuffer> | null> {
   try {
     const wrapping = await derivePasswordKey(passcode, utf8(record.salt), record.iterations);
     const raw = await crypto.subtle.decrypt(
@@ -98,11 +127,90 @@ export async function unlock(record: LockRecord, passcode: string): Promise<Cryp
       wrapping,
       fromBase64Url(record.key) as Uint8Array<ArrayBuffer>
     );
+    return new Uint8Array(raw);
+  } catch {
+    return null;
+  }
+}
+
+const passkeyData = (id: string) => utf8(`fertility-tracker-lock-passkey:${FORMAT}:${id}`);
+
+/** The AES-256-GCM key of the PRF secret of a passkey. */
+async function passkeyWrapping(secret: ArrayBuffer, id: string) {
+  const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: utf8(`fertility-tracker-lock-passkey:${FORMAT}`),
+      info: utf8(id),
+    },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+/** The lock record with the storage key wrapped with the PRF secret of the passkey. */
+export async function withPasskey(
+  record: LockRecord,
+  raw: Uint8Array<ArrayBuffer>,
+  passkey: { id: string; salt: string; secret: ArrayBuffer }
+): Promise<LockRecord> {
+  const iv = randomBytes(IV_BYTES);
+  const wrapped = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: passkeyData(passkey.id) },
+    await passkeyWrapping(passkey.secret, passkey.id),
+    raw
+  );
+  return {
+    ...record,
+    passkey: {
+      id: passkey.id,
+      salt: passkey.salt,
+      iv: toBase64Url(iv),
+      key: toBase64Url(new Uint8Array(wrapped)),
+    },
+  };
+}
+
+/** The storage key of the PRF secret of the passkey, or null when the secret is wrong. */
+export async function unlockWithPasskey(
+  record: LockRecord,
+  secret: ArrayBuffer
+): Promise<CryptoKey | null> {
+  const { passkey } = record;
+  if (!passkey) return null;
+  try {
+    const raw = await crypto.subtle.decrypt(
+      {
+        name: 'AES-GCM',
+        iv: fromBase64Url(passkey.iv) as Uint8Array<ArrayBuffer>,
+        additionalData: passkeyData(passkey.id),
+      },
+      await passkeyWrapping(secret, passkey.id),
+      fromBase64Url(passkey.key) as Uint8Array<ArrayBuffer>
+    );
     return await importStorageKey(new Uint8Array(raw));
   } catch {
     return null;
   }
 }
+
+/** The lock record without its passkey. */
+export const withoutPasskey = ({ passkey: _passkey, ...record }: LockRecord): LockRecord => record;
+
+const isPasskeyRecord = (value: unknown): boolean => {
+  if (value === undefined) return true;
+  if (!isRecord(value)) return false;
+  return (
+    (fromBase64Url(value.id)?.length ?? 0) > 0 &&
+    fromBase64Url(value.salt)?.length === PASSKEY_SALT_BYTES &&
+    fromBase64Url(value.iv)?.length === IV_BYTES &&
+    (fromBase64Url(value.key)?.length ?? 0) > 0
+  );
+};
 
 /** True for a value that the storage key encrypted. */
 export const isSealed = (value: string | null): value is string =>

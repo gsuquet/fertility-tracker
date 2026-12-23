@@ -6,7 +6,12 @@ import {
   parseLockRecord,
   sealValue,
   unlock,
+  unlockBytes,
+  unlockWithPasskey,
+  withPasskey,
+  withoutPasskey,
 } from '../appLock';
+import { randomBytes, toBase64Url } from '../vault/bytes';
 
 const PASSCODE = '482913';
 
@@ -63,5 +68,35 @@ describe('appLock', () => {
     // A change of the salt makes the unlock fail, because the salt is additional data
     const other = await createLock(PASSCODE);
     expect(await unlock({ ...record, salt: other.record.salt }, PASSCODE)).toBeNull();
+  });
+
+  it('adds a passkey that unlocks the same storage key, beside the passcode', async () => {
+    const { record, key } = await createLock(PASSCODE);
+    expect(await unlockBytes(record, '000000')).toBeNull();
+    const raw = (await unlockBytes(record, PASSCODE)) as Uint8Array<ArrayBuffer>;
+    const secret = randomBytes(32).buffer;
+    const passkey = {
+      id: toBase64Url(randomBytes(16)),
+      salt: toBase64Url(randomBytes(32)),
+      secret,
+    };
+    const withKey = await withPasskey(record, raw, passkey);
+    expect(parseLockRecord(JSON.stringify(withKey))).toEqual(withKey);
+    const opened = (await unlockWithPasskey(withKey, secret)) as CryptoKey;
+    const sealed = await sealValue(key, 'a', 'value');
+    expect(await openValue(opened, 'a', sealed)).toBe('value');
+    expect(await unlock(withKey, PASSCODE)).not.toBeNull();
+    expect(await unlockWithPasskey(withKey, randomBytes(32).buffer)).toBeNull();
+    expect(await unlockWithPasskey(record, secret)).toBeNull();
+    expect(withoutPasskey(withKey)).toEqual(record);
+    // A passkey record that is not valid makes the whole record not valid
+    const changed = (change: object) =>
+      parseLockRecord(JSON.stringify({ ...withKey, passkey: { ...withKey.passkey, ...change } }));
+    expect(parseLockRecord(JSON.stringify({ ...withKey, passkey: 'x' }))).toBeNull();
+    expect(changed({ id: '' })).toBeNull();
+    expect(changed({ id: '*' })).toBeNull();
+    expect(changed({ salt: 'AAAA' })).toBeNull();
+    expect(changed({ iv: 'AAAA' })).toBeNull();
+    expect(changed({ key: '*' })).toBeNull();
   });
 });

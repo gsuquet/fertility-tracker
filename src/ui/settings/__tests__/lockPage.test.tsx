@@ -5,6 +5,7 @@ import { closeLockedStorage } from '../../../utils/storage';
 import { STORAGE_LOCK_KEY } from '../../../utils/storageKeys';
 import { Shell } from '../../app/Shell';
 import { renderWithApp } from '../../test/render';
+import { installFakePasskeys, removeFakePasskeys } from '../../../test/fakePasskeys';
 
 const openLockPage = () => {
   const view = renderWithApp(() => <Shell />);
@@ -95,5 +96,49 @@ describe('LockPage', () => {
     flush();
     await userEvent.click(screen.getByRole('button', { name: 'Lock now' }));
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+  });
+
+  it('offers no passkey on a device that cannot check the person', async () => {
+    const { app } = openLockPage();
+    await app.lock.turnOn('482913');
+    flush();
+    await Promise.resolve();
+    flush();
+    expect(screen.queryByRole('button', { name: 'Use Face ID or fingerprint' })).toBeNull();
+  });
+
+  it('adds Face ID or a fingerprint after the passcode, and removes it', async () => {
+    installFakePasskeys();
+    const { app } = openLockPage();
+    await app.lock.turnOn('482913');
+    flush();
+    const turnOnButton = () => screen.getByRole('button', { name: 'Use Face ID or fingerprint' });
+    await vi.waitFor(() => {
+      flush();
+      turnOnButton();
+    });
+    await userEvent.type(screen.getByLabelText('Your passcode'), '000000');
+    await userEvent.click(turnOnButton());
+    await vi.waitFor(() => expect(screen.getByText('Wrong passcode.')).toBeInTheDocument());
+    expect(screen.getByLabelText('Your passcode')).toHaveValue('');
+    installFakePasskeys({ refuse: true });
+    await userEvent.type(screen.getByLabelText('Your passcode'), '482913');
+    await userEvent.click(turnOnButton());
+    await vi.waitFor(() =>
+      expect(screen.getByText(/could not make a passkey/)).toBeInTheDocument()
+    );
+    installFakePasskeys();
+    await userEvent.type(screen.getByLabelText('Your passcode'), '482913');
+    await userEvent.click(turnOnButton());
+    await vi.waitFor(() => {
+      flush();
+      expect(screen.getByText('Face ID or the fingerprint unlocks the app.')).toBeInTheDocument();
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Stop using Face ID or fingerprint' })
+    );
+    flush();
+    expect(app.lock.record()?.passkey).toBeUndefined();
+    removeFakePasskeys();
   });
 });

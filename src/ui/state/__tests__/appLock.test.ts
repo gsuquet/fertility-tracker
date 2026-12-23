@@ -2,6 +2,7 @@ import { createRoot, flush } from 'solid-js';
 import { createLock, isSealed } from '../../../domain/appLock';
 import { closeLockedStorage, readStorage, writeStorage } from '../../../utils/storage';
 import { STORAGE_LOCK_KEY, STORAGE_OBSERVATIONS_KEY } from '../../../utils/storageKeys';
+import { installFakePasskeys, removeFakePasskeys } from '../../../test/fakePasskeys';
 import { createAppLock, readLockRecord } from '../appLock';
 
 const start = () =>
@@ -93,6 +94,24 @@ describe('createAppLock', () => {
     expect(reload).not.toHaveBeenCalled();
     window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_LOCK_KEY }));
     expect(reload).toHaveBeenCalledOnce();
+    dispose();
+  });
+
+  it('adds a passkey after the passcode, and removes it', async () => {
+    installFakePasskeys();
+    const { lock, dispose } = start();
+    flush();
+    await lock.turnOn('482913');
+    expect(await lock.addPasskey('000000', 'Fertility tracker')).toBe('passcode');
+    expect(await lock.addPasskey('482913', 'Fertility tracker')).toBe('added');
+    expect(readLockRecord()?.passkey).toBeDefined();
+    lock.setAfter(1);
+    expect(readLockRecord()?.passkey).toBeDefined();
+    lock.removePasskey();
+    expect(readLockRecord()?.passkey).toBeUndefined();
+    installFakePasskeys({ refuse: true });
+    expect(await lock.addPasskey('482913', 'Fertility tracker')).toBe('device');
+    removeFakePasskeys();
     dispose();
   });
 });
