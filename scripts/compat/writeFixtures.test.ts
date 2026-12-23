@@ -10,32 +10,25 @@ import { buildDemoObservations } from '../../src/domain/demoData';
 import { encryptBackup } from '../../src/domain/encryptedBackup';
 import { parseObservationData, serializeObservations } from '../../src/domain/storageFormat';
 import { createVault } from '../../src/sync/deviceVault';
-import type { DeviceRecord } from '../../src/sync/keyStore';
-import { finishSync, readShared, runSync } from '../../src/sync/syncRunner';
-import type { SyncStorage } from '../../src/sync/syncRunner';
+import type { DeviceRecord, KeyStore } from '../../src/sync/keyStore';
+import { runSync } from '../../src/sync/syncRunner';
 import { joinMember } from '../../src/test/joinMember';
 import { createMemoryKeyStore, createRelayHarness } from '../../src/test/relayHarness';
 import type { Observation } from '../../src/types/crms';
-import { STORAGE_OBSERVATIONS_KEY } from '../../src/utils/storageKeys';
+import {
+  STORAGE_OBSERVATIONS_KEY,
+  STORAGE_SHARED_CHART_KEY,
+  STORAGE_SHARED_READ_KEY,
+  STORAGE_SYNC_CONFLICTS_KEY,
+  STORAGE_SYNC_STATE_KEY,
+} from '../../src/utils/storageKeys';
 
 const OUT = 'src/compat/fixtures';
 export const PASSWORD = 'correct horse battery staple';
 const SYNC_TIME = 1_764_000_000_000;
 
-const memoryStorage = (): SyncStorage & { items: Map<string, string> } => {
-  const items = new Map<string, string>();
-  return {
-    items,
-    read: key => items.get(key) ?? null,
-    write: (key, value) => {
-      items.set(key, value);
-      return true;
-    },
-    remove: key => {
-      items.delete(key);
-    },
-  };
-};
+/** The text of a storage key after a sync. */
+const storedText = (key: string) => localStorage.getItem(key) as string;
 
 /** A user chart: the demo days with real ids, a gap, notes, a manual Peak Day and a set start. */
 const rawBackup = (): Partial<Observation>[] =>
@@ -109,30 +102,35 @@ describe.runIf(process.env.WRITE_COMPAT_FIXTURES)('compat fixtures of 1.70.3', (
     const harness = createRelayHarness();
     const ownerStore = createMemoryKeyStore();
     const { recoveryCode } = await createVault(harness.relay, ownerStore, 'Phone');
-    const ownerStorage = memoryStorage();
-    const result = await runSync({
-      relay: harness.relay,
-      keyStore: ownerStore,
-      storage: ownerStorage,
-      observations,
-      observationsMissing: false,
-      recoveryData: false,
-      saveFailed: false,
-      now: SYNC_TIME,
-      confirmDeletions: async () => true,
-    });
-    expect(result.status).toBe('synced');
-    finishSync(result, {
-      storage: ownerStorage,
-      sent: observations,
-      current: observations,
-      applyObservations: () => true,
-    });
+    // The sync writes only the state and the conflicts: the observations have their own file
+    const store = {
+      observations: () => observations,
+      saveFailed: () => false,
+      recoveryData: () => null,
+      applySyncedObservations: () => true,
+    };
+    const run = async (keyStore: KeyStore) =>
+      runSync({
+        relay: harness.relay,
+        keyStore,
+        record: await keyStore.load(),
+        store,
+        now: SYNC_TIME,
+        confirmDeletions: async () => true,
+      });
+    localStorage.clear();
+    expect((await run(ownerStore)).status).toBe('synced');
+    const ownerStorage = {
+      [STORAGE_SYNC_STATE_KEY]: storedText(STORAGE_SYNC_STATE_KEY),
+      [STORAGE_SYNC_CONFLICTS_KEY]: storedText(STORAGE_SYNC_CONFLICTS_KEY),
+    };
     const reader = await joinMember(harness.relay, ownerStore, 'reader', 'Partner phone');
-    const readerStorage = memoryStorage();
-    expect(
-      (await readShared(harness.relay, reader.keyStore, reader.record, readerStorage)).saved
-    ).toBe(true);
+    localStorage.clear();
+    expect((await run(reader.keyStore)).status).toBe('read');
+    const readerStorage = {
+      [STORAGE_SHARED_CHART_KEY]: storedText(STORAGE_SHARED_CHART_KEY),
+      [STORAGE_SHARED_READ_KEY]: storedText(STORAGE_SHARED_READ_KEY),
+    };
     crypto.subtle.generateKey = generateKey;
 
     write(
@@ -144,11 +142,11 @@ describe.runIf(process.env.WRITE_COMPAT_FIXTURES)('compat fixtures of 1.70.3', (
           relay: Object.fromEntries(harness.objects),
           owner: {
             record: await recordJson((await ownerStore.load()) as DeviceRecord),
-            storage: Object.fromEntries(ownerStorage.items),
+            storage: ownerStorage,
           },
           reader: {
             record: await recordJson((await reader.keyStore.load()) as DeviceRecord),
-            storage: Object.fromEntries(readerStorage.items),
+            storage: readerStorage,
           },
         },
         null,

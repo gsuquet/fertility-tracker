@@ -211,12 +211,7 @@ describe('vault store', () => {
     const observation = { id: 'o1', date: '2026-10-02', bleeding: 'L' } as never;
     const result = await syncOnce({
       state: newSyncState(record.memberId, [observation]),
-      observations: [observation],
       store,
-      now: 1000,
-      recoveryData: false,
-      saveFailed: false,
-      observationsMissing: false,
       confirmDeletions: async () => true,
     });
     expect(result.status).toBe('synced');

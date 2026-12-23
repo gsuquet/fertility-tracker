@@ -5,21 +5,18 @@ import { compareClocks } from '../../domain/sync/clock';
 import type { SyncConflict } from '../../domain/sync/merge';
 import { parseConflicts, serializeConflicts } from '../../domain/sync/syncStorage';
 import { parseVaultDays, toObservationInputs } from '../../domain/sync/vaultContent';
-import { serializeObservations } from '../../domain/storageFormat';
 import type { VaultError } from '../../sync/deviceVault';
 import type { KeyStore } from '../../sync/keyStore';
 import type { RelayClient } from '../../sync/relayClient';
+import type { ObservationStore, SyncReport } from '../../sync/syncRunner';
 import type { ObservationInput } from '../../types/crms';
-import { readStorage, removeStorage, writeStorage } from '../../utils/storage';
+import { readStorage, writeStorage } from '../../utils/storage';
 import {
   STORAGE_LAST_SYNC_AT_KEY,
-  STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
   STORAGE_SYNC_ACTIVITY_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
-  STORAGE_SYNC_STATE_KEY,
 } from '../../utils/storageKeys';
-import { checkStoredMark, distrustCount } from '../../utils/syncTrust';
 import type { CycleData } from './cycleData';
 
 /** A page that becomes visible syncs only when the last sync started this long ago. */
@@ -43,22 +40,12 @@ const loadServices = async (): Promise<SyncServices> => {
   return { runner, relay: relayClient.createRelayClient(), keyStore: keyStore.openKeyStore() };
 };
 
-const storage = { read: readStorage, write: writeStorage, remove: removeStorage };
-
 /** One sync at a time for all the tabs, when the browser has Web Locks. */
 const withSyncLock = <T>(run: () => Promise<T>): Promise<T> =>
   navigator.locks ? navigator.locks.request('fertility-tracker-sync', run) : run();
 
-/** The end of one sync. `sent` is true when the vault has the changes of this device, or without a record. */
-export interface SyncOutcome {
-  sent: boolean;
-  /** True when the device cannot sync its list: unreadable data or a refused save. */
-  skipped: boolean;
-  error: VaultError | null;
-}
-
-const NOT_SENT: SyncOutcome = { sent: false, skipped: false, error: null };
-const SKIPPED: SyncOutcome = { sent: false, skipped: true, error: null };
+/** The end of one sync. `notLoaded` when the key store or the code did not load. */
+export type SyncOutcome = SyncReport | { status: 'notLoaded' };
 
 const storedSyncTime = (): number | null => {
   const time = Number(readStorage(STORAGE_LAST_SYNC_AT_KEY) ?? Number.NaN);
@@ -133,6 +120,21 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
     setFailures(count => (error ? count + 1 : 0));
     if (error) log({ kind: 'error', reason: error.reason });
   };
+  const note = (report: SyncReport) => {
+    if (report.status === 'skipped') return;
+    endSync(report.status === 'error' ? report.error : null);
+    if (report.status === 'read') {
+      saveSyncTime();
+      log({ kind: 'read' });
+    }
+    if (report.status !== 'synced') return;
+    data.markSynced();
+    saveSyncTime();
+    const { received, conflicts: lost } = report;
+    if (received) log({ kind: 'received', n: received });
+    if (lost) log({ kind: 'conflict', n: lost });
+    if (!received && !lost) log({ kind: 'synced' });
+  };
   const readStored = () => {
     setConflicts(storedConflicts());
     setLastSyncedAt(storedSyncTime());
@@ -169,6 +171,18 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
       })
     );
 
+  const store: ObservationStore = {
+    observations: data.observations,
+    saveFailed: data.saveFailed,
+    recoveryData: data.recoveryData,
+    applySyncedObservations: (observations, changed) => {
+      appliedBySync = true;
+      const ok = data.applySyncedObservations(observations, changed);
+      if (!ok) appliedBySync = false;
+      return ok;
+    },
+  };
+
   const syncNow = (): Promise<SyncOutcome> => {
     if (waiting) return waiting;
     const next = exclusive(async (): Promise<SyncOutcome> => {
@@ -178,72 +192,23 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
         const { runner, relay, keyStore } = await services();
         const record = await keyStore.load();
         try {
-          // A reader device only reads the shared chart
-          if (record?.role === 'reader') {
-            const shared = await runner.readShared(relay, keyStore, record, storage);
-            endSync(shared.error);
-            if (shared.saved && !shared.error) {
-              saveSyncTime();
-              log({ kind: 'read' });
-            }
-            return { sent: shared.error === null, skipped: false, error: shared.error };
-          }
-          // The list of this tab cannot sync: a refused save, or data that is not readable
-          if (data.saveFailed() || data.recoveryData() !== null) return SKIPPED;
-          const sent = data.observations();
-          // Another tab saved other observations: this tab gets them first, with the storage event
-          const stored = readStorage(STORAGE_OBSERVATIONS_KEY);
-          if (stored !== null && stored !== serializeObservations(sent)) return NOT_SENT;
-          // A version without the sync wrote the list: the sync starts again as a first sync
-          checkStoredMark(stored);
-          const trust = distrustCount();
-          const before = storedConflicts().length;
-          const result = await runner.runSync({
+          const report = await runner.runSync({
             relay,
             keyStore,
-            storage,
-            observations: sent,
-            observationsMissing: false,
-            recoveryData: false,
-            saveFailed: false,
+            record,
+            store,
             now: Date.now(),
             confirmDeletions,
           });
-          const saved = runner.finishSync(result, {
-            storage,
-            sent,
-            current: data.observations(),
-            applyObservations: (observations, changed) => {
-              appliedBySync = true;
-              const ok = data.applySyncedObservations(observations, changed);
-              if (!ok) appliedBySync = false;
-              return ok;
-            },
-          });
-          endSync(result.status === 'error' ? result.error : null);
-          // A list without its mark came during the sync: the state of the sync must not stay
-          if (distrustCount() !== trust) removeStorage(STORAGE_SYNC_STATE_KEY);
-          if (saved && result.status === 'synced') {
-            data.markSynced();
-            saveSyncTime();
-            const lost = storedConflicts().length - before;
-            if (result.changedDates.length)
-              log({ kind: 'received', n: result.changedDates.length });
-            if (lost > 0) log({ kind: 'conflict', n: lost });
-            if (!result.changedDates.length && lost <= 0) log({ kind: 'synced' });
-          }
-          return {
-            sent: result.status === 'synced' || result.status === 'off',
-            skipped: result.status === 'skipped',
-            error: result.status === 'error' ? result.error : null,
-          };
+          note(report);
+          return report;
         } finally {
           setHasRecord(record !== null);
         }
       } catch {
         // The key store or the code did not load: the next event loads it again
         loaded = null;
-        return NOT_SENT;
+        return { status: 'notLoaded' };
       }
     });
     waiting = next;
