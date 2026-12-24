@@ -29,6 +29,8 @@ export interface NumberedCycle {
   /** 1 for the oldest cycle. */
   number: number;
   isLatest: boolean;
+  /** The first day of the next cycle. The latest cycle has none. */
+  nextStart: string | undefined;
   peakDate: string | undefined;
 }
 
@@ -91,6 +93,7 @@ const numbered = (cycles: Cycle[], cycle: Cycle, index: number): NumberedCycle =
   cycle,
   number: cycles.length - index,
   isLatest: index === 0,
+  nextStart: cycles[index - 1]?.startDate,
   peakDate: peakOf(cycle)?.date,
 });
 
@@ -121,16 +124,17 @@ export function loggedSpan(cycle: Cycle): CycleSpan {
 }
 
 /**
- * The span of a cycle on the screen: the current cycle continues until today. A later `reach` makes
- * it longer: a completed cycle can have days without an observation before the next cycle.
+ * The span of a cycle on the screen: the current cycle continues until today. A completed cycle can
+ * have days without an observation at its end. When `reach` is one of them, the span has them all.
  */
 export function shownSpan(
-  { cycle, isLatest }: NumberedCycle,
+  { cycle, isLatest, nextStart }: NumberedCycle,
   today: string,
   reach?: string
 ): CycleSpan {
   const span = isLatest ? spanUntil(cycle, today) : loggedSpan(cycle);
-  return reach && reach > span.end ? spanUntil(cycle, reach) : span;
+  if (!reach || reach <= span.end) return span;
+  return spanUntil(cycle, nextStart ? addDays(nextStart, -1) : reach);
 }
 
 /** The first `length` days of a cycle. */

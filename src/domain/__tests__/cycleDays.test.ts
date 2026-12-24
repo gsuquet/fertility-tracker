@@ -92,11 +92,12 @@ describe('daysOfCycle', () => {
     expect(days).toHaveLength(5);
   });
 
-  it('reaches a day without an observation before the next cycle', () => {
+  it('has all the days before the next cycle when it must reach one of them', () => {
     expect(daysOfCycle(completed, '2026-10-15', '2026-10-08')).toMatchObject({
-      end: '2026-10-08',
-      length: 8,
+      end: '2026-10-09',
+      length: 9,
     });
+    expect(daysOfCycle(current, '2026-10-15', '2026-10-16')).toMatchObject({ length: 7 });
     expect(daysOfCycle(completed, '2026-10-15', '2026-10-02')).toMatchObject({ length: 5 });
   });
 });
