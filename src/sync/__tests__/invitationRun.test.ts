@@ -311,4 +311,58 @@ describe('a running invitation', () => {
     expect(invite.steps.at(-1)?.kind).toBe('adding');
     expect(invite.problems).toHaveLength(problems);
   });
+
+  /** A relay that holds each vault write until `release()`, then writes or fails. */
+  const slowVault = (relay: RelayClient, fails: boolean) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const putVault: RelayClient['putVault'] = async (...args) => {
+      await held;
+      return fails ? { ok: false, status: 0, error: 'network' } : relay.putVault(...args);
+    };
+    const slow = { ...relay, putVault: vi.fn(putVault) };
+    return { slow, release: () => release() };
+  };
+
+  it('ends an add that started before the stop, so that the new device joins', async () => {
+    const { relay, ownerStore, record, invites } = await setup();
+    const { slow, release } = slowVault(relay, false);
+    const deleted = vi.spyOn(slow, 'deleteInvite');
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(slow, ownerStore, relay);
+    atNewDevice.accept();
+    atOwner.approve();
+    await vi.waitFor(() => expect(slow.putVault).toHaveBeenCalled());
+    invite.stop();
+    await someChecks();
+    expect(invites()).toHaveLength(1);
+    release();
+    await join.reach('done');
+    expect(await join.keyStore.load()).toMatchObject({ vaultId: record.vaultId });
+    await vi.waitFor(() =>
+      expect(invite.host.log).toHaveBeenCalledExactlyOnceWith({ kind: 'invited', reason: 'Tablet' })
+    );
+    expect(invite.steps.at(-1)?.kind).toBe('adding');
+    // Only the new device deletes the invitation
+    expect(deleted).not.toHaveBeenCalled();
+    expect(invites()).toEqual([]);
+  });
+
+  it('deletes the invitation when an add fails after the stop', async () => {
+    const { relay, ownerStore, invites } = await setup();
+    const { slow, release } = slowVault(relay, true);
+    const deleted = vi.spyOn(slow, 'deleteInvite');
+    const { invite, join, atOwner } = await untilCodes(slow, ownerStore, relay);
+    atOwner.approve();
+    await vi.waitFor(() => expect(slow.putVault).toHaveBeenCalled());
+    invite.stop();
+    invite.stop();
+    expect(deleted).not.toHaveBeenCalled();
+    release();
+    expect(await join.reach('end')).toEqual({ kind: 'end', message: 'expired' });
+    expect(deleted).toHaveBeenCalledOnce();
+    expect(invites()).toEqual([]);
+    expect(invite.host.log).not.toHaveBeenCalled();
+  });
 });
