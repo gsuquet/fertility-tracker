@@ -28,5 +28,7 @@ export const STORAGE_CHART_HINT_SEEN_KEY = 'fertility_tracker_chart_hint_seen';
 export const STORAGE_AUTO_BACKUP_KEY = 'fertility_tracker_auto_backup';
 export const STORAGE_SNAPSHOTS_KEY = 'fertility_tracker_snapshots';
 export const STORAGE_SYNC_ACTIVITY_KEY = 'fertility_tracker_sync_activity';
+/** The day that was open in the form, not saved, when the app locked (src/ui/state/logDraft.ts). */
+export const STORAGE_LOG_DRAFT_KEY = 'fertility_tracker_log_draft';
 /** The app lock record (src/domain/appLock.ts). It stays plain: the lock screen reads it. */
 export const STORAGE_LOCK_KEY = 'fertility_tracker_lock';

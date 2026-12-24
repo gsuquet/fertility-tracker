@@ -32,12 +32,6 @@ const USE_OPTIONS = { capture: true, passive: true };
 export const readLockRecord = (): LockRecord | null =>
   parseLockRecord(readStorage(STORAGE_LOCK_KEY));
 
-/** Locks the app: the page starts again with the lock screen, after the last encrypted write. */
-export async function lockNow(): Promise<void> {
-  await flushStorage();
-  window.location.reload();
-}
-
 /** The sync record, or null in a browser that blocks IndexedDB: the lock works without it. */
 const syncRecordOf = (keyStore: KeyStore) =>
   keyStore.load().catch((error: unknown) => {
@@ -51,6 +45,15 @@ const syncRecordOf = (keyStore: KeyStore) =>
  */
 export function createAppLock(sync: Pick<Sync, 'withSync' | 'syncNow'>) {
   const [record, setRecord] = createSignal(readLockRecord());
+  const beforeLock = new Set<() => void>();
+
+  /** Locks the app: the page starts again with the lock screen, after the last encrypted write. */
+  const lockNow = async () => {
+    for (const keep of beforeLock) keep();
+    await flushStorage();
+    window.location.reload();
+  };
+
   const save = (next: LockRecord) => {
     writeStorage(STORAGE_LOCK_KEY, JSON.stringify(next));
     setRecord(next);
@@ -151,5 +154,10 @@ export function createAppLock(sync: Pick<Sync, 'withSync' | 'syncNow'>) {
       if (current && readLockRecord()?.key === current.key) save({ ...current, after });
     },
     lockNow,
+    /** Calls `keep` before the app locks. It gives a function that stops this. */
+    onLock(keep: () => void) {
+      beforeLock.add(keep);
+      return () => void beforeLock.delete(keep);
+    },
   };
 }
