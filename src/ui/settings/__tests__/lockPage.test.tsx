@@ -1,14 +1,23 @@
 import { screen, within } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { flush } from 'solid-js';
+import { openKeyStore } from '../../../sync/keyStore';
+import * as runner from '../../../sync/syncRunner';
+import { createRelayHarness } from '../../../test/relayHarness';
 import { closeLockedStorage } from '../../../utils/storage';
 import { STORAGE_LOCK_KEY } from '../../../utils/storageKeys';
 import { Shell } from '../../app/Shell';
 import { renderWithApp } from '../../test/render';
 import { installFakePasskeys, removeFakePasskeys } from '../../../test/fakePasskeys';
 
+const load = async () => ({
+  relay: createRelayHarness().relay,
+  keyStore: openKeyStore(undefined),
+  runner,
+});
+
 const openLockPage = () => {
-  const view = renderWithApp(() => <Shell />);
+  const view = renderWithApp(() => <Shell />, {}, load);
   view.app.nav.openSettings('lock');
   flush();
   return view;
@@ -20,6 +29,8 @@ const turnOn = async (passcode: string, again = passcode) => {
   await userEvent.click(screen.getByRole('button', { name: 'Turn on the app lock' }));
 };
 
+const PASSCODE = '482913740615';
+
 describe('LockPage', () => {
   afterEach(async () => {
     await closeLockedStorage();
@@ -27,11 +38,11 @@ describe('LockPage', () => {
   });
 
   it('shows the state of the lock on the settings home, and opens its page', async () => {
-    const { app } = renderWithApp(() => <Shell />);
+    const { app } = renderWithApp(() => <Shell />, {}, load);
     app.nav.openSettings();
     flush();
     expect(screen.getByRole('button', { name: /App lock\s*Off/ })).toBeInTheDocument();
-    await app.lock.turnOn('482913');
+    await app.lock.turnOn(PASSCODE);
     flush();
     await userEvent.click(screen.getByRole('button', { name: /App lock\s*On/ }));
     flush();
@@ -41,14 +52,18 @@ describe('LockPage', () => {
   it('checks the passcode, then turns the lock on and off', async () => {
     const { app } = openLockPage();
     await turnOn('123');
-    expect(screen.getByRole('alert')).toHaveTextContent('Use at least 6 characters.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Use at least 12 characters.');
     await userEvent.clear(screen.getByLabelText('New passcode'));
     await userEvent.clear(screen.getByLabelText('Passcode again'));
-    await turnOn('482913', '482914');
+    await turnOn('123456789012');
+    expect(screen.getByRole('alert')).toHaveTextContent('too easy to guess');
+    await userEvent.clear(screen.getByLabelText('New passcode'));
+    await userEvent.clear(screen.getByLabelText('Passcode again'));
+    await turnOn(PASSCODE, '482913740616');
     expect(screen.getByRole('alert')).toHaveTextContent('The two passcodes are not the same.');
     await userEvent.clear(screen.getByLabelText('New passcode'));
     await userEvent.clear(screen.getByLabelText('Passcode again'));
-    await turnOn('482913');
+    await turnOn(PASSCODE);
     await vi.waitFor(() => expect(app.lock.record()).not.toBeNull());
     flush();
     expect(screen.getByText(/The app lock is on/)).toBeInTheDocument();
@@ -70,12 +85,12 @@ describe('LockPage', () => {
   it('says when the lock could not change', async () => {
     const { app } = openLockPage();
     const turnOnSpy = vi.spyOn(app.lock, 'turnOn').mockRejectedValue(new Error('full'));
-    await turnOn('482913');
+    await turnOn(PASSCODE);
     await vi.waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('could not be changed')
     );
     turnOnSpy.mockRestore();
-    await app.lock.turnOn('482913');
+    await app.lock.turnOn(PASSCODE);
     flush();
     vi.spyOn(app.lock, 'turnOff').mockRejectedValue(new Error('full'));
     await userEvent.click(screen.getByRole('button', { name: 'Turn off the app lock' }));
@@ -92,7 +107,7 @@ describe('LockPage', () => {
     const reload = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
     const { app } = openLockPage();
-    await app.lock.turnOn('482913');
+    await app.lock.turnOn(PASSCODE);
     flush();
     await userEvent.click(screen.getByRole('button', { name: 'Lock now' }));
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
@@ -127,7 +142,16 @@ describe('LockPage', () => {
     await vi.waitFor(() =>
       expect(screen.getByText(/could not make a passkey/)).toBeInTheDocument()
     );
+    // Another tab changed the lock: this tab writes nothing
     installFakePasskeys();
+    const mine = localStorage.getItem(STORAGE_LOCK_KEY) as string;
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify({ ...JSON.parse(mine), key: 'AAAA' }));
+    await userEvent.type(screen.getByLabelText('Your passcode'), '482913');
+    await userEvent.click(turnOnButton());
+    await vi.waitFor(() =>
+      expect(screen.getByText('The app lock could not be changed. Try again.')).toBeInTheDocument()
+    );
+    localStorage.setItem(STORAGE_LOCK_KEY, mine);
     await userEvent.type(screen.getByLabelText('Your passcode'), '482913');
     await userEvent.click(turnOnButton());
     await vi.waitFor(() => {

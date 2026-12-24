@@ -38,6 +38,9 @@ export function createMemoryKeyStore(initial: DeviceRecord | null = null) {
       record = next;
       store.saves += 1;
     },
+    savePlain: async (next: DeviceRecord) => {
+      record = next;
+    },
     clear: async () => {
       record = null;
     },

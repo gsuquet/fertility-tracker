@@ -17,6 +17,7 @@ import type { DataChange, UndoState } from '../../domain/storedObservations';
 import type { Observation, ObservationInput } from '../../types/crms';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import {
+  onStorageFailure,
   readStorage,
   removeStorage,
   requestPersistentStorage,
@@ -120,7 +121,13 @@ export function createCycleData() {
       show(reprocessObservations(parsed.observations));
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    const stopFailures = onStorageFailure(key => {
+      if (key === STORAGE_KEY) setSaveFailed(true);
+    });
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      stopFailures();
+    };
   });
 
   return {

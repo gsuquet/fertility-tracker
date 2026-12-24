@@ -1,6 +1,6 @@
 # Sync rules
 
-This page gives the rules of the sync engine: the canonical day, the clocks, the merge, the Peak Day rule and the conflicts.
+This page gives the rules of the sync: the canonical day, the clocks, the merge, the Peak Day rule, the conflicts and one sync of a device.
 
 **Source folder:** [src/domain/sync/](../src/domain/sync/)
 
@@ -8,16 +8,16 @@ The engine has no network code and no storage code. A vault store adapter reads 
 
 ## Files
 
-| File              | Content                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `canonical.ts`    | `SyncDay`, `toSyncDay()`, `sameDay()`                                                            |
-| `clock.ts`        | `Clock`, `zeroClock()`, `compareClocks()`, `nextClock()`, `receiveClock()`                       |
-| `vaultContent.ts` | `VaultDay`, `parseVaultDays()`, `serializeVaultDays()`, `toObservationInputs()`                  |
-| `localChanges.ts` | `stampLocalChanges()`, `firstSyncDays()`                                                         |
-| `cycles.ts`       | `cycleOfDates()`: the cycle of each date, from `groupObservationsIntoCycles()`                   |
-| `merge.ts`        | `mergeDays()`, `SyncConflict`, `addConflicts()`                                                  |
-| `engine.ts`       | `SyncState`, `VaultStore`, `newSyncState()`, `syncOnce()`, `dropBase()`, `keepEditsDuringSync()` |
-| `syncStorage.ts`  | The text of the sync state and of the conflict list in the browser storage                       |
+| File              | Content                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `canonical.ts`    | `SyncDay`, `toSyncDay()`, `sameDay()`                                              |
+| `clock.ts`        | `Clock`, `zeroClock()`, `compareClocks()`, `nextClock()`, `receiveClock()`         |
+| `vaultContent.ts` | `VaultDay`, `parseVaultDays()`, `serializeVaultDays()`, `toObservationInputs()`    |
+| `localChanges.ts` | `stampLocalChanges()`, `firstSyncDays()`                                           |
+| `cycles.ts`       | `cycleOfDates()`: the cycle of each date, from `groupObservationsIntoCycles()`     |
+| `merge.ts`        | `mergeDays()`, `SyncConflict`, `addConflicts()`                                    |
+| `engine.ts`       | `SyncState`, `VaultStore`, `newSyncState()`, `syncOnce()`, `keepEditsDuringSync()` |
+| `syncStorage.ts`  | The text of the sync state and of the conflict list in the browser storage         |
 
 ## Canonical form of a day
 
@@ -121,15 +121,12 @@ When the local days are the days of the base, the first read of a sync gives the
 
 | Condition                          | Result                                                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `recoveryData` is set              | Status `skipped`. The engine does not read the vault.                                                   |
-| `saveFailed` is true               | Status `skipped`. The engine does not read the vault.                                                   |
-| The observations key is missing    | The engine drops the base and the local days. The vault days replace the local days. No day is deleted. |
 | The merge deletes more than 7 days | The engine calls `confirmDeletions(dates)`. A `false` answer gives the status `cancelled` and no write. |
 | **Else**                           | Normal sync                                                                                             |
 
 In a normal sync:
 
-1. The engine calls `stampLocalChanges()`. Thus, a change saved just before the sync gets its clock. With `stamped`, the state has the local changes already: `runSync()` stamps them before the sync, so that their clocks stay after a relay error.
+1. The engine gets a state that has the local changes. `runSync()` makes it with `stampLocalChanges()` before the sync, so that a change saved just before the sync has its clock, also after a relay error.
 2. It reads the vault and merges.
 3. When the merged days are different from the vault days, it writes them with the ETag of the read. Else, it does not write. `sameVaultDays()` compares the two lists as their texts of `serializeVaultDays()` would compare.
 4. When the write gives `null`, it reads, merges and writes again. After 5 attempts, the status is `busy`.
@@ -147,13 +144,31 @@ The application then saves these observations, then the state of the result, and
 
 `newSyncState(member, observations)` gives the state of a device that joins a vault. Its days come from `firstSyncDays()`, and it has no base.
 
-`dropBase(state, observations)` removes the base and gives the days of `firstSyncDays()` to the state. At a damaged load, the application deletes the stored state instead (Sync in the application). The effect is the same: the next sync is a first sync, and the vault wins on each date.
+## Sync of a device
+
+`runSync(input)` in [src/sync/syncRunner.ts](../src/sync/syncRunner.ts) does one sync of a device, from the check of its list to the saved state. It is the only caller of the engine. The observation store saves the observations, and `runSync()` saves the rest.
+
+| Condition                                                                            | Report                                                                                    |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| The device has no record                                                             | `off`                                                                                     |
+| The device is a reader                                                               | `read`. The vault days go to the shared chart, and the observations of the device stay.   |
+| The last save failed, the data is not readable or another tab saved a different list | `skipped` with the reason. The sync does not call the relay.                              |
+| The user refuses the deletions                                                       | `cancelled`                                                                               |
+| The vault changes at each attempt                                                    | `busy`                                                                                    |
+| The relay or the vault gives an error                                                | `error`                                                                                   |
+| The browser refuses a write                                                          | `notSaved`                                                                                |
+| **Else**                                                                             | `synced`, with the number of days that changed on the device and the number of conflicts. |
+
+- After `cancelled`, `busy` and `error`, the state keeps the clocks of the local changes.
+- When the browser refuses the new state, `runSync()` deletes the old one. An old state would make the days of the vault look like local changes.
+- A list without its mark comes from a version without the sync. The stored state goes, before or during the sync. The next sync is then a first sync, and the vault wins on each date.
+- At a damaged load, or without the observations key, `loadStoredState()` deletes the stored state, with the same effect.
 
 ## Stored state
 
 `syncStorage.ts` gives the text of the sync state and of the conflict list.
 
 - `serializeSyncState()` and `parseSyncState()` write and read the member, the clock, the local days, the base and its ETag. The days use `serializeVaultDays()` and `parseVaultDays()`. A state without an ETag has no `etag` field. `parseSyncState()` drops an ETag without a base. An earlier version ignores the field, and a missing ETag only gives a full read of the vault.
-- `sameSyncState()` tells when two states give the same text. When `runSync()` gives the stored state again, the result has `stateUnchanged`, and `finishSync()` does not write the state.
+- `sameSyncState()` tells when two states give the same text. When a sync gives the stored state again, `runSync()` does not write it.
 - `parseSyncState()` gives `null` when the text is missing, or when a field is not valid. It also gives `null` when the member of the clock is not the member of the state.
 - `serializeConflicts()` and `parseConflicts()` use the same form as the vault days. `parseConflicts()` gives an empty list for a text that is missing or not valid.

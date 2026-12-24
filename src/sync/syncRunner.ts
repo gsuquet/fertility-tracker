@@ -1,7 +1,8 @@
-/** One sync of the application with the vault of the device. */
+/** One sync of this device, from the check of its list to the saved state. */
 import type { Observation, ObservationInput } from '../types/crms';
+import { serializeObservations } from '../domain/storageFormat';
 import { keepEditsDuringSync, newSyncState, syncOnce } from '../domain/sync/engine';
-import type { SyncResult, SyncState, SyncedResult } from '../domain/sync/engine';
+import type { SyncState, SyncedResult } from '../domain/sync/engine';
 import { stampLocalChanges } from '../domain/sync/localChanges';
 import { addConflicts } from '../domain/sync/merge';
 import {
@@ -12,123 +13,161 @@ import {
   serializeSyncState,
 } from '../domain/sync/syncStorage';
 import { serializeVaultDays } from '../domain/sync/vaultContent';
+import { getTodayStr } from '../utils/dateUtils';
+import { readStorage, removeStorage, writeStorage } from '../utils/storage';
 import {
+  STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
   STORAGE_SHARED_READ_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
   STORAGE_SYNC_STATE_KEY,
 } from '../utils/storageKeys';
-import { VaultError, openSession, vaultStoreOf } from './deviceVault';
-import { getTodayStr } from '../utils/dateUtils';
+import { checkStoredMark, distrustCount } from '../utils/syncTrust';
+import { VaultError, openSession, renewToken, vaultStoreOf } from './deviceVault';
 import type { DeviceRecord, KeyStore } from './keyStore';
 import type { RelayClient } from './relayClient';
 
-/** The browser storage, as `readStorage()` and `writeStorage()` give it. */
-export interface SyncStorage {
-  read(key: string): string | null;
-  write(key: string, value: string): boolean;
-  remove(key: string): void;
+/** The observation store of the device. Only the store saves the observations. */
+export interface ObservationStore {
+  observations: () => Observation[];
+  /** True when the browser refused the last save. */
+  saveFailed: () => boolean;
+  /** The stored text that this version cannot read. */
+  recoveryData: () => string | null;
+  /** Saves the days of a sync. False when the browser refused the write. */
+  applySyncedObservations: (observations: ObservationInput[], changed: boolean) => boolean;
 }
 
 export interface RunInput {
   relay: RelayClient;
   keyStore: KeyStore;
-  storage: SyncStorage;
-  observations: Observation[];
-  observationsMissing: boolean;
-  recoveryData: boolean;
-  saveFailed: boolean;
+  /** The record of the key store. Null for a device that does not sync. */
+  record: DeviceRecord | null;
+  store: ObservationStore;
   now: number;
+  /** Asks the user before the sync deletes many days on this device. */
   confirmDeletions: (dates: string[]) => Promise<boolean>;
 }
 
-export type RunResult =
+/** The end of one sync. */
+export type SyncReport =
+  /** The device does not sync. */
   | { status: 'off' }
-  | { status: 'error'; error: VaultError; state: SyncState }
-  | SyncResult
-  /** A sync that gives the state of the browser storage again: `finishSync()` does not write it. */
-  | (SyncedResult & { stateUnchanged: true });
+  /** The list of this tab cannot sync now. The sync did not call the relay. */
+  | { status: 'skipped'; reason: 'saveFailed' | 'recoveryData' | 'otherTab' }
+  /** The user refused the deletions, or other devices changed the vault at each attempt. */
+  | { status: 'cancelled' | 'busy' }
+  | { status: 'error'; error: VaultError }
+  /** The browser refused a write. The next sync does the work again. */
+  | { status: 'notSaved' }
+  /** A reader device has the shared chart. */
+  | { status: 'read' }
+  /** `received` counts the days that changed on this device, and `conflicts` the new conflicts. */
+  | { status: 'synced'; received: number; conflicts: number };
 
-/** One sync for the device record in the key store. It writes nothing to the browser storage. */
-export async function runSync(input: RunInput): Promise<RunResult> {
-  const { relay, keyStore, storage, observations } = input;
-  const record = await keyStore.load();
+/**
+ * One sync for the device record. The caller runs one sync at a time. An error that does not come
+ * from the vault, for example of the key store, rejects.
+ */
+export async function runSync(input: RunInput): Promise<SyncReport> {
+  const { record } = input;
   if (!record) return { status: 'off' };
-  const stored = parseSyncState(storage.read(STORAGE_SYNC_STATE_KEY));
+  try {
+    return record.role === 'reader'
+      ? await readShared(input, record)
+      : await syncList(input, record);
+  } catch (error) {
+    if (error instanceof VaultError) return { status: 'error', error };
+    throw error;
+  }
+}
+
+/**
+ * A reader device writes the days of the vault to the shared chart. It never merges them with the
+ * observations of the device. After a failure, the shared chart stays.
+ */
+async function readShared(
+  { relay, keyStore }: RunInput,
+  record: DeviceRecord
+): Promise<SyncReport> {
+  const session = await openSession(relay, keyStore, record);
+  // The own observations go nowhere: the read is not a sync, and the backup reminder stays
+  const saved =
+    writeStorage(STORAGE_SHARED_CHART_KEY, serializeVaultDays(session.days)) &&
+    writeStorage(STORAGE_SHARED_READ_KEY, getTodayStr());
+  return { status: saved ? 'read' : 'notSaved' };
+}
+
+/** Why the list of this tab cannot sync, or null. */
+function skipReason(store: ObservationStore) {
+  if (store.saveFailed()) return 'saveFailed';
+  if (store.recoveryData() !== null) return 'recoveryData';
+  // Another tab saved other observations: this tab gets them first, with the storage event
+  const stored = readStorage(STORAGE_OBSERVATIONS_KEY);
+  return stored !== null && stored !== serializeObservations(store.observations())
+    ? 'otherTab'
+    : null;
+}
+
+async function syncList(input: RunInput, record: DeviceRecord): Promise<SyncReport> {
+  const { relay, keyStore, store, now, confirmDeletions } = input;
+  const reason = skipReason(store);
+  if (reason) return { status: 'skipped', reason };
+  // A version without the sync wrote the list: the sync starts again as a first sync
+  checkStoredMark(readStorage(STORAGE_OBSERVATIONS_KEY));
+  const trust = distrustCount();
+  const sent = store.observations();
+  const stored = parseSyncState(readStorage(STORAGE_SYNC_STATE_KEY));
   // A state of another member, for example of an earlier vault, gives a first sync
-  const first =
-    stored?.member === record.memberId ? stored : newSyncState(record.memberId, observations);
+  const first = stored?.member === record.memberId ? stored : newSyncState(record.memberId, sent);
   // The clocks of the local changes stay also when the relay fails, for example offline
-  const stamped = stampLocalChanges(observations, first.local, first.clock, input.now);
+  const stamped = stampLocalChanges(sent, first.local, first.clock, now);
   const state = { ...first, local: stamped.days, clock: stamped.clock };
   try {
-    const store = vaultStoreOf(relay, keyStore, record);
-    const result = await syncOnce({ ...input, stamped: true, state, store });
-    if (result.status === 'synced' && stored && sameSyncState(stored, result.state)) {
-      return { ...result, stateUnchanged: true };
-    }
-    return result;
+    const result = await syncOnce({
+      state,
+      store: vaultStoreOf(relay, keyStore, await renewToken(relay, keyStore, record)),
+      confirmDeletions,
+    });
+    if (result.status === 'synced') return saveResult(result, sent, stored, store);
+    saveState(result.state);
+    return { status: result.status };
   } catch (error) {
-    if (error instanceof VaultError) return { status: 'error', error, state };
+    if (error instanceof VaultError) saveState(state);
     throw error;
+  } finally {
+    // A list without its mark came during the sync: the state of the sync must not stay
+    if (distrustCount() !== trust) removeStorage(STORAGE_SYNC_STATE_KEY);
   }
 }
 
-export interface FinishInput {
-  storage: SyncStorage;
-  /** The observations that the sync received. */
-  sent: Observation[];
-  /** The observations now. */
-  current: Observation[];
-  /** Saves the observations. False when the browser refused the write. */
-  applyObservations: (observations: ObservationInput[], changed: boolean) => boolean;
-}
+const saveState = (state: SyncState) =>
+  writeStorage(STORAGE_SYNC_STATE_KEY, serializeSyncState(state));
 
-/**
- * Saves the result of a sync in the sequence of the sync rules: the observations, then the state,
- * then the conflicts. True when each write succeeds.
- */
-export function finishSync(result: RunResult, input: FinishInput): boolean {
-  const { storage } = input;
-  if (result.status === 'cancelled' || result.status === 'busy' || result.status === 'error') {
-    storage.write(STORAGE_SYNC_STATE_KEY, serializeSyncState(result.state));
-    return false;
+/** Saves in the sequence of the sync rules: the observations, the state, then the conflicts. */
+function saveResult(
+  result: SyncedResult,
+  sent: Observation[],
+  stored: SyncState | null,
+  store: ObservationStore
+): SyncReport {
+  const kept = keepEditsDuringSync(result, sent, store.observations());
+  if (!store.applySyncedObservations(kept.observations, result.changed)) {
+    return { status: 'notSaved' };
   }
-  if (result.status !== 'synced') return false;
-  const kept = keepEditsDuringSync(result, input.sent, input.current);
-  if (!input.applyObservations(kept.observations, result.changed)) return false;
-  const unchanged = 'stateUnchanged' in result;
-  if (!unchanged && !storage.write(STORAGE_SYNC_STATE_KEY, serializeSyncState(result.state))) {
+  const unchanged = stored !== null && sameSyncState(stored, result.state);
+  if (!unchanged && !saveState(result.state)) {
     // An old state would make the days of the vault look like local changes: a first sync is safe
-    storage.remove(STORAGE_SYNC_STATE_KEY);
-    return false;
+    removeStorage(STORAGE_SYNC_STATE_KEY);
+    return { status: 'notSaved' };
   }
-  const conflicts = parseConflicts(storage.read(STORAGE_SYNC_CONFLICTS_KEY));
-  return storage.write(
-    STORAGE_SYNC_CONFLICTS_KEY,
-    serializeConflicts(addConflicts(conflicts, kept.conflicts))
-  );
-}
-
-/**
- * The sync of a reader device: it reads the vault and writes its days to the shared chart. It
- * never merges them with the observations of the device. After a failure, the shared chart stays.
- */
-export async function readShared(
-  relay: RelayClient,
-  keyStore: KeyStore,
-  record: DeviceRecord,
-  storage: SyncStorage
-): Promise<{ saved: boolean; error: VaultError | null }> {
-  try {
-    const session = await openSession(relay, keyStore, record);
-    // The own observations go nowhere: the read is not a sync, and the backup reminder stays
-    const saved =
-      storage.write(STORAGE_SHARED_CHART_KEY, serializeVaultDays(session.days)) &&
-      storage.write(STORAGE_SHARED_READ_KEY, getTodayStr());
-    return { saved, error: null };
-  } catch (error) {
-    if (error instanceof VaultError) return { saved: false, error };
-    throw error;
-  }
+  const before = parseConflicts(readStorage(STORAGE_SYNC_CONFLICTS_KEY));
+  const conflicts = addConflicts(before, kept.conflicts);
+  return writeStorage(STORAGE_SYNC_CONFLICTS_KEY, serializeConflicts(conflicts))
+    ? {
+        status: 'synced',
+        received: result.changedDates.length,
+        conflicts: conflicts.length - before.length,
+      }
+    : { status: 'notSaved' };
 }

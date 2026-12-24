@@ -24,11 +24,14 @@ With the app lock, each key of `storageKeys.ts` is encrypted, except `fertility_
 | Stored value | `ftlock:1:<iv>.<ciphertext>` in base64url. The additional data is the name of the storage key.             |
 | `after`      | `1`, `5` or `15`: the minutes in the background after which the app locks                                  |
 
-- The passcode has at least 6 characters. A record with fewer than 600,000 iterations is not valid.
-- After the unlock, the page keeps the values in memory and writes each change encrypted a moment later.
+- A new passcode has at least 12 characters and 5 different ones. It is not a repeated pattern or a count up or down. A record with fewer than 600,000 iterations is not valid.
+- After the unlock, the page keeps the values in memory and writes each change encrypted a moment later. Before that, `writeStorage()` makes sure that the encrypted value has room, and gives `false` when it does not.
+- `flushStorage()` waits for the encrypted writes. It gives `false` when the last write of a key failed. `onStorageFailure()` tells each write that fails after `writeStorage()` gave `true`.
 - To turn the lock on, the page writes the record first, then each value encrypted. An unlock encrypts a value that is still plain, so a turn-on that stops halfway ends at the next start.
-- To turn the lock off, the page writes each value plain, then removes the record.
-- The page starts again when another tab writes the lock record. It decrypts the values that another tab writes.
+- To turn the lock off, the page writes each value plain, then removes the record. When a value does not fit, the lock stays on.
+- The page and the lock screen start again when another tab writes the lock record. The page decrypts the values that another tab writes. A page whose storage key is not the key of the current record writes nothing.
+- The sync record in IndexedDB becomes `{ "sealed", "privateKey" }`. `sealed` has the format of a stored value, with `fertility-tracker-sync` as additional data. `privateKey` stays a `CryptoKey` that is not extractable. The other fields, with the access token and the vault id, are encrypted.
+- After the lock encrypts a plain sync record, the next sync of an owner device replaces its access token. The old token can stay on the disk, but the relay refuses it. A reader cannot write the keyring, so it keeps its token.
 - Nobody can reset a forgotten passcode. The lock screen offers **Erase this device**.
 
 ### Passkey unlock

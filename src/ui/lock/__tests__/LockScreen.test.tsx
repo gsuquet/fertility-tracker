@@ -123,4 +123,24 @@ describe('LockScreen', () => {
     flush();
     expect(screen.queryByRole('button', { name: 'Unlock with Face ID or fingerprint' })).toBeNull();
   });
+
+  it('starts again when another tab turns the lock off or changes it', async () => {
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
+    const { record } = await createLock(PASSCODE);
+    const { unmount } = render(() => (
+      <LockScreen record={record} onUnlock={async () => undefined} />
+    ));
+    flush();
+    const send = (key: string | null) =>
+      window.dispatchEvent(new StorageEvent('storage', { key, newValue: null }));
+    send(STORAGE_LANGUAGE_KEY);
+    expect(reload).not.toHaveBeenCalled();
+    send(STORAGE_LOCK_KEY);
+    send(null);
+    expect(reload).toHaveBeenCalledTimes(2);
+    unmount();
+    send(STORAGE_LOCK_KEY);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
 });

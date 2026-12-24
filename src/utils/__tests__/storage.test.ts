@@ -1,12 +1,17 @@
 import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { createLock, isSealed, openValue, sealValue } from '../../domain/appLock';
+import type { LockRecord } from '../../domain/appLock';
+import { limitStorage } from '../../test/storageQuota';
 import {
   closeLockedStorage,
   flushStorage,
+  onStorageFailure,
   openLockedStorage,
+  openText,
   readStorage,
   removeStorage,
   requestPersistentStorage,
+  sealText,
   writeStorage,
 } from '../storage';
 import * as keys from '../storageKeys';
@@ -57,21 +62,27 @@ describe('storage with the app lock', () => {
   const OBS = keys.STORAGE_OBSERVATIONS_KEY;
   const UNDO = keys.STORAGE_UNDO_KEY;
   const THEME = keys.STORAGE_THEME_KEY;
+  const LOCK = keys.STORAGE_LOCK_KEY;
   let key: CryptoKey;
+  let record: LockRecord;
+  const open = () => {
+    localStorage.setItem(LOCK, JSON.stringify(record));
+    return openLockedStorage(key, record);
+  };
 
   beforeAll(async () => {
-    ({ key } = await createLock('482913'));
+    ({ key, record } = await createLock('482913'));
   });
   afterEach(async () => {
-    await closeLockedStorage();
     vi.restoreAllMocks();
+    await closeLockedStorage();
     localStorage.clear();
   });
 
   it('encrypts the values of the app, and keeps the open keys plain', async () => {
     localStorage.setItem(OBS, '[{"notes":"secret"}]');
     localStorage.setItem(THEME, 'dark');
-    await openLockedStorage(key);
+    await open();
     // The plain value of a turn-on is encrypted at once
     expect(localStorage.getItem(OBS)).not.toContain('secret');
     expect(readStorage(OBS)).toBe('[{"notes":"secret"}]');
@@ -86,14 +97,14 @@ describe('storage with the app lock', () => {
     await closeLockedStorage();
     localStorage.setItem(UNDO, (await sealValue(key, UNDO, '[2]')) as string);
     localStorage.setItem(keys.STORAGE_SYNC_STATE_KEY, await sealValue(key, 'other', 'x'));
-    await openLockedStorage(key);
+    await open();
     expect(readStorage(UNDO)).toBe('[2]');
     expect(readStorage(keys.STORAGE_SYNC_STATE_KEY)).toBeNull();
     expect(readStorage('not_of_the_app')).toBeNull();
   });
 
   it('writes only the last value, and no value after a remove', async () => {
-    await openLockedStorage(key);
+    await open();
     writeStorage(UNDO, 'first');
     writeStorage(UNDO, 'second');
     writeStorage(OBS, 'gone');
@@ -106,8 +117,8 @@ describe('storage with the app lock', () => {
 
   it('writes the values plain again when the lock is turned off', async () => {
     await closeLockedStorage();
-    await expect(flushStorage()).resolves.toBeUndefined();
-    await openLockedStorage(key);
+    await expect(flushStorage()).resolves.toBe(true);
+    await open();
     writeStorage(OBS, '[3]');
     await closeLockedStorage();
     expect(localStorage.getItem(OBS)).toBe('[3]');
@@ -115,7 +126,7 @@ describe('storage with the app lock', () => {
   });
 
   it('gives the app the plain value of a write in another tab', async () => {
-    await openLockedStorage(key);
+    await open();
     writeStorage(UNDO, 'kept');
     writeStorage(OBS, 'old');
     const heard: (string | null)[] = [];
@@ -147,13 +158,119 @@ describe('storage with the app lock', () => {
     window.removeEventListener('storage', listener);
   });
 
-  it('keeps the value in memory when the browser refuses the encrypted write', async () => {
-    await openLockedStorage(key);
-    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+  it('refuses a value whose encrypted text has no room, and keeps the old one', async () => {
+    await open();
+    expect(writeStorage(OBS, 'old')).toBe(true);
+    await flushStorage();
+    const full = limitStorage(100);
+    expect(writeStorage(OBS, 'x'.repeat(200))).toBe(false);
+    expect(readStorage(OBS)).toBe('old');
+    // Each value fits alone. The second one counts the room of the first, which is not written yet.
+    expect(writeStorage(OBS, 'x'.repeat(50))).toBe(true);
+    expect(writeStorage(UNDO, 'y'.repeat(20))).toBe(false);
+    expect(await flushStorage()).toBe(true);
+    expect(writeStorage(OBS, 'short')).toBe(true);
+    expect(await flushStorage()).toBe(true);
+    full.mockRestore();
+    expect(await openValue(key, OBS, localStorage.getItem(OBS) as string)).toBe('short');
+    expect(localStorage.getItem('fertility_tracker_room')).toBeNull();
+  });
+
+  it('reports a write that fails later, and still does the writes after it', async () => {
+    await open();
+    const failed: string[] = [];
+    const stop = onStorageFailure(name => failed.push(name));
+    writeStorage(OBS, 'one');
+    // Another tab fills the storage between the check and the encrypted write
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('Full', 'QuotaExceededError');
     });
-    expect(writeStorage(OBS, 'value')).toBe(true);
+    expect(await flushStorage()).toBe(false);
+    expect(failed).toEqual([OBS]);
+    expect(readStorage(OBS)).toBe('one');
+    full.mockRestore();
+    vi.spyOn(crypto.subtle, 'encrypt').mockRejectedValueOnce(new Error('no'));
+    writeStorage(UNDO, 'two');
+    writeStorage(OBS, 'three');
+    expect(await flushStorage()).toBe(false);
+    expect(failed).toEqual([OBS, UNDO]);
+    expect(await openValue(key, OBS, localStorage.getItem(OBS) as string)).toBe('three');
+    stop();
+    writeStorage(UNDO, 'four');
+    expect(await flushStorage()).toBe(true);
+  });
+
+  it('tells when a turn-on leaves a plain value, without a report of lost data', async () => {
+    localStorage.setItem(OBS, 'x'.repeat(50));
+    localStorage.setItem(LOCK, JSON.stringify(record));
+    const failed = vi.fn();
+    const stop = onStorageFailure(failed);
+    limitStorage(10);
+    expect(await openLockedStorage(key, record)).toBe('partial');
+    expect(localStorage.getItem(OBS)).toBe('x'.repeat(50));
+    expect(failed).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('opens nothing after another tab turned the lock off or changed it', async () => {
+    localStorage.setItem(OBS, 'plain');
+    expect(await openLockedStorage(key, record)).toBe('stale');
+    const other = await createLock('another passcode');
+    localStorage.setItem(LOCK, JSON.stringify(other.record));
+    expect(await openLockedStorage(key, record)).toBe('stale');
+    expect(localStorage.getItem(OBS)).toBe('plain');
+    expect(readStorage(OBS)).toBe('plain');
+    // The lock goes while the values are encrypted
+    localStorage.setItem(LOCK, JSON.stringify(record));
+    const opening = openLockedStorage(key, record);
+    localStorage.removeItem(LOCK);
+    expect(await opening).toBe('stale');
+    expect(localStorage.getItem(OBS)).toBe('plain');
+    expect(await flushStorage()).toBe(true);
+  });
+
+  it('never encrypts over the plain values of a lock that another tab turned off', async () => {
+    await open();
+    writeStorage(OBS, 'mine');
+    localStorage.setItem(OBS, 'plain');
+    localStorage.removeItem(LOCK);
+    expect(await flushStorage()).toBe(false);
+    expect(localStorage.getItem(OBS)).toBe('plain');
+    await closeLockedStorage();
+    expect(localStorage.getItem(OBS)).toBe('plain');
+  });
+
+  it('keeps the lock on when the plain values do not fit', async () => {
+    await open();
+    writeStorage(OBS, 'a');
+    writeStorage(UNDO, 'b');
     await flushStorage();
-    expect(readStorage(OBS)).toBe('value');
+    const setItem = localStorage.setItem.bind(localStorage);
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((name, value) => {
+      if (value === 'b') throw new DOMException('Full', 'QuotaExceededError');
+      setItem(name, value);
+    });
+    await expect(closeLockedStorage()).rejects.toThrow('The storage is full');
+    expect(isSealed(localStorage.getItem(OBS))).toBe(true);
+    expect(isSealed(localStorage.getItem(UNDO))).toBe(true);
+    expect(readStorage(OBS)).toBe('a');
+    full.mockRestore();
+  });
+
+  it('encrypts a text for another storage with the key of the lock', async () => {
+    expect(await sealText('sync', 'token')).toBeNull();
+    await open();
+    const sealed = (await sealText('sync', 'token')) as string;
+    expect(sealed).not.toContain('token');
+    expect(await openText('sync', sealed)).toBe('token');
+    expect(await openText('other', sealed)).toBeNull();
+    // Another tab turned the lock off
+    localStorage.removeItem(LOCK);
+    await expect(sealText('sync', 'token')).rejects.toThrow('The lock changed');
+    await closeLockedStorage();
+    expect(await openText('sync', sealed)).toBeNull();
+    // Another tab turned a lock on
+    localStorage.setItem(LOCK, JSON.stringify(record));
+    await expect(sealText('sync', 'token')).rejects.toThrow('Locked');
   });
 });

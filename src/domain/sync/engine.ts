@@ -7,7 +7,7 @@ import { isUserObservation } from '../backupReminder';
 import { receiveClock, zeroClock } from './clock';
 import type { Clock } from './clock';
 import { dayKey, toSyncDay } from './canonical';
-import { firstSyncDays, stampLocalChanges } from './localChanges';
+import { firstSyncDays } from './localChanges';
 import { mergeDays } from './merge';
 import type { SyncConflict } from './merge';
 import { sameVaultDays, toObservationInputs } from './vaultContent';
@@ -48,21 +48,13 @@ export interface VaultStore {
 }
 
 export interface SyncInput {
+  /** The state with the local changes, from `stampLocalChanges()`. */
   state: SyncState;
-  observations: Observation[];
   store: VaultStore;
-  now: number;
-  recoveryData: boolean;
-  saveFailed: boolean;
-  /** The observations key is missing from the browser storage. */
-  observationsMissing: boolean;
-  /** The state has the local changes already, from `stampLocalChanges()`. */
-  stamped?: boolean;
   confirmDeletions: (dates: string[]) => Promise<boolean>;
 }
 
 export type SyncResult =
-  | { status: 'skipped'; reason: 'recoveryData' | 'saveFailed' }
   | { status: 'cancelled' | 'busy'; state: SyncState }
   | {
       status: 'synced';
@@ -86,32 +78,12 @@ export function newSyncState(member: string, observations: Observation[]): SyncS
   };
 }
 
-/** Removes the base. The next sync is a first sync, and the vault wins on each date. */
-export function dropBase(state: SyncState, observations: Observation[]): SyncState {
-  const { etag: _etag, ...rest } = state;
-  return { ...rest, base: null, local: firstSyncDays(observations, state.member) };
-}
-
 /**
- * Stamps the local changes, merges them with the vault and writes the result. The application
- * saves the observations of a `synced` result first, then the new state.
+ * Merges the local days with the vault and writes the result. The application saves the
+ * observations of a `synced` result first, then the new state.
  */
 export async function syncOnce(input: SyncInput): Promise<SyncResult> {
-  if (input.recoveryData) return { status: 'skipped', reason: 'recoveryData' };
-  if (input.saveFailed) return { status: 'skipped', reason: 'saveFailed' };
-  const { store } = input;
-  let state = input.state;
-  // Without the observations key, the device reads the vault as a new device: it deletes no day
-  if (input.observationsMissing) state = dropBase({ ...state, local: [] }, []);
-  if (!input.stamped) {
-    const stamped = stampLocalChanges(
-      input.observationsMissing ? [] : input.observations,
-      state.local,
-      state.clock,
-      input.now
-    );
-    state = { ...state, local: stamped.days, clock: stamped.clock };
-  }
+  const { state, store } = input;
   // Without a local change, the base and its ETag let the store skip the download of an
   // unchanged vault. A local change needs the vault for the write.
   const { base, etag: baseEtag } = state;

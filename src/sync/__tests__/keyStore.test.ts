@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createLock } from '../../domain/appLock';
+import { closeLockedStorage, openLockedStorage } from '../../utils/storage';
+import { STORAGE_LOCK_KEY } from '../../utils/storageKeys';
 import { createFakeIndexedDb } from '../../test/fakeIndexedDb';
 import { openKeyStore } from '../keyStore';
 import type { DeviceRecord } from '../keyStore';
@@ -15,6 +18,8 @@ const record = (): DeviceRecord => ({
 });
 
 describe('key store', () => {
+  afterEach(closeLockedStorage);
+
   it('saves, loads and clears the device record', async () => {
     const { factory, state, databases } = createFakeIndexedDb();
     const store = openKeyStore(factory);
@@ -75,5 +80,31 @@ describe('key store', () => {
 
   it('uses the IndexedDB of the browser by default', () => {
     expect(() => openKeyStore()).not.toThrow();
+  });
+
+  it('keeps nothing but the device key readable with the app lock', async () => {
+    const { factory, databases } = createFakeIndexedDb();
+    const stored = () => databases.get('fertility-tracker-sync')?.get('device')?.get('current');
+    const store = openKeyStore(factory);
+    const secret = { ...record(), token: 'secret-token', vaultId: 'secret-vault' };
+    await store.save(secret);
+    const lock = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(lock.record));
+    // A page without the key of the lock saves nothing plain
+    await expect(store.save(secret)).rejects.toThrow('Locked');
+    await openLockedStorage(lock.key, lock.record);
+    // The first load encrypts the plain record, and asks for a new token
+    expect(await store.load()).toEqual({ ...secret, renewToken: true });
+    expect(Object.keys(stored() as object).sort()).toEqual(['privateKey', 'sealed']);
+    expect(JSON.stringify(stored())).not.toContain('secret-');
+    expect(await store.load()).toEqual({ ...secret, renewToken: true });
+    await store.save(secret);
+    expect(JSON.stringify(stored())).not.toContain('secret-');
+    expect(await store.load()).toEqual(secret);
+    // The lock screen has no key
+    await closeLockedStorage();
+    await expect(store.load()).rejects.toThrow('The sync record is locked');
+    await store.savePlain(secret);
+    expect(stored()).toEqual(secret);
   });
 });

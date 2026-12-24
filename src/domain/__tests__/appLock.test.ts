@@ -4,7 +4,9 @@ import {
   isSealed,
   openValue,
   parseLockRecord,
+  passcodeProblem,
   sealValue,
+  sealedLength,
   unlock,
   unlockBytes,
   unlockWithPasskey,
@@ -16,8 +18,27 @@ import { randomBytes, toBase64Url } from '../vault/bytes';
 const PASSCODE = '482913';
 
 describe('appLock', () => {
-  it('asks for a passcode of at least 6 characters', () => {
-    expect(MIN_PASSCODE_LENGTH).toBe(6);
+  it('refuses a new passcode that is easy to guess', () => {
+    expect(MIN_PASSCODE_LENGTH).toBe(12);
+    expect(passcodeProblem('48291374061')).toBe('short');
+    for (const simple of [
+      '111111111111',
+      '121212121212',
+      '123451234512345',
+      'passwordpassword',
+      '123456789012',
+      '987654321098',
+      'abcdefghijklm',
+    ])
+      expect(passcodeProblem(simple)).toBe('simple');
+    for (const good of ['482913740615', 'green river lamp'])
+      expect(passcodeProblem(good)).toBeNull();
+  });
+
+  it('knows the length of a sealed value before it encrypts it', async () => {
+    const { key } = await createLock(PASSCODE);
+    for (const value of ['', 'a', 'ab', 'abc', 'été 🌸'])
+      expect(await sealValue(key, 'name', value)).toHaveLength(sealedLength(value));
   });
 
   it('makes a lock that only the same passcode opens', async () => {

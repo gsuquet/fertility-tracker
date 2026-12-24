@@ -6,8 +6,27 @@
 import { PBKDF2_ITERATIONS, derivePasswordKey } from './encryptedBackup';
 import { fromBase64Url, randomBytes, toBase64Url, utf8 } from './vault/bytes';
 
-/** The shortest passcode that the app lock accepts. */
-export const MIN_PASSCODE_LENGTH = 6;
+/**
+ * The shortest passcode that the app lock accepts. A copy of the browser data lets a thief guess
+ * without a limit: a graphics card tries all codes of 6 digits in a minute, and of 12 in years.
+ */
+export const MIN_PASSCODE_LENGTH = 12;
+const MIN_DIFFERENT_CHARACTERS = 5;
+
+/** The reason to refuse a new passcode, or null for a good one. */
+export function passcodeProblem(passcode: string): 'short' | 'simple' | null {
+  if (passcode.length < MIN_PASSCODE_LENGTH) return 'short';
+  if (new Set(passcode).size < MIN_DIFFERENT_CHARACTERS) return 'simple';
+  // The same characters again and again, for example 123451234512345
+  if (`${passcode}${passcode}`.indexOf(passcode, 1) < passcode.length) return 'simple';
+  // A count up or down, for example 123456789012 or abcdefghijkl
+  const steps = new Set(
+    [...passcode.slice(1)].map(
+      (character, i) => (character.charCodeAt(0) - passcode.charCodeAt(i) + 10) % 10
+    )
+  );
+  return steps.size === 1 ? 'simple' : null;
+}
 
 /** The minutes in the background after which the app locks. */
 export const LOCK_AFTER_MINUTES = [1, 5, 15] as const;
@@ -17,6 +36,7 @@ const FORMAT = 1;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 const KEY_BYTES = 32;
+const TAG_BYTES = 16;
 /** The start of a value that the storage key encrypted. A JSON value never starts with it. */
 const SEALED_PREFIX = `ftlock:${FORMAT}:`;
 
@@ -215,6 +235,13 @@ const isPasskeyRecord = (value: unknown): boolean => {
 /** True for a value that the storage key encrypted. */
 export const isSealed = (value: string | null): value is string =>
   value?.startsWith(SEALED_PREFIX) === true;
+
+/** The length of the text that `sealValue()` gives for the value. */
+export const sealedLength = (value: string): number =>
+  SEALED_PREFIX.length +
+  Math.ceil((IV_BYTES * 4) / 3) +
+  1 +
+  Math.ceil(((utf8(value).length + TAG_BYTES) * 4) / 3);
 
 /** Encrypts the value of a storage key. The name of the key is the additional data. */
 export async function sealValue(key: CryptoKey, name: string, value: string): Promise<string> {
