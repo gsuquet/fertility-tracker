@@ -234,6 +234,16 @@
     font-size: 0.8125rem;
     color: var(--danger);
   }
+  .settings-delete-actions {
+    flex-direction: column;
+  }
+  .settings-delete-actions > [aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .confirm .settings-delete-refused {
+    color: var(--danger);
+  }
   .settings-error:empty {
     display: none;
   }

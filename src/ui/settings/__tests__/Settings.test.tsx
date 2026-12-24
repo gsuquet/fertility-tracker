@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@solidjs/testing-library';
+import { fireEvent, screen, waitFor, within } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { createSignal, flush } from 'solid-js';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
@@ -20,8 +20,8 @@ const days = [
   { id: 'b', date: addDays(today, -1), stretch: '0' as const },
 ];
 
-const openSettings = (page = 'home') => {
-  const view = renderWithApp(() => <Shell />);
+const openSettings = (page = 'home', load?: Parameters<typeof renderWithApp>[2]) => {
+  const view = renderWithApp(() => <Shell />, {}, load);
   view.app.nav.openSettings(page);
   flush();
   return view;
@@ -140,19 +140,19 @@ describe('Settings', () => {
 
   it('deletes all data after a confirmation, with undo', async () => {
     storeObservations(days);
-    const { app } = openSettings();
+    // Without the sync code, the device counts as a device that does not sync
+    const { app } = openSettings('home', () => Promise.reject(new Error('offline')));
     await userEvent.click(screen.getByRole('button', { name: 'Delete all data' }));
-    flush();
+    await waitFor(() => screen.getByRole('alertdialog'));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     flush();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Delete all data' }));
-    flush();
+    await waitFor(() => screen.getByRole('alertdialog'));
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('All 2 observations');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete all' }));
-    flush();
-    expect(app.data.observations()).toHaveLength(0);
+    await waitFor(() => expect(app.data.observations()).toHaveLength(0));
     // The automatic copies go too, so the device keeps no copy of the chart
     expect(app.backups.snapshots()).toEqual([]);
     expect(localStorage.getItem(STORAGE_SNAPSHOTS_KEY)).toBeNull();

@@ -460,6 +460,15 @@ export const en = {
     deleteAllBody:
       'All {n} observations and the automatic copies on this device are deleted. You can undo right after, or restore a backup file later.',
     deleteAllOk: 'Delete all',
+    deleteThis: 'Delete on this device only',
+    deleteThisNote:
+      'On this device only: this device also stops syncing. Your other devices and your partner keep the chart. Without another device of yours, only the recovery code opens it again.',
+    deleteEvery: 'Delete on all devices',
+    deleteEveryNote:
+      'On all devices: the days also go from the synced chart, and from each device at its next sync. Those devices can ask you first.',
+    deleteUnsent:
+      'This device no longer syncs, and some of its days are only here. Back up your data first, or delete again.',
+    deleteRefused: 'Nothing was deleted.',
     deleted: 'All data deleted',
     erase: 'Erase this device',
     eraseTitle: 'Erase this device?',

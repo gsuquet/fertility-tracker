@@ -36,6 +36,21 @@ describe('Confirm', () => {
 });
 
 describe('Dialog', () => {
+  it('stays open when the browser closes it at a repeated Escape', () => {
+    const { unmount } = render(() => (
+      <Dialog labelledBy="t" onClose={vi.fn()}>
+        <h2 id="t">Title</h2>
+      </Dialog>
+    ));
+    const dialog = screen.getByRole('dialog') as HTMLDialogElement;
+    dialog.close();
+    fireEvent(dialog, new Event('close'));
+    expect(dialog).toHaveAttribute('open');
+    unmount();
+    fireEvent(dialog, new Event('close'));
+    expect(dialog).not.toHaveAttribute('open');
+  });
+
   it('closes a sheet with a drag down of its header on a phone', () => {
     vi.mocked(window.matchMedia).mockImplementation(
       query => ({ matches: true, media: query }) as MediaQueryList
