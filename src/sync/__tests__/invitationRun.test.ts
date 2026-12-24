@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { invitationHost } from '../../test/joinMember';
+import { inviteHost, joinDevice } from '../../test/joinMember';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
 import { createVault } from '../deviceVault';
 import { JoinStop, invitePoll, runInvite, runJoin } from '../invitationRun';
-import type { InviteStep, JoinRules, JoinStep } from '../invitationRun';
+import type { InviteStep, JoinDevice, JoinStep } from '../invitationRun';
 import type { KeyStore } from '../keyStore';
 import type { RelayClient } from '../relayClient';
 
@@ -39,10 +39,8 @@ const watch = <Step extends { kind: string }>() => {
   };
 };
 
-const freeRules: JoinRules = { check: async () => undefined, prepare: () => undefined };
-
-const watchedHost = (relay: RelayClient, keyStore: KeyStore) => {
-  const host = invitationHost(relay, keyStore);
+const watchedInviteHost = (relay: RelayClient, keyStore: KeyStore) => {
+  const host = inviteHost(relay, keyStore);
   const locked = vi.fn();
   const withSync: typeof host.withSync = action => {
     locked();
@@ -53,17 +51,18 @@ const watchedHost = (relay: RelayClient, keyStore: KeyStore) => {
 
 const startInvite = (relay: RelayClient, keyStore: KeyStore) => {
   const view = watch<InviteStep>();
-  const host = watchedHost(relay, keyStore);
+  const host = watchedInviteHost(relay, keyStore);
   const run = runInvite({ host, role: 'reader', appUrl: 'https://app.example/', ...view });
   return { ...view, ...run, host };
 };
-const startJoin = (relay: RelayClient, link: string, rules = freeRules) => {
+const startJoin = (relay: RelayClient, link: string, changes: Partial<JoinDevice> = {}) => {
   const keyStore = createMemoryKeyStore();
   const view = watch<JoinStep>();
-  const host = watchedHost(relay, keyStore);
-  const fragment = link.slice(link.indexOf('#'));
-  const run = runJoin({ host, fragment, rules, ...view });
-  return { ...view, ...run, host, keyStore };
+  const device = { ...joinDevice(relay, keyStore), ...changes };
+  const enter = vi.spyOn(device, 'enter');
+  const services = async () => ({ relay, keyStore });
+  const run = runJoin({ services, fragment: link.slice(link.indexOf('#')), device, ...view });
+  return { ...view, ...run, enter, keyStore };
 };
 
 /** Runs the two sides until both ask for the codes. */
@@ -71,11 +70,11 @@ const untilCodes = async (
   relay: RelayClient,
   ownerStore: KeyStore,
   joinRelay = relay,
-  rules?: JoinRules
+  changes?: Partial<JoinDevice>
 ) => {
   const invite = startInvite(relay, ownerStore);
   const { link } = await invite.reach('waiting');
-  const join = startJoin(joinRelay, link, rules);
+  const join = startJoin(joinRelay, link, changes);
   (await join.reach('name')).submit('Tablet');
   const [atOwner, atNewDevice] = await Promise.all([
     invite.reach('confirm'),
@@ -106,12 +105,10 @@ describe('a running invitation', () => {
     expect(join.kinds()).toEqual(['name', 'waiting', 'confirm', 'joining', 'joining', 'done']);
     expect(join.steps.at(-2)).toMatchObject({ finishing: true });
     expect(invite.host.log).toHaveBeenCalledExactlyOnceWith({ kind: 'invited', reason: 'Tablet' });
-    expect(join.host.log).toHaveBeenCalledExactlyOnceWith({ kind: 'joined' });
     expect(invite.host.syncNow).toHaveBeenCalledOnce();
-    expect(join.host.syncNow).toHaveBeenCalledOnce();
-    // The start, the add and the save never run together with a sync
+    // The start and the add never run together with a sync
     expect(invite.host.locked).toHaveBeenCalledTimes(2);
-    expect(join.host.locked).toHaveBeenCalledOnce();
+    expect(join.enter).toHaveBeenCalledOnce();
     expect(await join.keyStore.load()).toMatchObject({ role: 'reader' });
     expect(invites()).toEqual([]);
   });
@@ -234,26 +231,29 @@ describe('a running invitation', () => {
     expect(join.problems.at(-1)).toBeNull();
   });
 
-  it('checks the rules of the device again before the save, and deletes the invitation', async () => {
+  it('stops before the name when the device cannot join', async () => {
+    const { relay } = await setup();
+    const check = async () => {
+      throw new JoinStop('alreadySynced');
+    };
+    const join = startJoin(relay, '#invite=a.b', { check });
+    expect(await join.reach('end')).toEqual({ kind: 'end', message: 'alreadySynced' });
+    expect(join.kinds()).toEqual(['end']);
+  });
+
+  it('deletes the invitation when the device cannot join any more at the save', async () => {
     const { relay, ownerStore, invites } = await setup();
-    const prepare = vi.fn();
-    const check = vi.fn(async () => undefined);
-    const rules: JoinRules = { check, prepare };
-    const { invite, join, atOwner, atNewDevice } = await untilCodes(
-      relay,
-      ownerStore,
-      relay,
-      rules
-    );
+    const enter = async () => {
+      throw new JoinStop('alreadySynced');
+    };
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(relay, ownerStore, relay, {
+      enter,
+    });
     atOwner.approve();
     await invite.reach('done');
-    expect(check).toHaveBeenCalledOnce();
-    check.mockRejectedValueOnce(new JoinStop('alreadySynced'));
     atNewDevice.accept();
     expect(await join.reach('end')).toEqual({ kind: 'end', message: 'alreadySynced' });
-    expect(prepare).not.toHaveBeenCalled();
     expect(await join.keyStore.load()).toBeNull();
-    expect(join.host.log).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(invites()).toEqual([]));
   });
 
@@ -267,7 +267,7 @@ describe('a running invitation', () => {
     atNewDevice.accept();
     await someChecks();
     expect(await join.keyStore.load()).toBeNull();
-    expect(join.host.log).not.toHaveBeenCalled();
+    expect(join.enter).not.toHaveBeenCalled();
 
     const written = vi.spyOn(relay, 'putVault');
     const second = await untilCodes(relay, ownerStore);

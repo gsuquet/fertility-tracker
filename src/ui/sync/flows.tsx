@@ -1,28 +1,18 @@
 import { For, Show, createSignal, onSettled } from 'solid-js';
-import { isUserObservation } from '../../domain/backupReminder';
 import { formatCodeString } from '../../domain/codeParser';
 import { cleanDeviceName } from '../../domain/vault/deviceName';
 import type { SyncConflict } from '../../domain/sync/merge';
 import { JoinStop, runInvite, runJoin } from '../../sync/invitationRun';
-import type { InvitationRun, InviteStep, JoinRules, JoinStep } from '../../sync/invitationRun';
+import type { InvitationRun, InviteStep, JoinDevice, JoinStep } from '../../sync/invitationRun';
 import type { DeviceRecord } from '../../sync/keyStore';
 import type { ObservationInput } from '../../types/crms';
 import { signInAgain } from '../../utils/signIn';
 import type { SyncFailure } from '../../utils/syncFailure';
 import { useApp } from '../app/context';
-import type { CycleData } from '../state/cycleData';
 import { Field, QrCode, StepDialog, codeText, useCopy } from './parts';
 import type { StepAction } from './parts';
 
 const appUrl = () => `${window.location.origin}${window.location.pathname}`;
-
-/** Removes the demo days before the device joins a chart. Throws when the browser refuses. */
-export function removeDemoDays(data: Pick<CycleData, 'observations' | 'applySyncedObservations'>) {
-  const list = data.observations();
-  const kept = list.filter(isUserObservation);
-  if (kept.length === list.length) return;
-  if (!data.applySyncedObservations(kept, false)) throw new Error('The browser refused the write');
-}
 
 /** Invites a device of the user, or a partner who only reads the chart. */
 export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: () => void }) {
@@ -144,7 +134,7 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
 
 /** Joins the chart of an invitation link: `#invite=<id>.<secret>`. */
 export function JoinDialog(props: { fragment: string; onClose: () => void }) {
-  const { i18n, sync, data } = useApp();
+  const { i18n, sync, sharedChart, data } = useApp();
   const s = () => i18n.dict().sync;
   const [step, setStep] = createSignal<JoinStep>({ kind: 'checking' });
   const [problem, setProblem] = createSignal<SyncFailure | null>(null);
@@ -152,19 +142,26 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
   let run!: InvitationRun;
   const formId = `join-${Math.random().toString(36).slice(2)}`;
 
-  const rules: JoinRules = {
-    check: async keyStore => {
-      if (await keyStore.load()) throw new JoinStop('alreadySynced');
-      // No join while an undo copy exists: the copy could bring back days that the chart lost
-      if (data.undoChange() !== null) throw new JoinStop('undoFirst');
+  const checkUndo = () => {
+    // No join while an undo copy exists: the copy could bring back days that the chart lost
+    if (data.undoChange() !== null) throw new JoinStop('undoFirst');
+  };
+  const device: JoinDevice = {
+    check: async () => {
+      if (await sharedChart.record()) throw new JoinStop('alreadySynced');
+      checkUndo();
     },
-    prepare: () => removeDemoDays(data),
+    enter: async save => {
+      checkUndo();
+      const { already } = await sharedChart.join(save);
+      if (already) throw new JoinStop('alreadySynced');
+    },
   };
   onSettled(() => {
     run = runJoin({
-      host: sync,
+      services: sync.services,
       fragment: props.fragment,
-      rules,
+      device,
       onStep: setStep,
       onProblem: setProblem,
     });

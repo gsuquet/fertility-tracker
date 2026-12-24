@@ -199,7 +199,7 @@ export function Insights() {
                       <For each={spansOf(cycle)}>
                         {span => (
                           <path
-                            class={`ring-span span-${span.phase}`}
+                            class={`ring-span span-${span.key}`}
                             d={arc(span.from - 1 + 0.04, span.to - 0.04, ringTotal())}
                           />
                         )}

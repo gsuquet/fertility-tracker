@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeObservation } from '../../test/factories';
 import type { Cycle } from '../../types/crms';
-import {
-  cycleLength,
-  printCode,
-  printRows,
-  printStartDate,
-  selectPrintCycles,
-  shortDate,
-} from '../printCycles';
+import { printCode, printRows, selectPrintCycles, shortDate } from '../printCycles';
 
 const cycle = (id: string, startDate: string, days = 1): Cycle => ({
   id,
@@ -47,7 +40,12 @@ describe('selectPrintCycles', () => {
 
   it('gives one empty cycle that starts today when there are no cycles', () => {
     expect(selectPrintCycles([], ['all'], '2026-10-01')).toEqual([
-      { cycle: { id: 'cycle_empty', startDate: '2026-10-01', observations: [] }, number: 1 },
+      {
+        cycle: { id: 'cycle_empty', startDate: '2026-10-01', observations: [] },
+        number: 1,
+        isLatest: true,
+        peakDate: undefined,
+      },
     ]);
   });
 });
@@ -58,7 +56,7 @@ describe('printRows', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveLength(35);
     expect(rows[0]?.[1]?.obs?.cycleDay).toBe(2);
-    expect(rows[0]?.[34]).toEqual({ dayNum: 35, obs: undefined, date: '2026-10-05' });
+    expect(rows[0]?.[34]).toMatchObject({ cycleDay: 35, obs: undefined, date: '2026-10-05' });
   });
 
   it('adds a row for a cycle longer than 35 days', () => {
@@ -74,38 +72,18 @@ describe('printRows', () => {
 
   it('starts an empty cycle on its start date', () => {
     const rows = printRows({ id: 'e', startDate: '2026-10-01', observations: [] });
-    expect(rows[0]?.[0]).toEqual({ dayNum: 1, obs: undefined, date: '2026-10-01' });
+    expect(rows[0]?.[0]).toMatchObject({ cycleDay: 1, obs: undefined, date: '2026-10-01' });
   });
 });
 
-describe('printStartDate and printCode', () => {
-  it('uses the first observation, or the start date of an empty cycle', () => {
-    expect(printStartDate(cycle('c', '2026-09-03'))).toBe('2026-09-03');
-    expect(printStartDate({ id: 'e', startDate: '2026-10-01', observations: [] })).toBe(
-      '2026-10-01'
-    );
-  });
-
+describe('printCode', () => {
   it('removes the spaces and the AP, RAP and LAP marks', () => {
     expect(printCode('10KL AD AP')).toBe('10KLAD');
     expect(printCode('6C X1 RAP LAP')).toBe('6CX1');
   });
 });
 
-describe('cycleLength and shortDate', () => {
-  it('gives the cycle day of the last observation, also with missing days', () => {
-    const gap: Cycle = {
-      id: 'g',
-      startDate: '2026-09-01',
-      observations: [
-        makeObservation({ date: '2026-09-01', cycleDay: 1 }),
-        makeObservation({ date: '2026-09-05', cycleDay: 5 }),
-      ],
-    };
-    expect(cycleLength(gap)).toBe(5);
-    expect(cycleLength({ id: 'e', startDate: '2026-10-01', observations: [] })).toBe(0);
-  });
-
+describe('shortDate', () => {
   it('writes the short date in the language', () => {
     expect(shortDate('2026-09-30', 'en-US')).toBe('Sep 30');
     expect(shortDate('2026-09-30', 'fr-FR')).toBe('30 sept.');

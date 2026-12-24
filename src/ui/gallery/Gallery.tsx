@@ -161,7 +161,7 @@ export function Gallery() {
       <section>
         <h2>Cycle ring</h2>
         <div class="card ring-card">
-          <Show when={latest}>{cycle => <CycleRing cycle={cycle()} isLatest />}</Show>
+          <Show when={latest}>{cycle => <CycleRing cycle={cycle()} />}</Show>
         </div>
       </section>
     </main>

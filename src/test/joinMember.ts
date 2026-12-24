@@ -1,15 +1,22 @@
 import { invitePoll, runInvite, runJoin } from '../sync/invitationRun';
-import type { InvitationHost } from '../sync/invitationRun';
+import type { InviteHost, JoinDevice } from '../sync/invitationRun';
 import type { DeviceRecord, KeyStore } from '../sync/keyStore';
 import type { RelayClient } from '../sync/relayClient';
 import { createMemoryKeyStore } from './relayHarness';
 
-/** A device without a sync, for an invitation. */
-export const invitationHost = (relay: RelayClient, keyStore: KeyStore): InvitationHost => ({
-  services: async () => ({ relay, keyStore }),
+/** An owner device without a sync, for an invitation. */
+export const inviteHost = (relay: RelayClient, keyStore: KeyStore): InviteHost => ({
   withSync: action => action({ relay, keyStore }),
   log: () => undefined,
   syncNow: async () => undefined,
+});
+
+/** A new device that can always join. */
+export const joinDevice = (relay: RelayClient, keyStore: KeyStore): JoinDevice => ({
+  check: async () => undefined,
+  enter: async save => {
+    await save({ relay, keyStore });
+  },
 });
 
 /** Adds a new device to the vault of the owner record with the whole invitation. */
@@ -27,9 +34,9 @@ export async function joinMember(
       const fail = (reason: string | null) => reason && reject(new Error(reason));
       const join = (link: string) =>
         runJoin({
-          host: invitationHost(relay, keyStore),
+          services: async () => ({ relay, keyStore }),
           fragment: link,
-          rules: { check: async () => undefined, prepare: () => undefined },
+          device: joinDevice(relay, keyStore),
           onStep: step => {
             if (step.kind === 'name') step.submit(name);
             if (step.kind === 'confirm') step.accept();
@@ -39,7 +46,7 @@ export async function joinMember(
           onProblem: fail,
         });
       runInvite({
-        host: invitationHost(relay, ownerStore),
+        host: inviteHost(relay, ownerStore),
         role,
         appUrl: '',
         onStep: step => {

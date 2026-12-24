@@ -22,6 +22,7 @@ import {
   STORAGE_LAST_BACKUP_KEY,
   STORAGE_LOCK_KEY,
   STORAGE_OBSERVATIONS_KEY,
+  STORAGE_OBSERVATIONS_MARK_KEY,
   STORAGE_SHARED_CHART_KEY,
   STORAGE_SHARED_READ_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
@@ -118,6 +119,18 @@ describe('runSync on a device that records', () => {
     const { run } = await setup();
     expect(await run({ record: null })).toEqual({ status: 'off' });
     expect(syncState()).toBeNull();
+  });
+
+  it('keeps the state of the first sync of a list without its mark', async () => {
+    const { run, store, vaultDays } = await setup();
+    // A version without the sync wrote the list
+    localStorage.removeItem(STORAGE_OBSERVATIONS_MARK_KEY);
+    expect(await run()).toMatchObject({ status: 'synced' });
+    expect(syncState()?.base).toHaveLength(1);
+    store.save([]);
+    expect(await run({ now: 2_000 })).toMatchObject({ status: 'synced' });
+    expect(store.observations()).toHaveLength(0);
+    expect((await vaultDays()).map(entry => entry.day)).toEqual([null]);
   });
 
   it('syncs as a first sync, then sends a change of the device', async () => {

@@ -14,9 +14,8 @@ interface Services {
   keyStore: KeyStore;
 }
 
-/** The parts of the sync of the device that an invitation uses. */
-export interface InvitationHost {
-  services: () => Promise<Services>;
+/** The parts of the sync of the owner device that an invitation uses. */
+export interface InviteHost {
   /** Runs an action when no sync runs. */
   withSync: <T>(action: (services: Services) => Promise<T>) => Promise<T>;
   log: (entry: Omit<ActivityEntry, 'at'>) => void;
@@ -64,12 +63,15 @@ export class JoinStop extends Error {
   }
 }
 
-/** The rules of the device for a join. */
-export interface JoinRules {
-  /** Throws a `JoinStop` when the device cannot join. It runs at the start and before the save. */
-  check: (keyStore: KeyStore) => Promise<void>;
-  /** Prepares the data of the device, just before the save. */
-  prepare: () => void;
+/** The new device of a join. */
+export interface JoinDevice {
+  /** Throws a `JoinStop` when the device cannot join. */
+  check: () => Promise<void>;
+  /**
+   * Enters the chart: it calls `save` when no sync runs. `save` reads the chart and saves the
+   * record of the device. Throws a `JoinStop` when the device cannot join any more.
+   */
+  enter: (save: (services: Services) => Promise<DeviceRecord>) => Promise<void>;
 }
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -137,7 +139,7 @@ function newRun<Step>({ onStep, onProblem }: View<Step>) {
 
 /** Invites a device of the user, or a partner who only reads the chart. */
 export function runInvite(
-  options: { host: InvitationHost; role: DeviceRecord['role']; appUrl: string } & View<InviteStep>
+  options: { host: InviteHost; role: DeviceRecord['role']; appUrl: string } & View<InviteStep>
 ): InvitationRun {
   const { host, role, appUrl } = options;
   const run = newRun(options);
@@ -190,14 +192,18 @@ export function runInvite(
 
 /** Joins the chart of an invitation link: `#invite=<id>.<secret>`. */
 export function runJoin(
-  options: { host: InvitationHost; fragment: string; rules: JoinRules } & View<JoinStep>
+  options: {
+    services: () => Promise<Services>;
+    fragment: string;
+    device: JoinDevice;
+  } & View<JoinStep>
 ): InvitationRun {
-  const { host, fragment, rules } = options;
+  const { services, fragment, device } = options;
   const run = newRun(options);
 
   const start = async () => {
-    const { relay, keyStore } = await host.services();
-    await rules.check(keyStore);
+    const { relay } = await services();
+    await device.check();
     const { parseInviteFragment } = await import('../domain/vault/invitation');
     const invitation = parseInviteFragment(fragment);
     if (!invitation) throw new JoinStop('badLink');
@@ -245,15 +251,11 @@ export function runJoin(
     await confirmed;
 
     run.show({ kind: 'joining', code: check.code, finishing: true });
-    await host.withSync(async services => {
-      await rules.check(services.keyStore);
-      rules.prepare();
-      await flow.finishJoin(services.relay, services.keyStore, join, check.offer, check.content);
-    });
+    await device.enter(ready =>
+      flow.finishJoin(ready.relay, ready.keyStore, join, check.offer, check.content)
+    );
     run.used();
     run.show({ kind: 'done' });
-    host.log({ kind: 'joined' });
-    void host.syncNow();
   };
 
   start().catch(error =>

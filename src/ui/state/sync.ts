@@ -54,7 +54,8 @@ const HELD = ['cancelled', 'busy', 'notSaved', 'notLoaded'] as const;
 /** Why the last sync did not finish, without an error of the vault: a key of `sync.held`. */
 export type SyncHeld = Extract<SyncReport, { status: 'skipped' }>['reason'] | (typeof HELD)[number];
 
-const heldOf = (outcome: SyncOutcome): SyncHeld | null =>
+/** Why a sync did not finish, or null: it finished, or the vault gave an error. */
+export const heldOf = (outcome: SyncOutcome): SyncHeld | null =>
   outcome.status === 'skipped'
     ? outcome.reason
     : (HELD.find(status => status === outcome.status) ?? null);

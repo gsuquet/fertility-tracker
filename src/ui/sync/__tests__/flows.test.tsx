@@ -15,7 +15,7 @@ import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { STORAGE_SYNC_CONFLICTS_KEY } from '../../../utils/storageKeys';
-import { ConflictsDialog, InviteDialog, JoinDialog, removeDemoDays } from '../flows';
+import { ConflictsDialog, InviteDialog, JoinDialog } from '../flows';
 
 vi.mock('../../../utils/signIn', async original => ({
   ...(await original<object>()),
@@ -542,22 +542,6 @@ describe('an expired sign-in after the join request', () => {
     renderJoin(relay, createMemoryKeyStore(), link);
     await typeName();
     await until(() => expect(within(joinDialog()).getByRole('alert')).toHaveTextContent('expired'));
-  });
-});
-
-describe('removeDemoDays', () => {
-  it('keeps the own days, and throws when the browser refuses the write', () => {
-    const demo = { id: 'demo_1', date: '2026-10-01' };
-    const mine = { id: 'mine', date: '2026-10-02' };
-    const apply = vi.fn(() => false);
-    removeDemoDays({ observations: (() => [mine]) as never, applySyncedObservations: apply });
-    expect(apply).not.toHaveBeenCalled();
-    expect(() =>
-      removeDemoDays({
-        observations: (() => [demo, mine]) as never,
-        applySyncedObservations: apply,
-      })
-    ).toThrow('refused');
   });
 });
 
