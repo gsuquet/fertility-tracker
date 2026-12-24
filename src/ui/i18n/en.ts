@@ -474,6 +474,8 @@ export const en = {
     version: 'Version {version} · {date}',
     whatsNew: 'What is new',
     releaseNotes: [
+      'An app lock with a passcode that encrypts your chart in this browser',
+      'Unlock with Face ID or a fingerprint',
       'A simpler Today screen with the day code first, and a ring for the whole cycle',
       'Insights as numbers and small charts',
       'Undo after you save or delete a day',

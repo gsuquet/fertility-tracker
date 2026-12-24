@@ -490,6 +490,8 @@ export const fr: Dictionary = {
     version: 'Version {version} · {date}',
     whatsNew: 'Nouveautés',
     releaseNotes: [
+      'Un verrou avec un code, qui chiffre votre tableau dans ce navigateur',
+      'Déverrouiller avec Face ID ou une empreinte',
       'Un écran Aujourd’hui plus simple, avec le code du jour d’abord et un anneau pour tout le cycle',
       'Les analyses en chiffres et en petits graphiques',
       'Annuler après avoir enregistré ou supprimé un jour',
