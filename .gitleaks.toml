@@ -11,4 +11,4 @@ paths = ['''^src/compat/fixtures/sync\.json$''']
 # whole file, and a real secret in it passes the scan
 [[allowlists]]
 description = "Public Access application tag in the Worker configuration"
-regexes = ['''^2c32f80205d52adf538484e633bb2538ca3b85ebaf6e65263e59ef75410e76a0$''']
+regexes = ['''^51310b5f84fe2327199e76833e178cb0da4fd218a7d70c508a5d36e16e45b9eb$''']

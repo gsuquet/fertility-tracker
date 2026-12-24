@@ -25,6 +25,7 @@ Cloudflare Access protects the application and the relay. Access signs a JWT for
 - The signature is RS256, with a public key of `https://<team domain>/cdn-cgi/access/certs` whose `kid` is the `kid` of the token. The relay keeps the keys for one hour. A token with an unknown `kid` loads the keys again.
 - `iss` is `https://<team domain>`, `aud` contains `ACCESS_AUD`, `exp` is in the future, and `nbf`, when present, is not.
 - `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are in `vars` in `wrangler.json`. They are identifiers, not secrets. The AUD tag must be of the Access application that covers the relay host. It is in Zero Trust, Access, Applications, the application, Overview. An application that you delete and make again has a new tag.
+- When more than one application lists the host, Access uses only one of them. To see its AUD tag, open `https://<relay host>/api/` without a sign-in: the `kid` in the address of the sign-in page is the tag. With another tag in `ACCESS_AUD`, each sync gets `401 access`.
 - `keep_vars` in `wrangler.json` keeps the variables of the dashboard at each deploy. Without it, a deploy deletes them. A value in `vars` replaces the value of the dashboard.
 - For `wrangler dev`, put `ACCESS_CHECK=off` and `RELAY_HOST=localhost` in a `.dev.vars` file, which Git ignores.
 
