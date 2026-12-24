@@ -68,9 +68,9 @@ describe('undoChange', () => {
       }
     });
 
-    it('leaves out a Peak Day that another device removed', () => {
+    it('gives back a Peak Day that went later, because a sync can have cleared it', () => {
       const added = [...before, day(C)];
-      expect(undoChange(before, added, [day(A), day(B), day(C)])).toEqual([day(A), day(B)]);
+      expect(undoChange(before, added, [day(A), day(B), day(C)])).toEqual(before);
     });
 
     it('keeps a new day that got the Peak Day later', () => {
@@ -118,13 +118,24 @@ describe('undoChange', () => {
         const two = [day(A, peak), day(B), start, day(D, peak)];
         const joined = [day(A, peak), day(B), day(D, peak)];
         expect(undoChange(two, joined, [day(A), day(B), day(D, peak)])).toEqual(two);
-        expect(peaks(undoChange(two, joined, [day(A), day(B), day(D)]))).toEqual([]);
+        expect(peaks(undoChange(two, joined, [day(A), day(B), day(D)]))).toEqual([A, D]);
       });
 
       it('gives it back when the change joined two cycles and the other one came later', () => {
         const old = [day(A, peak), start, day(D)];
         const joined = [day(A, peak), day(D)];
         expect(peaks(undoChange(old, joined, [day(A), day(D, peak)]))).toEqual([A, D]);
+      });
+
+      it('gives it back when the two are already in different cycles again', () => {
+        const two = [day(A, peak), day(B), start, day(D, peak)];
+        const noted = [day(A, peak), day(B), { ...start, notes: 'note' }, day(D, peak)];
+        expect(undoChange(two, noted, [day(A), ...noted.slice(1)])).toEqual(two);
+      });
+
+      it('gives it back when the change deleted the other one', () => {
+        const two = [day(A, peak), day(C, { ...peak, isCycleStart: true }), day(D)];
+        expect(undoChange(two, [day(A, peak), day(D)], [day(A), day(D)])).toEqual(two);
       });
 
       it('gives it back when the other one came from the change', () => {

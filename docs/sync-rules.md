@@ -147,7 +147,7 @@ A sync can run between a change and its Undo. `undoChange(before, after, current
 - A day that did not change since goes back to its version before the change. A day that another device wrote with the same content counts as a day that did not change.
 - A new day of the change that got the manual Peak Day since stays.
 - A day that changed since, also a new or a deleted day, stays as it is.
-- The manual Peak Day has its own comparison. One that came since wins in its cycle, then one that is still there. One that lost to another one of its cycle in a sync comes back when the undo puts the two in different cycles, or takes the other one away. One that went without another one in its cycle stays away.
+- The manual Peak Day has its own comparison. One that came since wins in its cycle, then one that is still there. One from before the change comes back in a cycle without another one, also when a sync cleared it: the list does not tell if the rule of one Peak Day in each cycle did it or a person. A Peak Day of another device that lost to the change in the merge does not come back, because this device never had it.
 
 `newSyncState(member, observations)` gives the state of a device that joins a vault. Its days come from `firstSyncDays()`, and it has no base.
 

@@ -45,15 +45,10 @@ export function undoChange(
     (a, b) => a.date.localeCompare(b.date)
   );
 
-  // The sync keeps one manual Peak Day in each cycle. A Peak Day that lost to another one can come
-  // back, because the undo can move or split them. Without another one, a device removed it.
+  // An old Peak Day also comes back when a sync cleared it: `current` does not tell if the rule of
+  // one Peak Day in each cycle did it or a person, and a lost Peak Day is worse than an extra one
   const lost = new Set([...thenPeaks].filter(date => !nowPeaks.has(date)));
-  const removed = new Set(
-    peaksByCycle(current, new Set([...lost, ...nowPeaks]))
-      .filter(dates => !dates.some(date => nowPeaks.has(date)))
-      .flat()
-  );
-  const peaks = new Set([...[...oldPeaks].filter(date => !removed.has(date)), ...gained]);
+  const peaks = new Set([...oldPeaks, ...gained]);
 
   // Peak Days that shared a cycle before the change, and that nothing changed since, stay together.
   // Else a later one wins, then a current one, then the last date, as in the sync.
