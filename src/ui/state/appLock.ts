@@ -10,6 +10,9 @@ import {
   writeStorage,
 } from '../../utils/storage';
 import { STORAGE_LOCK_KEY } from '../../utils/storageKeys';
+import { STORAGE_BLOCKED } from '../../utils/syncFailure';
+import type { KeyStore } from '../../sync/keyStore';
+import type { Sync } from './sync';
 
 export type AppLock = ReturnType<typeof createAppLock>;
 
@@ -22,15 +25,27 @@ export async function lockNow(): Promise<void> {
   window.location.reload();
 }
 
+/** The sync record, or null in a browser that blocks IndexedDB: the lock works without it. */
+const syncRecordOf = (keyStore: KeyStore) =>
+  keyStore.load().catch((error: unknown) => {
+    if (error instanceof Error && error.name === STORAGE_BLOCKED) return null;
+    throw error;
+  });
+
 /**
  * The app lock of Settings. The page is unlocked when the app runs: the lock screen came first.
  * The app locks after the chosen minutes in the background, and when another tab changes the lock.
  */
-export function createAppLock() {
+export function createAppLock(sync: Pick<Sync, 'withSync' | 'syncNow'>) {
   const [record, setRecord] = createSignal(readLockRecord());
   const save = (next: LockRecord) => {
     writeStorage(STORAGE_LOCK_KEY, JSON.stringify(next));
     setRecord(next);
+  };
+
+  /** Fails when another tab changed the lock: this tab must not write over the new record. */
+  const checkSameLock = () => {
+    if (readLockRecord()?.key !== record()?.key) throw new Error('The lock changed');
   };
 
   onSettled(() => {
@@ -61,19 +76,40 @@ export function createAppLock() {
     /** Encrypts the values of the app with a new key of the passcode. */
     async turnOn(passcode: string) {
       const { record: next, key } = await createLock(passcode);
-      // The record comes first: a turn-on that stops halfway ends at the next unlock
-      save(next);
-      await openLockedStorage(key);
+      // No sync of any tab runs at the same time: it could save its keys without encryption
+      await sync.withSync(async ({ keyStore }) => {
+        checkSameLock();
+        await syncRecordOf(keyStore);
+        try {
+          // The record comes first: a turn-on that stops halfway ends at the next unlock
+          writeStorage(STORAGE_LOCK_KEY, JSON.stringify(next));
+          if ((await openLockedStorage(key, next)) !== 'open') throw new Error('Not encrypted');
+          // With the lock on, this load encrypts the keys of the sync
+          await syncRecordOf(keyStore);
+        } catch (error) {
+          await closeLockedStorage();
+          removeStorage(STORAGE_LOCK_KEY);
+          throw error;
+        }
+      });
+      setRecord(next);
+      // This sync replaces the access token that was on the disk without encryption
+      void sync.syncNow();
     },
     /** Writes the values plain again, then deletes the record. */
     async turnOff() {
-      await closeLockedStorage();
-      removeStorage(STORAGE_LOCK_KEY);
+      await sync.withSync(async ({ keyStore }) => {
+        checkSameLock();
+        const device = await syncRecordOf(keyStore);
+        if (device) await keyStore.savePlain(device);
+        await closeLockedStorage();
+        removeStorage(STORAGE_LOCK_KEY);
+      });
       setRecord(null);
     },
     setAfter(after: LockAfter) {
       const current = record();
-      if (current) save({ ...current, after });
+      if (current && readLockRecord()?.key === current.key) save({ ...current, after });
     },
     lockNow,
   };

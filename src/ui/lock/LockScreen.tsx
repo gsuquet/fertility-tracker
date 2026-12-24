@@ -1,7 +1,8 @@
-import { Show, createEffect, createSignal } from 'solid-js';
+import { Show, createEffect, createSignal, onSettled } from 'solid-js';
 import { unlock } from '../../domain/appLock';
 import type { LockRecord } from '../../domain/appLock';
 import { eraseDevice } from '../../utils/eraseDevice';
+import { STORAGE_LOCK_KEY } from '../../utils/storageKeys';
 import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { createI18n } from '../i18n/i18n';
@@ -29,6 +30,15 @@ export function LockScreen(props: {
       document.documentElement.lang = language;
     }
   );
+
+  onSettled(() => {
+    // Another tab turned the lock off or changed it: the page starts again from the new record
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_LOCK_KEY || event.key === null) window.location.reload();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  });
 
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();

@@ -25,14 +25,15 @@ export function renderWithApp(
   let app!: App;
   const result = render(() => {
     const data = overrides.data ?? createCycleData();
+    const sync = overrides.sync ?? createSync(data, load);
     app = {
       i18n: createI18n(),
       data,
       backups: createAutoBackups(data),
-      sync: createSync(data, load),
+      sync,
       nav: createNav(),
       theme: createTheme(),
-      lock: createAppLock(),
+      lock: createAppLock(sync),
       ...overrides,
     };
     return <AppContext value={app}>{ui()}</AppContext>;

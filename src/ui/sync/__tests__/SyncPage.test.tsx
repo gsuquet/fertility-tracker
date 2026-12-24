@@ -180,6 +180,7 @@ describe('DevicesPage', () => {
         broken = true;
         throw new Error('quota');
       },
+      savePlain: async () => undefined,
       clear: async () => undefined,
     };
     open('devices', createRelayHarness().relay, keyStore);

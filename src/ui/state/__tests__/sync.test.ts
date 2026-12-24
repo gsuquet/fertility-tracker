@@ -1,4 +1,5 @@
 import { createRoot, createSignal, flush } from 'solid-js';
+import { createLock } from '../../../domain/appLock';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { serializeObservations } from '../../../domain/storageFormat';
 import { createVault, vaultStoreOf } from '../../../sync/deviceVault';
@@ -8,14 +9,21 @@ import { joinMember } from '../../../test/joinMember';
 import { createMemoryKeyStore, createRelayHarness } from '../../../test/relayHarness';
 import type { Observation } from '../../../types/crms';
 import {
+  closeLockedStorage,
+  flushStorage,
+  openLockedStorage,
+  readStorage,
+  writeStorage,
+} from '../../../utils/storage';
+import {
   STORAGE_LAST_SYNC_AT_KEY,
+  STORAGE_LOCK_KEY,
   STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
   STORAGE_SYNC_ACTIVITY_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
   STORAGE_SYNC_STATE_KEY,
 } from '../../../utils/storageKeys';
-import { checkStoredMark } from '../../../utils/syncTrust';
 import { createCycleData } from '../cycleData';
 import type { CycleData } from '../cycleData';
 import { CHANGE_SYNC_DELAY_MS, VISIBLE_SYNC_INTERVAL_MS, createSync } from '../sync';
@@ -72,7 +80,7 @@ describe('createSync', () => {
       dispose,
     }));
     await expect(sync.services()).resolves.toHaveProperty('relay');
-    await expect(sync.syncNow()).resolves.toEqual({ sent: false, skipped: false, error: null });
+    await expect(sync.syncNow()).resolves.toEqual({ status: 'notLoaded' });
     dispose();
   });
 
@@ -99,6 +107,48 @@ describe('createSync', () => {
     await until(() => expect(sync.activity()[0]).toMatchObject({ kind: 'received', n: 1 }));
     await vi.advanceTimersByTimeAsync(CHANGE_SYNC_DELAY_MS + 100);
     expect(runs.count).toBe(1);
+    dispose();
+  });
+
+  it('does not sync again after a sync that changes nothing', async () => {
+    const { load, runs } = await setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { sync, dispose } = start(load);
+    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
+    await vi.advanceTimersByTimeAsync(CHANGE_SYNC_DELAY_MS + 100);
+    expect(runs.count).toBe(1);
+    dispose();
+  });
+
+  it('keeps the wait of a change when a sync that changes nothing ends', async () => {
+    const { load, runs, services, vault } = await setup();
+    const { sync, data, dispose } = start(load);
+    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>(resolve => (release = resolve));
+    const runSync = services.runner.runSync;
+    services.runner = {
+      ...services.runner,
+      runSync: async input => {
+        const result = await runSync(input);
+        await blocked;
+        return result;
+      },
+    };
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const quiet = sync.syncNow();
+    await until(() => expect(runs.count).toBe(2));
+    data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
+    flush();
+    release();
+    await quiet;
+    flush();
+    await vi.advanceTimersByTimeAsync(CHANGE_SYNC_DELAY_MS + 100);
+    expect(runs.count).toBe(3);
+    const store = await vault();
+    await vi.waitFor(async () => expect((await store.read())?.days).toHaveLength(1));
+    // The next test must not get the writes of this sync
+    await sync.withSync(async () => undefined);
     dispose();
   });
 
@@ -203,55 +253,42 @@ describe('createSync', () => {
   });
 
   it('notes the days that lost a conflict', async () => {
-    const { load, services } = await setup();
-    const finishSync = services.runner.finishSync;
-    services.runner = {
-      ...services.runner,
-      finishSync: (result, input) => {
-        const saved = finishSync(result, input);
-        localStorage.setItem(
-          STORAGE_SYNC_CONFLICTS_KEY,
-          serializeConflicts([{ date: '2026-10-01', day: { bleeding: 'H' }, clock }])
-        );
-        return saved;
-      },
-    };
-    const { sync, dispose } = start(load);
-    await until(() => expect(sync.activity()[0]).toMatchObject({ kind: 'conflict', n: 1 }));
+    const { load, vault } = await setup();
+    const { sync, data, dispose } = start(load);
+    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
+    data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
+    flush();
+    const store = await vault();
+    const read = await store.read();
+    const later = { ...clock, time: Date.now() + 60_000 };
+    await store.write(
+      [{ date: '2026-10-01', day: { bleeding: 'M' }, clock: later }],
+      read?.etag ?? null
+    );
+    await sync.syncNow();
+    flush();
+    expect(sync.activity()[0]).toMatchObject({ kind: 'conflict', n: 1 });
     expect(sync.conflicts()).toHaveLength(1);
     dispose();
   });
 
-  it('skips a list that cannot sync, or that another tab changed', async () => {
-    const { load, runs } = await setup();
-    const [saveFailed, setSaveFailed] = createSignal(true);
+  it('keeps the last error and notes nothing when the list cannot sync', async () => {
+    const { load, failWhen } = await setup();
+    const [saveFailed, setSaveFailed] = createSignal(false);
     const real = createRoot(() => createCycleData());
-    const fake = { ...real, saveFailed } as CycleData;
-    const { sync, dispose } = start(load, fake);
-    await until(() => expect(sync.hasRecord()).toBe(true));
-    await expect(sync.syncNow()).resolves.toEqual({ sent: false, skipped: true, error: null });
-    setSaveFailed(false);
+    const { sync, dispose } = start(load, { ...real, saveFailed } as CycleData);
+    failWhen(() => true);
+    await sync.syncNow();
     flush();
-    localStorage.setItem(STORAGE_OBSERVATIONS_KEY, '[{"date":"2026-10-09"}]');
-    await expect(sync.syncNow()).resolves.toEqual({ sent: false, skipped: false, error: null });
-    expect(runs.count).toBe(0);
-    dispose();
-  });
-
-  it('forgets the sync state when a version without the sync wrote the list during the sync', async () => {
-    const { load, services } = await setup();
-    const runSync = services.runner.runSync;
-    services.runner = {
-      ...services.runner,
-      runSync: async input => {
-        const result = await runSync(input);
-        checkStoredMark('a list without its mark');
-        return result;
-      },
-    };
-    const { sync, dispose } = start(load);
-    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
-    expect(localStorage.getItem(STORAGE_SYNC_STATE_KEY)).toBeNull();
+    expect(sync.lastError()?.reason).toBe('relay');
+    const noted = sync.activity();
+    failWhen(null);
+    setSaveFailed(true);
+    flush();
+    await expect(sync.syncNow()).resolves.toEqual({ status: 'skipped', reason: 'saveFailed' });
+    flush();
+    expect(sync.lastError()?.reason).toBe('relay');
+    expect(sync.activity()).toEqual(noted);
     dispose();
   });
 
@@ -285,7 +322,7 @@ describe('createSync', () => {
     expect(data.observations()).toEqual([]);
     expect(kinds(sync)).toEqual(['read']);
     failWhen(() => true);
-    await expect(sync.syncNow()).resolves.toMatchObject({ sent: false });
+    await expect(sync.syncNow()).resolves.toMatchObject({ status: 'error' });
     flush();
     expect(kinds(sync)).toEqual(['error', 'read']);
     dispose();
@@ -388,5 +425,31 @@ describe('createSync', () => {
       ['2026-10-01', 'M', true],
     ]);
     dispose();
+  });
+
+  it('forgets the sync state when the encrypted days or the encrypted state do not save', async () => {
+    const { record, key } = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+    await openLockedStorage(key, record);
+    const { load } = await setup();
+    const { sync, dispose } = start(load);
+    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
+    await flushStorage();
+    const failed = async (name: string) => {
+      writeStorage(STORAGE_SYNC_STATE_KEY, '{}');
+      await flushStorage();
+      writeStorage(name, '[]');
+      const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      });
+      expect(await flushStorage()).toBe(false);
+      full.mockRestore();
+      return readStorage(STORAGE_SYNC_STATE_KEY);
+    };
+    expect(await failed(STORAGE_SYNC_ACTIVITY_KEY)).toBe('{}');
+    expect(await failed(STORAGE_OBSERVATIONS_KEY)).toBeNull();
+    expect(await failed(STORAGE_SYNC_STATE_KEY)).toBeNull();
+    dispose();
+    await closeLockedStorage();
   });
 });
