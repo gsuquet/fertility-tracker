@@ -18,7 +18,7 @@ import { RestorePage } from './restorePage';
 import { DevicesPage, PartnerPage } from '../sync/SyncPage';
 import { Group, Row, Toggle, useAgo } from './rows';
 import { useLayer } from '../state/history';
-import type { DeleteRefusal } from '../state/sync';
+import type { DeleteRefusal } from '../state/sharedChart';
 import './settings.css';
 
 export type SettingsPage =
@@ -105,7 +105,7 @@ function Status() {
 
 /** Delete all data on a synced device: on this device only, which leaves the sync, or on all. */
 function DeleteShared(props: { onDelete: () => void; onCancel: () => void }) {
-  const { i18n, data, sync } = useApp();
+  const { i18n, data, sharedChart } = useApp();
   const t = () => i18n.dict().settings;
   const [working, setWorking] = createSignal(false);
   const [refusal, setRefusal] = createSignal<DeleteRefusal | null>(null);
@@ -162,7 +162,7 @@ function DeleteShared(props: { onDelete: () => void; onCancel: () => void }) {
           type="button"
           class="button-danger"
           aria-disabled={working() ? 'true' : 'false'}
-          onClick={() => void run(sync.leave)}
+          onClick={() => void run(sharedChart.leave)}
         >
           {working() ? i18n.dict().sync.working : t().deleteThis}
         </button>
@@ -170,7 +170,7 @@ function DeleteShared(props: { onDelete: () => void; onCancel: () => void }) {
           type="button"
           class="button-danger"
           aria-disabled={working() ? 'true' : 'false'}
-          onClick={() => void run(sync.prepareSharedDelete)}
+          onClick={() => void run(sharedChart.prepareDelete)}
         >
           {t().deleteEvery}
         </button>
@@ -190,7 +190,7 @@ function DeleteShared(props: { onDelete: () => void; onCancel: () => void }) {
 }
 
 function Home() {
-  const { i18n, data, nav, theme, backups, lock, sync } = useApp();
+  const { i18n, data, nav, theme, backups, lock, sharedChart } = useApp();
   const t = () => i18n.dict().settings;
   const [asking, setAsking] = createSignal<'delete' | 'deleteShared' | 'erase' | null>(null);
   const open = (page: SettingsPage) => () => nav.openSettings(page);
@@ -204,14 +204,15 @@ function Home() {
     setAsking(null);
     nav.showToast(t().deleted, () => data.restore(before));
   };
-  const askDelete = async () => setAsking((await sync.isShared()) ? 'deleteShared' : 'delete');
+  const askDelete = async () =>
+    setAsking((await sharedChart.isShared()) ? 'deleteShared' : 'delete');
   let confirming = false;
   const confirmDelete = async () => {
     // After a second tap, Undo would bring back the empty chart
     if (confirming) return;
     confirming = true;
     // Another tab can turn on the sync while the question shows
-    if (await sync.isShared()) setAsking('deleteShared');
+    if (await sharedChart.isShared()) setAsking('deleteShared');
     else removeAll();
     confirming = false;
   };

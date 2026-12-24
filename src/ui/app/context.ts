@@ -4,6 +4,7 @@ import type { AppLock } from '../state/appLock';
 import type { AutoBackups } from '../state/autoBackups';
 import type { CycleData } from '../state/cycleData';
 import type { Nav } from '../state/nav';
+import type { SharedChart } from '../state/sharedChart';
 import type { Sync } from '../state/sync';
 import type { Theme } from '../state/theme';
 
@@ -14,6 +15,7 @@ export interface App {
   theme: Theme;
   backups: AutoBackups;
   sync: Sync;
+  sharedChart: SharedChart;
   lock: AppLock;
 }
 
