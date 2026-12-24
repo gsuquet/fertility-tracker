@@ -1,22 +1,9 @@
 /** Removal of a member, a new recovery code and a recovery with the code. */
-import { fromBase64Url, randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
-import {
-  lookupObjectContext,
-  recoveryBlobContext,
-  unwrapWithKey,
-  wrapWithKey,
-} from '../domain/vault/keyWrap';
-import type { SealedBytes } from '../domain/vault/keyWrap';
-import {
-  deriveRecoveryValues,
-  formatRecoveryCode,
-  newRecoverySecret,
-  parseRecoveryCode,
-} from '../domain/vault/recoveryCode';
+import { randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
+import { lookupCopyOf, newRecoveryMember, readRecoveryCode } from '../domain/vault/recoveryMember';
 import { readVaultObject } from '../domain/vault/vaultObject';
 import {
   VaultError,
-  lookupCopyOf,
   memberFor,
   memberNames,
   openSession,
@@ -35,14 +22,6 @@ const hashOf = async (text: string) => toBase64Url(await sha256(utf8(text)));
 const rawPublicKey = async (key: CryptoKey) =>
   toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
 const changed = () => new VaultError('relay', { status: 412, error: 'changed' });
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
 
 /** A record saver in memory, for the record of the recovery member, which the device never saves. */
 const memorySaver = (): RecordSaver => ({ save: async () => {} });
@@ -180,50 +159,23 @@ async function replaceRecovery(
   const { record } = session;
   const old = lookupCopyOf(keys.lookupCopy);
   if (!old) throw new VaultError('keys');
-  const { vaultId } = record;
-  const secret = newRecoverySecret();
-  const values = await deriveRecoveryValues(secret);
-  const pair = await crypto.subtle.generateKey(ECDH, true, ['deriveBits']);
-  const recoveryId = newId(8);
-  const lookupObject = JSON.stringify(
-    await wrapWithKey(utf8(vaultId), values.lookupKey, lookupObjectContext(values.lookupId))
-  );
+  const recovery = await newRecoveryMember(record.vaultId);
   const created = await relay.putRecovery(
-    values.lookupId,
+    recovery.lookupId,
     record.token,
-    vaultId,
-    lookupObject,
+    record.vaultId,
+    recovery.lookupObject,
     null
   );
   if (!created.ok) throw new VaultError('relay', created);
-  const privateKey = toBase64Url(
-    new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey))
-  );
-  const recoveryBlob = async (signingPublicKey: string, counter: number): Promise<SealedBytes> =>
-    wrapWithKey(
-      utf8(JSON.stringify({ privateKey, signingPublicKey, counter })),
-      values.wrappingKey,
-      recoveryBlobContext(vaultId, values.lookupId)
-    );
   const written = await writeRekeyed(relay, keyStore, session, keys, {
     remove: [old.memberId, ...remove],
-    add: [
-      {
-        id: recoveryId,
-        role: 'owner',
-        publicKey: await rawPublicKey(pair.publicKey),
-        tokenHash: await hashOf(values.accessToken),
-      },
-    ],
     rotateSigning: true,
-    lookupCopy: utf8(
-      JSON.stringify({ lookupId: values.lookupId, object: lookupObject, memberId: recoveryId })
-    ),
-    recoveryBlob,
+    recovery,
   });
   if (!written) throw changed();
   await relay.deleteRecovery(old.lookupId, record.token);
-  return { record: written.record, recoveryCode: await formatRecoveryCode(secret) };
+  return { record: written.record, recoveryCode: recovery.code };
 }
 
 /** Adds this device to the vault with the recovery code and its name, then makes a new code. */
@@ -233,51 +185,30 @@ export async function recoverWithCode(
   code: string,
   name: string
 ): Promise<{ record: DeviceRecord; recoveryCode: string }> {
-  const secret = await parseRecoveryCode(code);
-  if (!secret) throw new VaultError('code');
-  const values = await deriveRecoveryValues(secret);
-  const lookup = await relay.getRecovery(values.lookupId);
+  const recovery = await readRecoveryCode(code);
+  if (!recovery) throw new VaultError('code');
+  const lookup = await relay.getRecovery(recovery.lookupId);
   if (!lookup.ok) throw new VaultError('relay', lookup);
-  const vaultBytes = await unwrapWithKey(
-    parseJson(lookup.text) as SealedBytes,
-    values.lookupKey,
-    lookupObjectContext(values.lookupId)
-  ).catch(() => null);
-  if (!vaultBytes) throw new VaultError('code');
-  const vaultId = new TextDecoder().decode(vaultBytes);
+  const found = await recovery.openLookup(lookup.text);
+  if (!found) throw new VaultError('code');
+  const { vaultId } = found;
 
-  const vault = await relay.getVault(vaultId, values.accessToken);
+  const vault = await relay.getVault(vaultId, recovery.accessToken);
   if (!vault.ok) throw new VaultError('relay', vault);
   const read = readVaultObject(vault.text);
-  const tokenHash = await hashOf(values.accessToken);
-  const entry = read?.header.keyring.find(member => member.tokenHash === tokenHash);
-  if (!read?.header.recoveryBlob || !entry) throw new VaultError('removed');
-  const blobBytes = await unwrapWithKey(
-    read.header.recoveryBlob,
-    values.wrappingKey,
-    recoveryBlobContext(vaultId, values.lookupId)
-  );
-  const blob = blobBytes
-    ? (parseJson(new TextDecoder().decode(blobBytes)) as Record<string, unknown> | undefined)
-    : undefined;
-  const pkcs8 = fromBase64Url(blob?.privateKey);
-  if (!pkcs8 || typeof blob?.signingPublicKey !== 'string' || typeof blob.counter !== 'number')
-    throw new VaultError('keys');
-  const recoveryKey = await crypto.subtle
-    .importKey('pkcs8', pkcs8, ECDH, false, ['deriveBits'])
-    .catch(() => null);
-  if (!recoveryKey) throw new VaultError('keys');
+  const opened = read ? await found.openMember(read.header) : 'removed';
+  if (typeof opened === 'string') throw new VaultError(opened);
 
   const temporary = memorySaver();
   const session = await openSession(relay, temporary, {
     vaultId,
-    memberId: entry.id,
+    memberId: opened.memberId,
     role: 'owner',
-    token: values.accessToken,
-    privateKey: recoveryKey,
-    publicKey: entry.publicKey,
-    trustedSigningKey: blob.signingPublicKey,
-    last: { counter: blob.counter },
+    token: recovery.accessToken,
+    privateKey: opened.privateKey,
+    publicKey: opened.publicKey,
+    trustedSigningKey: opened.signingPublicKey,
+    last: { counter: opened.counter },
   });
   const keys = await ownerKeys(session);
   const device = await crypto.subtle.generateKey(ECDH, false, ['deriveBits']);
@@ -286,12 +217,9 @@ export async function recoverWithCode(
   const publicKey = await rawPublicKey(device.publicKey);
   // The recovery member has no lookup copy. The device gets one, so that it can make a new code
   // later when the new code below fails.
-  const lookupCopy = utf8(
-    JSON.stringify({ lookupId: values.lookupId, object: lookup.text, memberId: entry.id })
-  );
   const member = await memberFor(
     session,
-    { ...keys, lookupCopy },
+    { ...keys, lookupCopy: opened.lookupCopy },
     {
       id: memberId,
       role: 'owner',
