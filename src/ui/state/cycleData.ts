@@ -27,6 +27,7 @@ import {
   STORAGE_BACKUP_SNOOZED_UNTIL_KEY as SNOOZE_KEY,
   STORAGE_LAST_BACKUP_KEY as LAST_BACKUP_KEY,
   STORAGE_LAST_SYNC_KEY as LAST_SYNC_KEY,
+  STORAGE_LOG_DRAFT_KEY as LOG_DRAFT_KEY,
   STORAGE_OBSERVATIONS_KEY as STORAGE_KEY,
   STORAGE_RECOVERY_KEY as RECOVERY_KEY,
   STORAGE_UNDO_KEY as UNDO_KEY,
@@ -158,6 +159,7 @@ export function createCycleData() {
     /** Deletes the days. Only the undo that it returns keeps them, in memory. */
     clearAllData() {
       removeStorage(RECOVERY_KEY);
+      removeStorage(LOG_DRAFT_KEY);
       setRecoveryData(null);
       return replaceAll([]);
     },

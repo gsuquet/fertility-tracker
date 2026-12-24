@@ -1,5 +1,6 @@
 import { createSignal, untrack } from 'solid-js';
 import { runViewTransition } from './transition';
+import type { Observation } from '../../types/crms';
 import { getTodayStr } from '../../utils/dateUtils';
 
 export type Tab = 'today' | 'chart' | 'calendar' | 'insights';
@@ -24,6 +25,7 @@ export function createNav() {
   const [tab, setTab] = createSignal<Tab>(parseTabHash(window.location.hash));
   const [selected, setSelected] = createSignal(getTodayStr());
   const [logDate, setLogDate] = createSignal<string | null>(null);
+  const [logDraft, setLogDraft] = createSignal<Observation | null>(null);
   const [guide, setGuide] = createSignal<GuideKey | null>(null);
   const [settings, setSettings] = createSignal<string | null>(null);
   const [toast, setToast] = createSignal<Toast | null>(null);
@@ -32,6 +34,8 @@ export function createNav() {
     tab,
     selected,
     logDate,
+    /** The day that the form starts with, when it is not the saved day. */
+    logDraft,
     guide,
     settings,
     toast,
@@ -53,7 +57,10 @@ export function createNav() {
       else runViewTransition(update, TABS.indexOf(next) > TABS.indexOf(from) ? 'forward' : 'back');
     },
     select: (date: string) => setSelected(date),
-    openLog: (date: string) => setLogDate(date),
+    openLog(date: string, draft: Observation | null = null) {
+      setLogDraft(draft);
+      setLogDate(date);
+    },
     closeLog: () => setLogDate(null),
     openGuide: (key: GuideKey) => setGuide(key),
     closeGuide: () => setGuide(null),
