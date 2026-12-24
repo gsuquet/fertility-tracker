@@ -367,6 +367,8 @@ export const en = {
     forgotTitle: 'Erase this device?',
     forgotBody:
       'Without the passcode, nobody can read the chart on this device, not even the app. You can erase this device, then restore a backup file or join your sync again.',
+    passkey: 'Unlock with Face ID or fingerprint',
+    passkeyFailed: 'Face ID or the fingerprint did not unlock. Use the passcode.',
     erase: 'Erase',
   },
   settings: {
@@ -397,6 +399,19 @@ export const en = {
       offBody: 'Your chart is stored without encryption in this browser again.',
       offOk: 'Turn off',
       failed: 'The app lock could not be changed. Try again.',
+      passkeyTitle: 'Face ID or fingerprint',
+      passkeyIntro:
+        'Unlock with Face ID, Touch ID, a fingerprint or Windows Hello. The passcode still works.',
+      passkeyPasscode: 'Your passcode',
+      passkeyTurnOn: 'Use Face ID or fingerprint',
+      passkeyWorking: 'Waiting for the device…',
+      passkeyWrong: 'Wrong passcode.',
+      passkeyDevice:
+        'This device could not make a passkey that unlocks the app. Keep using the passcode.',
+      passkeyOn: 'Face ID or the fingerprint unlocks the app.',
+      passkeyTurnOff: 'Stop using Face ID or fingerprint',
+      passkeyNote:
+        'The phone’s own PIN or password also unlocks the passkey, so anyone who knows it can open the app. Somebody could also hold the phone to your face or finger more easily than learn your passcode. The passkey can sync to your other devices through iCloud Keychain or Google Password Manager.',
       limits:
         'The lock protects the chart when somebody else opens the app or copies the browser data. It does not protect against harmful software on an unlocked device.',
     },

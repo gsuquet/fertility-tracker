@@ -1,7 +1,9 @@
 import { render, screen, within } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { flush } from 'solid-js';
-import { createLock } from '../../../domain/appLock';
+import { createLock, unlockBytes, withPasskey } from '../../../domain/appLock';
+import { installFakePasskeys, removeFakePasskeys } from '../../../test/fakePasskeys';
+import { createPasskey } from '../../../utils/passkey';
 import { STORAGE_LANGUAGE_KEY, STORAGE_LOCK_KEY } from '../../../utils/storageKeys';
 import { LockScreen } from '../LockScreen';
 
@@ -58,6 +60,68 @@ describe('LockScreen', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Erase' }));
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
     expect(localStorage.getItem(STORAGE_LOCK_KEY)).toBeNull();
+  });
+
+  it('unlocks with Face ID or a fingerprint, and says when it fails', async () => {
+    installFakePasskeys();
+    const { record } = await createLock(PASSCODE);
+    const raw = (await unlockBytes(record, PASSCODE)) as Uint8Array<ArrayBuffer>;
+    const withKey = await withPasskey(record, raw, (await createPasskey('Fertility tracker'))!);
+    const onUnlock = vi.fn(async () => undefined);
+    render(() => <LockScreen record={withKey} onUnlock={onUnlock} />);
+    flush();
+    installFakePasskeys({ refuse: true });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Unlock with Face ID or fingerprint' })
+    );
+    await vi.waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('did not unlock. Use the passcode.')
+    );
+    // A passkey that gives no secret does not unlock either
+    installFakePasskeys({ noSecretAtGet: true });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Unlock with Face ID or fingerprint' })
+    );
+    await vi.waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Unlock with Face ID or fingerprint' })
+      ).toBeEnabled()
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('did not unlock. Use the passcode.');
+    expect(onUnlock).not.toHaveBeenCalled();
+    installFakePasskeys();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Unlock with Face ID or fingerprint' })
+    );
+    await vi.waitFor(() => expect(onUnlock).toHaveBeenCalledOnce());
+    removeFakePasskeys();
+  });
+
+  it('does not unlock with a passkey that gives another secret', async () => {
+    installFakePasskeys();
+    const { record } = await createLock(PASSCODE);
+    const raw = (await unlockBytes(record, PASSCODE)) as Uint8Array<ArrayBuffer>;
+    const withKey = await withPasskey(record, raw, (await createPasskey('Fertility tracker'))!);
+    // The fake gives each passkey id its own secret
+    const other = { ...withKey, passkey: { ...withKey.passkey!, id: 'BQYH' } };
+    const onUnlock = vi.fn(async () => undefined);
+    render(() => <LockScreen record={other} onUnlock={onUnlock} />);
+    flush();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Unlock with Face ID or fingerprint' })
+    );
+    await vi.waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('did not unlock. Use the passcode.')
+    );
+    expect(onUnlock).not.toHaveBeenCalled();
+    removeFakePasskeys();
+  });
+
+  it('shows no Face ID button without a passkey', async () => {
+    const { record } = await createLock(PASSCODE);
+    render(() => <LockScreen record={record} onUnlock={async () => undefined} />);
+    flush();
+    expect(screen.queryByRole('button', { name: 'Unlock with Face ID or fingerprint' })).toBeNull();
   });
 
   it('starts again when another tab turns the lock off or changes it', async () => {

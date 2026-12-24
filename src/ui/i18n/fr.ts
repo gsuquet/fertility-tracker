@@ -381,6 +381,8 @@ export const fr: Dictionary = {
     forgotTitle: 'Effacer cet appareil ?',
     forgotBody:
       'Sans le code, personne ne peut lire le tableau de cet appareil, pas même l’application. Vous pouvez effacer cet appareil, puis restaurer un fichier de sauvegarde ou rejoindre à nouveau votre synchronisation.',
+    passkey: 'Déverrouiller avec Face ID ou l’empreinte',
+    passkeyFailed: 'Face ID ou l’empreinte n’a pas déverrouillé. Utilisez le code.',
     erase: 'Effacer',
   },
   settings: {
@@ -411,6 +413,19 @@ export const fr: Dictionary = {
       offBody: 'Votre tableau est à nouveau enregistré sans chiffrement dans ce navigateur.',
       offOk: 'Désactiver',
       failed: 'Le verrou n’a pas pu être modifié. Réessayez.',
+      passkeyTitle: 'Face ID ou empreinte',
+      passkeyIntro:
+        'Déverrouillez avec Face ID, Touch ID, une empreinte ou Windows Hello. Le code fonctionne toujours.',
+      passkeyPasscode: 'Votre code',
+      passkeyTurnOn: 'Utiliser Face ID ou l’empreinte',
+      passkeyWorking: 'En attente de l’appareil…',
+      passkeyWrong: 'Code incorrect.',
+      passkeyDevice:
+        'Cet appareil n’a pas pu créer une clé d’accès qui déverrouille l’application. Continuez avec le code.',
+      passkeyOn: 'Face ID ou l’empreinte déverrouille l’application.',
+      passkeyTurnOff: 'Ne plus utiliser Face ID ou l’empreinte',
+      passkeyNote:
+        'Le code ou le mot de passe du téléphone ouvre aussi la clé d’accès : qui le connaît peut ouvrir l’application. Quelqu’un pourrait aussi approcher le téléphone de votre visage ou de votre doigt plus facilement que connaître votre code. La clé d’accès peut se synchroniser avec vos autres appareils par le trousseau iCloud ou le gestionnaire de mots de passe de Google.',
       limits:
         'Le verrou protège le tableau quand quelqu’un d’autre ouvre l’application ou copie les données du navigateur. Il ne protège pas contre un logiciel malveillant sur un appareil déverrouillé.',
     },

@@ -2,6 +2,7 @@ import { createRoot, flush } from 'solid-js';
 import { createLock, isSealed } from '../../../domain/appLock';
 import { closeLockedStorage, readStorage, writeStorage } from '../../../utils/storage';
 import { STORAGE_LOCK_KEY, STORAGE_OBSERVATIONS_KEY } from '../../../utils/storageKeys';
+import { installFakePasskeys, removeFakePasskeys } from '../../../test/fakePasskeys';
 import { createFakeIndexedDb } from '../../../test/fakeIndexedDb';
 import { createRelayHarness } from '../../../test/relayHarness';
 import { limitStorage } from '../../../test/storageQuota';
@@ -109,6 +110,46 @@ describe('createAppLock', () => {
     expect(reload).not.toHaveBeenCalled();
     window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_LOCK_KEY }));
     expect(reload).toHaveBeenCalledOnce();
+    dispose();
+  });
+
+  it('adds a passkey after the passcode, and removes it', async () => {
+    installFakePasskeys();
+    const { lock, dispose } = start();
+    flush();
+    await lock.turnOn('482913');
+    expect(await lock.addPasskey('000000', 'Fertility tracker')).toBe('passcode');
+    expect(await lock.addPasskey('482913', 'Fertility tracker')).toBe('added');
+    expect(readLockRecord()?.passkey).toBeDefined();
+    lock.setAfter(1);
+    expect(readLockRecord()?.passkey).toBeDefined();
+    lock.removePasskey();
+    expect(readLockRecord()?.passkey).toBeUndefined();
+    installFakePasskeys({ refuse: true });
+    expect(await lock.addPasskey('482913', 'Fertility tracker')).toBe('device');
+    removeFakePasskeys();
+    dispose();
+  });
+
+  it('never writes a passkey over the lock of another tab', async () => {
+    installFakePasskeys();
+    const { lock, dispose } = start();
+    flush();
+    await lock.turnOn('482913');
+    const mine = localStorage.getItem(STORAGE_LOCK_KEY);
+    const other = JSON.stringify((await createLock('of another tab')).record);
+    // The other tab changes the lock while the device asks for the face or finger
+    const adding = lock.addPasskey('482913', 'Fertility tracker');
+    localStorage.setItem(STORAGE_LOCK_KEY, other);
+    await expect(adding).rejects.toThrow('The lock changed');
+    expect(localStorage.getItem(STORAGE_LOCK_KEY)).toBe(other);
+    await expect(lock.addPasskey('482913', 'Fertility tracker')).rejects.toThrow(
+      'The lock changed'
+    );
+    lock.removePasskey();
+    expect(localStorage.getItem(STORAGE_LOCK_KEY)).toBe(other);
+    localStorage.setItem(STORAGE_LOCK_KEY, mine as string);
+    removeFakePasskeys();
     dispose();
   });
 
