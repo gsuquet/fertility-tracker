@@ -23,6 +23,8 @@ export interface MergeResult {
   changedDates: string[];
   /** The dates where the merge deletes a day of the device. */
   deletedDates: string[];
+  /** The dates of the device that lost their manual Peak Day to another one of their cycle. */
+  displacedPeaks: string[];
 }
 
 /** True when the local clock wins. A local clock with time 0 (a first sync) always loses. */
@@ -44,6 +46,9 @@ const mergePeak = (local?: PeakState, remote?: PeakState): PeakState | undefined
 const dayOf = (entry: VaultDay | undefined): SyncDay | null => entry?.day ?? null;
 const hasPeak = (entry: VaultDay | undefined): boolean =>
   entry?.day != null && entry.peak?.value === true;
+
+const samePeakClock = (a: VaultDay, b: VaultDay): boolean =>
+  compareClocks((a.peak as PeakState).clock, (b.peak as PeakState).clock) === 0;
 
 /** A cycle with two or more manual Peak Days keeps the one with the later clock. */
 const keepOnePeakInEachCycle = (days: VaultDay[]): void => {
@@ -119,14 +124,19 @@ export function mergeDays(
 
   const changedDates: string[] = [];
   const deletedDates: string[] = [];
+  const displacedPeaks: string[] = [];
   for (const entry of days) {
     const before = localOf.get(entry.date);
     if (!sameDay(dayOf(before), entry.day) || hasPeak(before) !== hasPeak(entry)) {
       changedDates.push(entry.date);
     }
     if (dayOf(before) !== null && entry.day === null) deletedDates.push(entry.date);
+    // A Peak Day that lost keeps its clock. One that a person removed has a later clock.
+    if (hasPeak(before) && !hasPeak(entry) && samePeakClock(before as VaultDay, entry)) {
+      displacedPeaks.push(entry.date);
+    }
   }
-  return { days, conflicts, changedDates, deletedDates };
+  return { days, conflicts, changedDates, deletedDates, displacedPeaks };
 }
 
 /** Adds the conflicts to the list: one conflict for each date, and the new one replaces the old. */

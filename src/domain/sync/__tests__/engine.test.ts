@@ -236,6 +236,54 @@ describe('syncOnce', () => {
     ]);
   });
 
+  describe('with a manual Peak Day that lost to another one of its cycle', () => {
+    const peak = (date: string, extra = {}) =>
+      makeObservation({ date, isManualPeak: true, ...extra });
+    const start = makeObservation({ date: '2026-10-08', bleeding: 'H', isCycleStart: true });
+    const [first, last] = [peak('2026-10-05'), peak('2026-10-12')];
+
+    /** The phone deletes the start between two Peak Days, and the user makes changes meanwhile. */
+    const keep = async (current: Observation[], remote?: Observation[]) => {
+      const store = createMemoryVaultStore();
+      const phone = device('phone', [first, start, last]);
+      const tablet = device('tablet');
+      await phone.sync(store, 1000);
+      await tablet.sync(store, 1000);
+      if (remote) {
+        tablet.observations = remote;
+        await tablet.sync(store, 2000);
+      }
+      const sent = [first, last];
+      const result = synced(
+        await syncOnce({
+          state: stampedState({ state: phone.state, observations: sent }, 3000),
+          store,
+          confirmDeletions: async () => true,
+        })
+      );
+      return keepEditsDuringSync(result, sent, current)
+        .observations.filter(o => o.isManualPeak)
+        .map(o => o.date);
+    };
+
+    it('gives it back when the user splits the cycle or takes the other one away', async () => {
+      expect(await keep([first, start, last])).toEqual(['2026-10-05', '2026-10-12']);
+      expect(await keep([first])).toEqual(['2026-10-05']);
+    });
+
+    it('leaves it out when its cycle still has the other one', async () => {
+      expect(await keep([first, last])).toEqual(['2026-10-12']);
+      const other = makeObservation({ date: '2026-10-20' });
+      expect(await keep([first, last, other])).toEqual(['2026-10-12']);
+    });
+
+    it('leaves it out when the user or another device removed it', async () => {
+      const plain = makeObservation({ date: '2026-10-05' });
+      expect(await keep([plain, start, last])).toEqual(['2026-10-12']);
+      expect(await keep([first, start, last], [plain, start, last])).toEqual(['2026-10-12']);
+    });
+  });
+
   it('stops after the last attempt with the status busy', async () => {
     const store = createMemoryVaultStore();
     const phone = device('phone', [makeObservation({ date: '2026-10-01', stretch: '0' })]);

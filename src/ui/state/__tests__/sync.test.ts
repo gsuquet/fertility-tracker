@@ -136,6 +136,41 @@ describe('createSync', () => {
     dispose();
   });
 
+  it('keeps both Peak Days when Undo splits the cycles again while a sync runs', async () => {
+    const { load, vault, services } = await setup();
+    const { sync, data, dispose } = start(load);
+    data.saveObservation({ date: '2026-10-05', stretch: '10', isManualPeak: true });
+    data.saveObservation({ date: '2026-10-08', bleeding: 'H', isCycleStart: true });
+    data.saveObservation({ date: '2026-10-12', stretch: '10', isManualPeak: true });
+    flush();
+    await sync.syncNow();
+    const undo = data.deleteObservation(data.observations()[1]?.id as string);
+    flush();
+    // The tap on Undo comes while the sync writes the vault
+    const putVault = services.relay.putVault;
+    vi.spyOn(services.relay, 'putVault').mockImplementationOnce(async (...args) => {
+      const written = await putVault(...args);
+      undo();
+      flush();
+      return written;
+    });
+    const peaks = () => data.observations().map(o => [o.date, o.isManualPeak]);
+    const expected = [
+      ['2026-10-05', true],
+      ['2026-10-08', false],
+      ['2026-10-12', true],
+    ];
+    await sync.syncNow();
+    flush();
+    expect(peaks()).toEqual(expected);
+    await sync.syncNow();
+    flush();
+    expect(peaks()).toEqual(expected);
+    const synced = (await (await vault()).read())?.days ?? [];
+    expect(synced.map(entry => [entry.date, entry.peak?.value ?? false])).toEqual(expected);
+    dispose();
+  });
+
   it('notes the days that came from another device, and does not sync them back', async () => {
     const { load, runs, vault } = await setup();
     const store = await vault();
