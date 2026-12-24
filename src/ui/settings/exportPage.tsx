@@ -1,9 +1,9 @@
 import { For, Show, createSignal, flush, untrack } from 'solid-js';
-import { getCycleEndDate } from '../../domain/cycleBoundaryDetector';
+import { loggedSpan } from '../../domain/cycleDays';
 import { chartImageUrl, saveChartFile } from '../../utils/chartImage';
 import type { ChartImageText } from '../../utils/chartImage';
 import { getTodayStr } from '../../utils/dateUtils';
-import { cycleLength, selectPrintCycles } from '../../utils/printCycles';
+import { selectPrintCycles } from '../../utils/printCycles';
 import { useApp } from '../app/context';
 
 const SHORT_DATE = { day: 'numeric', month: 'short' } as const;
@@ -67,8 +67,8 @@ export function ExportPage() {
                   </span>
                   <small>
                     {i18n.date(cycle.startDate, SHORT_DATE)} –{' '}
-                    {i18n.date(getCycleEndDate(cycle), SHORT_DATE)} ·{' '}
-                    {i18n.plural(t().days, cycleLength(cycle))}
+                    {i18n.date(loggedSpan(cycle).end, SHORT_DATE)} ·{' '}
+                    {i18n.plural(t().days, loggedSpan(cycle).length)}
                   </small>
                 </span>
               </label>

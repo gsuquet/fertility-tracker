@@ -474,6 +474,15 @@ export const fr: Dictionary = {
     deleteAllBody:
       'Les {n} observations et les copies automatiques de cet appareil sont supprimées. Vous pouvez annuler juste après, ou restaurer un fichier de sauvegarde plus tard.',
     deleteAllOk: 'Tout supprimer',
+    deleteThis: 'Sur cet appareil uniquement',
+    deleteThisNote:
+      'Sur cet appareil uniquement : il arrête aussi de se synchroniser. Vos autres appareils et votre partenaire gardent le tableau. Si vous n’avez pas d’autre appareil, seul le code de récupération permet de le rouvrir.',
+    deleteEvery: 'Sur tous les appareils',
+    deleteEveryNote:
+      'Sur tous les appareils : les jours disparaissent aussi du tableau synchronisé, et de chaque appareil à sa prochaine synchronisation. Ces appareils peuvent d’abord vous demander confirmation.',
+    deleteUnsent:
+      'Cet appareil ne se synchronise plus, et certains de ses jours n’existent qu’ici. Sauvegardez d’abord vos données, ou supprimez à nouveau.',
+    deleteRefused: 'Rien n’a été supprimé.',
     deleted: 'Toutes les données sont supprimées',
     erase: 'Effacer cet appareil',
     eraseTitle: 'Effacer cet appareil ?',

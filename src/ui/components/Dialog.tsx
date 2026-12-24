@@ -7,6 +7,7 @@ import './dialog.css';
 /** A modal dialog. Escape and the backdrop ask `onClose`, which decides. */
 export function Dialog(props: {
   labelledBy: string;
+  describedBy?: string;
   onClose: () => void;
   class?: string;
   role?: 'alertdialog';
@@ -21,7 +22,11 @@ export function Dialog(props: {
     const stopDrag = props.class?.split(' ').includes('sheet')
       ? attachSheetDrag(dialog, () => props.onClose())
       : undefined;
+    // Chrome closes the dialog at a repeated Escape, also when `onClose` kept it
+    const reopen = () => dialog.showModal();
+    dialog.addEventListener('close', reopen);
     return () => {
+      dialog.removeEventListener('close', reopen);
       stopDrag?.();
       dialog.close();
     };
@@ -39,6 +44,7 @@ export function Dialog(props: {
       class={['dialog', props.class]}
       role={props.role}
       aria-labelledby={props.labelledBy}
+      aria-describedby={props.describedBy}
       onClick={event => {
         if (event.target === dialog) props.onClose();
       }}
