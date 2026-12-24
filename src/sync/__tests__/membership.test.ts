@@ -19,7 +19,6 @@ import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarnes
 import {
   VaultError,
   createVault,
-  lookupCopyOf,
   memberNames,
   openSession,
   vaultStoreOf,
@@ -637,7 +636,7 @@ describe('recovery code', () => {
     ).toMatchObject({ reason: 'relay', status: 401 });
   });
 
-  it('gives a keys error for a recovery blob that is not valid, and removed for a vault without a blob', async () => {
+  it('gives a keys error for a recovery blob that is not valid, and removed for a vault without a blob or not readable', async () => {
     const { relay, recoveryCode } = await setup();
     const values = await deriveRecoveryValues(
       (await parseRecoveryCode(recoveryCode)) as Uint8Array<ArrayBuffer>
@@ -673,6 +672,13 @@ describe('recovery code', () => {
         recoverWithCode(withBlob(undefined), createMemoryKeyStore(), recoveryCode, 'Laptop')
       )
     ).toEqual({ reason: 'removed' });
+    const unreadable: RelayClient = {
+      ...relay,
+      getVault: async () => ({ ok: true, status: 200, etag: 'e', text: 'not json' }),
+    };
+    expect(
+      await reasonOf(recoverWithCode(unreadable, createMemoryKeyStore(), recoveryCode, 'Laptop'))
+    ).toEqual({ reason: 'removed' });
     const bad = [
       { iv: toBase64Url(randomBytes(12)), data: toBase64Url(randomBytes(32)) },
       await wrapWithKey(
@@ -706,16 +712,5 @@ describe('recovery code', () => {
     expect(
       await reasonOf(removeMember(relay, ownerStore, await owner(), reader.record.memberId))
     ).toEqual({ reason: 'keys' });
-  });
-});
-
-describe('lookupCopyOf', () => {
-  it('gives the recovery member of a copy, or null', () => {
-    expect(
-      lookupCopyOf(utf8(JSON.stringify({ lookupId: 'l', memberId: 'm', object: '{}' })))
-    ).toEqual({ lookupId: 'l', memberId: 'm' });
-    expect(lookupCopyOf(null)).toBeNull();
-    expect(lookupCopyOf(utf8('not json'))).toBeNull();
-    expect(lookupCopyOf(utf8(JSON.stringify({ lookupId: 'l' })))).toBeNull();
   });
 });
