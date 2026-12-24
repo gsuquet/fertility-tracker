@@ -35,6 +35,12 @@ describe('main entry point', () => {
     await renderedOnce();
   });
 
+  it('goes back to the app address after a sign-in', async () => {
+    window.history.replaceState(null, '', '/sign-in');
+    await import('../main');
+    expect(window.location.pathname).toBe('/');
+  });
+
   it('renders the gallery in development', async () => {
     window.history.replaceState(null, '', '/#gallery');
     await import('../main');

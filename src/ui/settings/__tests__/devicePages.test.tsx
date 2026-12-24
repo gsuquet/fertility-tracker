@@ -169,6 +169,19 @@ describe('updates', () => {
     click('Reload to update');
     expect(applyUpdate).toHaveBeenCalled();
   });
+
+  it('asks for a backup before the reload when a save failed', () => {
+    const { app } = open('about');
+    vi.spyOn(storage, 'writeStorage').mockReturnValue(false);
+    app.data.saveObservation({ date: getTodayStr() });
+    vi.mocked(storage.writeStorage).mockRestore();
+    pwa.ready = true;
+    notify();
+    expect(screen.queryByRole('button', { name: 'Reload to update' })).toBeNull();
+    click('Back up now');
+    expect(downloadBackupFile).toHaveBeenCalledWith(app.data.exportDataJson());
+    expect(screen.getByRole('button', { name: 'Reload to update' })).toBeInTheDocument();
+  });
 });
 
 describe('the badge', () => {

@@ -130,9 +130,9 @@ In a normal sync:
 2. It reads the vault and merges.
 3. When the merged days are different from the vault days, it writes them with the ETag of the read. Else, it does not write. `sameVaultDays()` compares the two lists as their texts of `serializeVaultDays()` would compare.
 4. When the write gives `null`, it reads, merges and writes again. After 5 attempts, the status is `busy`.
-5. The status is `synced`. The result gives the new state, the observation inputs, the conflicts, `changed` and `changedDates`.
+5. The status is `synced`. The result gives the new state, the observation inputs, the conflicts and `changedDates`.
 
-`changed` is `true` when the merge changes a day or a manual Peak Day on the device. The engine does not write to the browser storage. The application saves the observations first. It saves the new state only after that save succeeds.
+`changedDates` has the dates where the merge changes the day or the manual Peak Day on the device. The engine does not write to the browser storage. The application saves the observations first. It saves the new state only after that save succeeds.
 
 Only one sync runs at a time. The observations can change while the engine waits for the vault store. The write to the vault is final, so the application always keeps the result. `keepEditsDuringSync(result, sent, current)` gives the observations and the conflicts to save:
 
@@ -141,6 +141,13 @@ Only one sync runs at a time. The observations can change while the engine waits
 - The other dates come from the result.
 
 The application then saves these observations, then the state of the result, and adds the conflicts with `addConflicts()`.
+
+A sync can run between a change and its Undo. `undoChange(before, after, current)` compares each date of `current` with the list that the change made:
+
+- A day that did not change since goes back to its version before the change. A day that another device wrote with the same content counts as a day that did not change.
+- A new day of the change that got the manual Peak Day since stays.
+- A day that changed since, also a new or a deleted day, stays as it is.
+- The manual Peak Day has its own comparison. One that came since wins in its cycle, then one that is still there. One from before the change comes back in a cycle without another one, also when a sync cleared it: the list does not tell if the rule of one Peak Day in each cycle did it or a person. A Peak Day of another device that lost to the change in the merge does not come back, because this device never had it.
 
 `newSyncState(member, observations)` gives the state of a device that joins a vault. Its days come from `firstSyncDays()`, and it has no base.
 
@@ -189,19 +196,19 @@ Each way in does these steps:
 
 When step 3 fails, the demo days are already gone. A recovery saves the record before it makes the new recovery code. Thus, when only the new code fails, the device is in the chart.
 
-| Way out                                     | Function             | The chart on the relay                   |
-| ------------------------------------------- | -------------------- | ---------------------------------------- |
-| **Turn off sync on this device**            | `turnOff()`          | It stays, and still lists this device.   |
-| **Delete the synced chart from the server** | `deleteFromServer()` | It is deleted for all the devices.       |
-| **Delete all data**, on this device only    | `leave()`            | It stays, and does not list this device. |
+| Way out                                               | Function             | The chart on the relay                   |
+| ----------------------------------------------------- | -------------------- | ---------------------------------------- |
+| **Turn off sync on this device**                      | `turnOff()`          | It stays, and still lists this device.   |
+| **Delete the synced chart from the server**           | `deleteFromServer()` | It is deleted for all the devices.       |
+| **Delete all data** or a replace, on this device only | `leave()`            | It stays, and does not list this device. |
 
 Each way out deletes the record, the sync state, the conflicts, the shared chart of a reader and the time of the last sync. The observations of the device stay. After a failure, the record and these values stay.
 
-## Delete all data on a synced device
+## Delete or replace all the days on a synced device
 
-**Source files:** [src/ui/settings/Settings.tsx](../src/ui/settings/Settings.tsx), [src/ui/state/sharedChart.ts](../src/ui/state/sharedChart.ts)
+**Source files:** [src/ui/settings/scopeDialog.tsx](../src/ui/settings/scopeDialog.tsx), [src/ui/state/sharedChart.ts](../src/ui/state/sharedChart.ts)
 
-On an owner device in a vault, **Delete all data** gives two actions. A reader device and a device without a record get one action, because their days do not go to a vault. `isShared()` reads the key store before the question and before the delete, because another tab can turn on the sync.
+On an owner device in a vault, three actions can delete days on all the devices: **Delete all data**, **Replace my chart** with a backup file, and **Restore** of an automatic copy. Each one gives two actions. A reader device and a device without a record get one action, because their days do not go to a vault. `isShared()` reads the key store before each question, and again after a question with one action, because another tab can turn on the sync.
 
 | Action                         | Result                                                                                                                                                              |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -223,6 +230,9 @@ On an owner device in a vault, **Delete all data** gives two actions. A reader d
 - A `401` with the error `access` comes from Cloudflare Access, not from the vault. It does not tell that the device is out.
 - The device that leaves makes no new recovery code, because it knows each key that it writes.
 - **Undo** after **Delete on this device only** puts the days back on this device. It does not turn the sync on.
+- The same rules apply to a replace. The application then puts the days of the file or of the copy in place of the deleted days.
+- After a failed save, or with records that this version cannot read, the device cannot sync. Thus, both actions stop, and the dialog tells what to do first.
+- **Add to my chart** deletes no day, so it does not ask. A chart without days does not ask either.
 
 ## Stored state
 

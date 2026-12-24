@@ -1,5 +1,5 @@
 import { haptic } from '../../utils/haptics';
-import { For, Match, Show, Switch, onSettled } from 'solid-js';
+import { For, Match, Show, Switch, createEffect, onSettled } from 'solid-js';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
@@ -12,6 +12,7 @@ import { Insights } from '../insights/Insights';
 import { Settings } from '../settings/Settings';
 import { useAppBadge, useShortcuts } from '../state/device';
 import { useHistory } from '../state/history';
+import { takeLogDraft } from '../state/logDraft';
 import { createSharedData } from '../state/sharedData';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
@@ -27,6 +28,7 @@ import { readStorage } from '../../utils/storage';
 import { STORAGE_HAS_SEEN_WELCOME_KEY } from '../../utils/storageKeys';
 import { Notices } from './Notices';
 import { Toast } from './Toast';
+import { UpdateBanner } from './UpdateBanner';
 import { AppContext, useApp } from './context';
 import './shell.css';
 
@@ -226,6 +228,8 @@ function useLaunches() {
   const first = readLaunchShortcut();
   onSettled(() => {
     clearLaunchShortcut();
+    const draft = takeLogDraft();
+    if (draft && sync.sharedDays() === null) nav.openLog(draft.date, draft);
     if (first) open(first);
     listenForLaunches(open, text => nav.openRestore(text));
   });
@@ -237,10 +241,24 @@ export function Shell() {
   useAppKeys();
   useLaunches();
   useAppBadge(data.observations);
+  let main!: HTMLElement;
+  // The pages share one scroll area: each page starts at its top
+  createEffect(
+    () => `${nav.tab()} ${nav.settings()}`,
+    () => {
+      main.scrollTop = 0;
+    }
+  );
   return (
     <div class="shell">
       <Header />
-      <main class="page">
+      <UpdateBanner />
+      <main
+        class="page"
+        ref={element => {
+          main = element;
+        }}
+      >
         <Show when={nav.settings()} fallback={<Tabs />}>
           {page => <Settings page={page()} />}
         </Show>

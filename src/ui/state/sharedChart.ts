@@ -54,8 +54,7 @@ export function createSharedChart(
     const list = data.observations();
     const kept = list.filter(isUserObservation);
     if (kept.length === list.length) return;
-    if (!data.applySyncedObservations(kept, false))
-      throw new Error('The browser refused the write');
+    if (!data.applySyncedObservations(kept)) throw new Error('The browser refused the write');
   };
 
   /**

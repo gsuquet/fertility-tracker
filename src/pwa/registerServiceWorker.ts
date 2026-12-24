@@ -1,3 +1,5 @@
+import { flushStorage } from '../utils/storage';
+
 /**
  * The message that activates a waiting worker: `SKIP_WAITING` of src/sw/serviceWorker.ts. The page
  * does not import the worker code. Else the build puts that code in a shared chunk, and sw.js, a
@@ -6,12 +8,12 @@
 export const SKIP_WAITING_MESSAGE = 'SKIP_WAITING';
 
 /** The page asks the browser to check for a new version at most once in this time. */
-export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 /** A check from Settings that takes longer than this fails. The install can still end later. */
 export const UPDATE_CHECK_TIMEOUT_MS = 30 * 1000;
 
-/** The time of the last check for a new version: the load, a daily check or a check from Settings. */
+/** The time of the last check for a new version: the load, an hourly check or a check from Settings. */
 let lastCheck = 0;
 /** The registration of the service worker, or null before or without it. */
 let activeRegistration: ServiceWorkerRegistration | null = null;
@@ -61,8 +63,8 @@ const watchForUpdate = (registration: ServiceWorkerRegistration) => {
     });
   });
   // The browser checks for a new sw.js only when it loads the page. An installed app often comes
-  // back from the background without a load, so the page asks for the check, at most once a day.
-  // The load just checked, so the first check is a day later. Offline, the check fails.
+  // back from the background without a load, so the page asks for the check, at most once an hour.
+  // The load just checked, so the first check is an hour later. Offline, the check fails.
   lastCheck = Date.now();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || Date.now() - lastCheck < UPDATE_CHECK_INTERVAL_MS)
@@ -79,12 +81,17 @@ const watchForUpdate = (registration: ServiceWorkerRegistration) => {
   });
 };
 
-/** Activates the new worker, then reloads the page one time when it takes control. */
-export function applyUpdate(): void {
-  if (!newWorker) return;
+/**
+ * Activates the new worker, then reloads the page one time when it takes control. The encrypted
+ * writes of the app lock end first, so that the reload does not lose the last change.
+ */
+export async function applyUpdate(): Promise<void> {
+  const worker = newWorker;
+  if (!worker) return;
+  await flushStorage();
   applying = true;
-  if (newWorker.state === 'installed') {
-    newWorker.postMessage(SKIP_WAITING_MESSAGE);
+  if (worker.state === 'installed') {
+    worker.postMessage(SKIP_WAITING_MESSAGE);
   } else {
     // Another window activated it already, so no controllerchange comes for this message
     reloaded = true;

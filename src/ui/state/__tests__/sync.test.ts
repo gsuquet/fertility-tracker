@@ -96,6 +96,46 @@ describe('createSync', () => {
     dispose();
   });
 
+  it('undoes a change after a sync on both devices, with the Peak Days of the two cycles', async () => {
+    const { load, vault } = await setup();
+    const days = [
+      { date: '2026-10-05', stretch: '10' as const, isManualPeak: true },
+      { date: '2026-10-08', bleeding: 'H' as const, isCycleStart: true },
+      { date: '2026-10-12', stretch: '10' as const, isManualPeak: true },
+    ];
+    const { sync, data, dispose } = start(load);
+    for (const input of days) data.saveObservation(input);
+    flush();
+    await sync.syncNow();
+    const start8 = data.observations().find(o => o.date === '2026-10-08') as Observation;
+    const undo = data.deleteObservation(start8.id);
+    flush();
+    const store = await vault();
+    const read = await store.read();
+    const remote = { date: '2026-10-20', day: { stretch: '0' as const }, clock };
+    await store.write([...(read?.days ?? []), remote], read?.etag ?? null);
+    await sync.syncNow();
+    flush();
+    const peaks = () =>
+      data
+        .observations()
+        .filter(o => o.isManualPeak)
+        .map(o => o.date);
+    expect(peaks()).toEqual(['2026-10-12']);
+    undo();
+    flush();
+    await sync.syncNow();
+    flush();
+    expect(peaks()).toEqual(['2026-10-05', '2026-10-12']);
+    const synced = (await store.read())?.days ?? [];
+    expect(synced.filter(entry => entry.day).map(entry => entry.date)).toEqual([
+      ...days.map(d => d.date),
+      '2026-10-20',
+    ]);
+    expect(synced.filter(entry => entry.peak?.value).map(entry => entry.date)).toEqual(peaks());
+    dispose();
+  });
+
   it('notes the days that came from another device, and does not sync them back', async () => {
     const { load, runs, vault } = await setup();
     const store = await vault();

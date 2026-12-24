@@ -389,9 +389,9 @@ export const en = {
       on: 'The app lock is on. Your chart is encrypted in this browser.',
       after: 'Lock after',
       afterOptions: {
-        1: '1 minute in the background',
-        5: '5 minutes in the background',
-        15: '15 minutes in the background',
+        1: '1 minute without use',
+        5: '5 minutes without use',
+        15: '15 minutes without use',
       },
       lockNow: 'Lock now',
       turnOff: 'Turn off the app lock',
@@ -460,15 +460,19 @@ export const en = {
     deleteAllBody:
       'All {n} observations and the automatic copies on this device are deleted. You can undo right after, or restore a backup file later.',
     deleteAllOk: 'Delete all',
-    deleteThis: 'Delete on this device only',
-    deleteThisNote:
-      'On this device only: this device also stops syncing. Your other devices and your partner keep the chart. Without another device of yours, only the recovery code opens it again.',
-    deleteEvery: 'Delete on all devices',
-    deleteEveryNote:
-      'On all devices: the days also go from the synced chart, and from each device at its next sync. Those devices can ask you first.',
-    deleteUnsent:
-      'This device no longer syncs, and some of its days are only here. Back up your data first, or delete again.',
-    deleteRefused: 'Nothing was deleted.',
+    deleteScope: {
+      here: 'Delete on this device only',
+      everywhere: 'Delete on all devices',
+      everywhereNote:
+        'On all devices: the days also go from the synced chart, and from each device at its next sync. Those devices can ask you first.',
+    },
+    scope: {
+      hereNote:
+        'On this device only: this device also stops syncing. Your other devices and your partner keep the chart. Without another device of yours, only the recovery code opens it again.',
+      refused: 'No day was deleted or replaced.',
+      unsent:
+        'This device no longer syncs, and some of its days are only here. Back up your data first, or try again.',
+    },
     deleted: 'All data deleted',
     erase: 'Erase this device',
     eraseTitle: 'Erase this device?',
@@ -482,13 +486,16 @@ export const en = {
     themeNote: 'Stamp colors keep the same meaning in every theme.',
     version: 'Version {version} · {date}',
     whatsNew: 'What is new',
+    goodToKnow: 'Good to know',
     releaseNotes: [
-      'An app lock with a passcode that encrypts your chart in this browser',
+      'An app lock with a passcode that encrypts your chart in this browser, and locks when nobody uses the app',
       'Unlock with Face ID or a fingerprint',
       'A simpler Today screen with the day code first, and a ring for the whole cycle',
       'Insights as numbers and small charts',
       'Undo after you save or delete a day',
       'Automatic backups kept in this browser, and the sync activity',
+      'A message on each main screen when a new version is ready',
+      'Today no longer stops when you open a day without a log just before a new cycle',
     ],
     disclaimer:
       'Not a medical device. The app applies the CrMS charting rules to your observations. It never predicts fertile days from the calendar. Use it with a certified FertilityCare Practitioner.',
@@ -540,6 +547,8 @@ export const en = {
       failed: 'The check failed. Check your connection and try again.',
       unavailable: 'Updates are not available in this browser.',
       ready: 'A new version is ready.',
+      unsaved:
+        'A new version is ready, but the browser could not save your last changes. Back up your data before you reload.',
       reload: 'Reload to update',
     },
     export: {
@@ -578,6 +587,14 @@ export const en = {
       replaceHint: 'Your chart ({count}) is replaced by the file.',
       ok: 'Restore',
       other: 'Choose another file',
+      replaceTitle: 'Replace your chart?',
+      replaceBody: 'Your chart ({count}) is replaced. You can undo right after.',
+      scope: {
+        here: 'Replace on this device only',
+        everywhere: 'Replace on all devices',
+        everywhereNote:
+          'On all devices: the synced chart is replaced too, and each device changes at its next sync. Those devices can ask you first.',
+      },
       done: 'Backup restored',
     },
     backup: {
@@ -694,8 +711,6 @@ export const en = {
     joinConfirm: 'Does the other device show the same code?',
     joinDone: 'This device now syncs.',
     alreadySynced: 'This device already syncs. Turn off sync on this device first.',
-    undoFirst: 'Click Undo or Delete the copy first, then open the link again.',
-    undoFirstShort: 'Click Undo or Delete the copy first.',
     expired: 'This invitation expired. Make a new invitation.',
     refused: 'The invitation stopped because a message was not valid. Make a new invitation.',
     close: 'Close',
@@ -815,6 +830,7 @@ export const en = {
     backupOld: 'Your last backup is more than {days} days old. Download a new one to keep a copy.',
     backUpNow: 'Back up now',
     later: 'Later',
+    updateClose: 'Close the update message',
     updateReady: 'A new version is ready.',
     reload: 'Reload',
   },

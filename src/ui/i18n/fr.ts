@@ -403,9 +403,9 @@ export const fr: Dictionary = {
       on: 'Le verrou est activé. Votre tableau est chiffré dans ce navigateur.',
       after: 'Verrouiller après',
       afterOptions: {
-        1: '1 minute en arrière-plan',
-        5: '5 minutes en arrière-plan',
-        15: '15 minutes en arrière-plan',
+        1: '1 minute sans utilisation',
+        5: '5 minutes sans utilisation',
+        15: '15 minutes sans utilisation',
       },
       lockNow: 'Verrouiller maintenant',
       turnOff: 'Désactiver le verrou',
@@ -474,15 +474,19 @@ export const fr: Dictionary = {
     deleteAllBody:
       'Les {n} observations et les copies automatiques de cet appareil sont supprimées. Vous pouvez annuler juste après, ou restaurer un fichier de sauvegarde plus tard.',
     deleteAllOk: 'Tout supprimer',
-    deleteThis: 'Sur cet appareil uniquement',
-    deleteThisNote:
-      'Sur cet appareil uniquement : il arrête aussi de se synchroniser. Vos autres appareils et votre partenaire gardent le tableau. Si vous n’avez pas d’autre appareil, seul le code de récupération permet de le rouvrir.',
-    deleteEvery: 'Sur tous les appareils',
-    deleteEveryNote:
-      'Sur tous les appareils : les jours disparaissent aussi du tableau synchronisé, et de chaque appareil à sa prochaine synchronisation. Ces appareils peuvent d’abord vous demander confirmation.',
-    deleteUnsent:
-      'Cet appareil ne se synchronise plus, et certains de ses jours n’existent qu’ici. Sauvegardez d’abord vos données, ou supprimez à nouveau.',
-    deleteRefused: 'Rien n’a été supprimé.',
+    deleteScope: {
+      here: 'Sur cet appareil uniquement',
+      everywhere: 'Sur tous les appareils',
+      everywhereNote:
+        'Sur tous les appareils : les jours disparaissent aussi du tableau synchronisé, et de chaque appareil à sa prochaine synchronisation. Ces appareils peuvent d’abord vous demander confirmation.',
+    },
+    scope: {
+      hereNote:
+        'Sur cet appareil uniquement : il arrête aussi de se synchroniser. Vos autres appareils et votre partenaire gardent le tableau. Si vous n’avez pas d’autre appareil, seul le code de récupération permet de le rouvrir.',
+      refused: 'Aucun jour n’a été supprimé ni remplacé.',
+      unsent:
+        'Cet appareil ne se synchronise plus, et certains de ses jours n’existent qu’ici. Sauvegardez d’abord vos données, ou réessayez.',
+    },
     deleted: 'Toutes les données sont supprimées',
     erase: 'Effacer cet appareil',
     eraseTitle: 'Effacer cet appareil ?',
@@ -498,13 +502,16 @@ export const fr: Dictionary = {
     themeNote: 'Les couleurs des tampons gardent le même sens dans tous les thèmes.',
     version: 'Version {version} · {date}',
     whatsNew: 'Nouveautés',
+    goodToKnow: 'Bon à savoir',
     releaseNotes: [
-      'Un verrou avec un code, qui chiffre votre tableau dans ce navigateur',
+      'Un verrou avec un code, qui chiffre votre tableau dans ce navigateur et se ferme quand personne n’utilise l’application',
       'Déverrouiller avec Face ID ou une empreinte',
       'Un écran Aujourd’hui plus simple, avec le code du jour d’abord et un anneau pour tout le cycle',
       'Les analyses en chiffres et en petits graphiques',
       'Annuler après avoir enregistré ou supprimé un jour',
       'Des sauvegardes automatiques gardées dans ce navigateur, et l’activité de synchronisation',
+      'Un message sur chaque écran principal quand une nouvelle version est prête',
+      'Aujourd’hui ne se bloque plus quand vous ouvrez un jour non noté juste avant un nouveau cycle',
     ],
     disclaimer:
       'Ce n’est pas un dispositif médical. L’app applique les règles de notation du CrMS à vos observations. Elle ne prédit jamais les jours fertiles d’après le calendrier. À utiliser avec une praticienne FertilityCare certifiée.',
@@ -556,6 +563,8 @@ export const fr: Dictionary = {
       failed: 'La recherche a échoué. Vérifiez votre connexion et réessayez.',
       unavailable: 'Les mises à jour ne sont pas disponibles dans ce navigateur.',
       ready: 'Une nouvelle version est prête.',
+      unsaved:
+        'Une nouvelle version est prête, mais le navigateur n’a pas pu enregistrer vos dernières modifications. Sauvegardez vos données avant de recharger.',
       reload: 'Recharger pour mettre à jour',
     },
     export: {
@@ -594,6 +603,14 @@ export const fr: Dictionary = {
       replaceHint: 'Votre tableau ({count}) est remplacé par le fichier.',
       ok: 'Restaurer',
       other: 'Choisir un autre fichier',
+      replaceTitle: 'Remplacer votre tableau ?',
+      replaceBody: 'Votre tableau ({count}) est remplacé. Vous pourrez annuler juste après.',
+      scope: {
+        here: 'Sur cet appareil uniquement',
+        everywhere: 'Sur tous les appareils',
+        everywhereNote:
+          'Sur tous les appareils : le tableau synchronisé est aussi remplacé, et chaque appareil change à sa prochaine synchronisation. Ces appareils peuvent d’abord vous demander confirmation.',
+      },
       done: 'Sauvegarde restaurée',
     },
     backup: {
@@ -714,8 +731,6 @@ export const fr: Dictionary = {
     joinDone: 'Cet appareil est maintenant synchronisé.',
     alreadySynced:
       'Cet appareil est déjà synchronisé. Désactivez d’abord la synchronisation sur cet appareil.',
-    undoFirst: 'Cliquez d’abord sur Annuler ou Supprimer la copie, puis ouvrez à nouveau le lien.',
-    undoFirstShort: 'Cliquez d’abord sur Annuler ou Supprimer la copie.',
     expired: 'Cette invitation a expiré. Créez une nouvelle invitation.',
     refused:
       'L’invitation s’est arrêtée car un message n’était pas valide. Créez une nouvelle invitation.',
@@ -845,6 +860,7 @@ export const fr: Dictionary = {
       'Votre dernière sauvegarde date de plus de {days} jours. Téléchargez-en une nouvelle pour garder une copie.',
     backUpNow: 'Sauvegarder maintenant',
     later: 'Plus tard',
+    updateClose: 'Fermer le message de mise à jour',
     updateReady: 'Une nouvelle version est prête.',
     reload: 'Recharger',
   },

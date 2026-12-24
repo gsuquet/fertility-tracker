@@ -16,6 +16,7 @@ import type {
   FrequencyCode,
   MucusModifier,
   MucusStretch,
+  Observation,
   SymptomCode,
 } from '../../types/crms';
 import { addDays } from '../../utils/dateUtils';
@@ -41,7 +42,10 @@ export type LogForm = ReturnType<typeof createLogForm>;
  * day as it will be saved, with the other days of the cycle.
  */
 export function createLogForm(date: () => string, data: CycleData) {
-  const saved = createMemo(() => data.observations().find(o => o.date === date()));
+  // A sync makes new objects for the same days: only another content starts the form again
+  const saved = createMemo(() => data.observations().find(o => o.date === date()), {
+    equals: (a, b) => a?.id === b?.id && !hasFieldChanges(fieldsFromObservation(a), b),
+  });
   const [fields, setFields] = createSignal<ObservationFields>(() => fieldsFromObservation(saved()));
   const [text, setText] = createSignal(() => saved()?.codeString ?? '');
   const code = createMemo(() => formatCodeString(fields()));
@@ -53,8 +57,10 @@ export function createLogForm(date: () => string, data: CycleData) {
   };
   const update = (patch: Partial<ObservationFields>) => setFields(prev => ({ ...prev, ...patch }));
 
+  const input = () => ({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
+
   const preview = createMemo(() => {
-    const day = toObservation({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
+    const day = toObservation(input());
     const list = [...data.observations().filter(o => o.date !== date()), day];
     const cycles = groupObservationsIntoCycles(
       day.isManualPeak ? keepOneManualPeak(list, day.date) : list
@@ -122,8 +128,13 @@ export function createLogForm(date: () => string, data: CycleData) {
     peak: () => update({ isManualPeak: !fields().isManualPeak }),
     cycleStart: (isCycleStart: boolean) => update({ isCycleStart }),
     notes: (notes: string) => update({ notes }),
-    save() {
-      data.saveObservation({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
+    save: () => data.saveObservation(input()),
+    /** The day of the form, not saved. */
+    draft: () => toObservation(input()),
+    /** Puts a day in the form without saving it. */
+    open(day: Observation) {
+      setFields(fieldsFromObservation(day));
+      setText(day.codeString);
     },
   };
 }

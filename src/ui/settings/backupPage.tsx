@@ -6,6 +6,7 @@ import { downloadBackupFile } from '../../utils/exportUtils';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { Choices, Toggle, useAgo } from './rows';
+import { ScopeDialog } from './scopeDialog';
 
 const LONG_DATE = { day: 'numeric', month: 'long', year: 'numeric' } as const;
 
@@ -90,16 +91,31 @@ function FileBackup() {
 }
 
 function AutoBackups() {
-  const { i18n, data, nav, backups } = useApp();
+  const { i18n, data, nav, backups, sharedChart } = useApp();
   const t = () => i18n.dict().settings.backup;
   const ago = useAgo();
   const [asking, setAsking] = createSignal<Snapshot | null>(null);
+  const [shared, setShared] = createSignal(false);
   const longDate = (snapshot: Snapshot) => i18n.date(snapshot.date, LONG_DATE);
   const restore = (snapshot: Snapshot) => {
-    const before = data.observations();
-    data.restore(backups.observationsOf(snapshot));
+    const undo = data.restore(backups.observationsOf(snapshot));
     setAsking(null);
-    nav.showToast(t().restored, () => data.restore(before));
+    nav.showToast(t().restored, undo);
+  };
+  const ask = async (snapshot: Snapshot) => {
+    // An empty chart loses no day
+    setShared(data.observations().length > 0 && (await sharedChart.isShared()));
+    setAsking(snapshot);
+  };
+  let confirming = false;
+  const confirm = async (snapshot: Snapshot) => {
+    // After a second tap, Undo would bring back the copy
+    if (confirming) return;
+    confirming = true;
+    // Another tab can turn on the sync while the question shows
+    if (data.observations().length > 0 && (await sharedChart.isShared())) setShared(true);
+    else restore(snapshot);
+    confirming = false;
   };
 
   return (
@@ -140,7 +156,7 @@ function AutoBackups() {
                   type="button"
                   class="button-secondary"
                   aria-label={i18n.format(t().restoreLabel, { date: longDate(snapshot) })}
-                  onClick={() => setAsking(snapshot)}
+                  onClick={() => void ask(snapshot)}
                 >
                   {t().restore}
                 </button>
@@ -151,18 +167,34 @@ function AutoBackups() {
         <p class="settings-note">{t().autoNote}</p>
       </section>
       <Show when={asking()}>
-        {snapshot => (
-          <Confirm
-            title={i18n.format(t().restoreTitle, { date: longDate(snapshot()) })}
-            body={i18n.format(t().restoreBody, {
-              count: i18n.plural(t().count, snapshot().count),
-            })}
-            ok={t().restore}
-            cancel={i18n.dict().app.cancel}
-            onOk={() => restore(snapshot())}
-            onCancel={() => setAsking(null)}
-          />
-        )}
+        {snapshot => {
+          const title = () => i18n.format(t().restoreTitle, { date: longDate(snapshot()) });
+          const body = () =>
+            i18n.format(t().restoreBody, { count: i18n.plural(t().count, snapshot().count) });
+          return (
+            <Show
+              when={shared()}
+              fallback={
+                <Confirm
+                  title={title()}
+                  body={body()}
+                  ok={t().restore}
+                  cancel={i18n.dict().app.cancel}
+                  onOk={() => void confirm(snapshot())}
+                  onCancel={() => setAsking(null)}
+                />
+              }
+            >
+              <ScopeDialog
+                title={title()}
+                body={body()}
+                texts={i18n.dict().settings.restore.scope}
+                onOk={() => restore(snapshot())}
+                onCancel={() => setAsking(null)}
+              />
+            </Show>
+          );
+        }}
       </Show>
     </>
   );

@@ -2,19 +2,25 @@ import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { buildDemoObservations } from '../../../domain/demoData';
 import { randomBytes, toBase64Url } from '../../../domain/vault/bytes';
-import { makeJoinRequest, newInvitation } from '../../../domain/vault/invitation';
+import { inviteLink, makeJoinRequest, newInvitation } from '../../../domain/vault/invitation';
 import { createVault } from '../../../sync/deviceVault';
+import { invitePoll } from '../../../sync/invitationRun';
 import type { KeyStore } from '../../../sync/keyStore';
 import type { RelayClient } from '../../../sync/relayClient';
 import * as runner from '../../../sync/syncRunner';
 import { createMemoryKeyStore, createRelayHarness } from '../../../test/relayHarness';
+import { signInAgain } from '../../../utils/signIn';
 import { qrMatrix } from '../../../utils/qrMatrix';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { STORAGE_SYNC_CONFLICTS_KEY } from '../../../utils/storageKeys';
 import { ConflictsDialog, InviteDialog, JoinDialog } from '../flows';
-import { invitePoll } from '../parts';
+
+vi.mock('../../../utils/signIn', async original => ({
+  ...(await original<object>()),
+  signInAgain: vi.fn(),
+}));
 
 invitePoll.ms = 10;
 
@@ -319,7 +325,7 @@ describe('InviteDialog and JoinDialog', () => {
 });
 
 describe('JoinDialog', () => {
-  it('stops when the device already syncs, when an undo copy exists or when the link is bad', async () => {
+  it('stops when the device already syncs or when the link is bad, but not after the demo', async () => {
     const own = await owner();
     const first = renderJoin(own.relay, own.keyStore, '#invite=a.b');
     await until(() =>
@@ -336,13 +342,12 @@ describe('JoinDialog', () => {
     second.unmount();
 
     const third = renderWithApp(
-      () => <JoinDialog fragment="#invite=a.b" onClose={() => undefined} />,
+      () => <JoinDialog fragment={inviteLink('', newInvitation())} onClose={() => undefined} />,
       {},
       loadOf(own.relay, createMemoryKeyStore())
     );
-    third.app.data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
-    third.app.data.importDataJson('[]');
-    await until(() => expect(within(joinDialog()).getByRole('alert')).toHaveTextContent('Undo'));
+    third.app.data.loadDemoData();
+    await until(() => expect(within(joinDialog()).getByLabelText('Device name')).toBeVisible());
   });
 
   it('says when the invitation is gone, and checks again after a lost connection', async () => {
@@ -464,6 +469,78 @@ describe('JoinDialog, more ends', () => {
     await until(() => expect(release).not.toBeNull());
     (release as unknown as () => void)();
     await until(() => expect(deleteInvite).toHaveBeenCalled());
+  });
+});
+
+describe('an expired sign-in', () => {
+  const expired = { ok: false as const, status: 302, error: 'signIn' };
+
+  it('gives a reload that keeps the link of the join', async () => {
+    const own = await owner();
+    const link = '#invite=AAAAAAAAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const relay = { ...own.relay, postInvite: async () => expired };
+    renderJoin(relay, createMemoryKeyStore(), link);
+    await typeName();
+    await until(() => expect(joinDialog()).toHaveTextContent('Your sign-in to this site expired'));
+    click(joinDialog(), 'Reload');
+    expect(signInAgain).toHaveBeenLastCalledWith(link);
+  });
+
+  it('gives a reload in the invite dialog', async () => {
+    const own = await owner();
+    renderInvite({ ...own.relay, putInvite: async () => expired }, own.keyStore);
+    await until(() =>
+      expect(inviteDialog()).toHaveTextContent('Your sign-in to this site expired')
+    );
+    click(inviteDialog(), 'Reload');
+    expect(signInAgain).toHaveBeenLastCalledWith();
+  });
+});
+
+describe('an expired sign-in after the join request', () => {
+  const expired = { ok: false as const, status: 302, error: 'signIn' };
+
+  it('adds a reload to the codes, and lets the owner try again', async () => {
+    const own = await owner();
+    let signedIn = false;
+    const relay: RelayClient = {
+      ...own.relay,
+      postInvite: async (id, step, ...rest) =>
+        step === 'answer' && !signedIn ? expired : own.relay.postInvite(id, step, ...rest),
+    };
+    renderInvite(relay, own.keyStore);
+    renderJoin(own.relay, createMemoryKeyStore(), await linkOf());
+    await typeName();
+    await until(() => within(inviteDialog()).getByRole('button', { name: 'The codes match' }));
+    click(inviteDialog(), 'The codes match');
+    await until(() => within(inviteDialog()).getByRole('button', { name: 'Reload' }));
+    click(inviteDialog(), 'Reload');
+    expect(signInAgain).toHaveBeenLastCalledWith();
+    // The user signed in with another tab
+    signedIn = true;
+    click(inviteDialog(), 'The codes match');
+    await until(() => expect(inviteDialog()).toHaveTextContent('The device is added.'));
+  });
+
+  it('asks for a new invitation when the join starts again with a used link', async () => {
+    const own = await owner();
+    let signedIn = true;
+    const relay: RelayClient = {
+      ...own.relay,
+      getInvite: async (...args) => (signedIn ? own.relay.getInvite(...args) : expired),
+      deleteInvite: async (...args) => (signedIn ? own.relay.deleteInvite(...args) : expired),
+    };
+    renderInvite(own.relay, own.keyStore);
+    const link = await linkOf();
+    const first = renderJoin(relay, createMemoryKeyStore(), link);
+    await typeName();
+    signedIn = false;
+    await until(() => within(joinDialog()).getByRole('button', { name: 'Reload' }));
+    first.unmount();
+    signedIn = true;
+    renderJoin(relay, createMemoryKeyStore(), link);
+    await typeName();
+    await until(() => expect(within(joinDialog()).getByRole('alert')).toHaveTextContent('expired'));
   });
 });
 

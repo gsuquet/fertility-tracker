@@ -31,6 +31,13 @@ describe('takeInviteFragment', () => {
     expect(sessionStorage.getItem(KEPT_INVITE_KEY)).toBeNull();
   });
 
+  it('drops the kept invitation when the address has a new one', () => {
+    sessionStorage.setItem(KEPT_INVITE_KEY, '#invite=old.def');
+    window.history.replaceState(null, '', '/#invite=new.def');
+    expect(takeInviteFragment()).toBe('#invite=new.def');
+    expect(takeInviteFragment()).toBeNull();
+  });
+
   it('gives null when the browser blocks the session storage', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('SecurityError');
