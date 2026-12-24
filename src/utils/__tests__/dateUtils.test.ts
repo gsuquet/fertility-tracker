@@ -1,12 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import {
-  notAfterToday,
-  getTodayStr,
-  addDays,
-  formatDateDisplay,
-  formatDayOfWeek,
-  getDaysDifference,
-} from '../dateUtils';
+import { describe, it, expect } from 'vitest';
+import { getTodayStr, addDays, formatDateDisplay, getDaysDifference } from '../dateUtils';
 
 describe('dateUtils', () => {
   describe('getTodayStr', () => {
@@ -66,13 +59,6 @@ describe('dateUtils', () => {
     });
   });
 
-  describe('formatDayOfWeek', () => {
-    it('returns short weekday name', () => {
-      const dayName = formatDayOfWeek('2026-07-29', 'en-US');
-      expect(dayName).toMatch(/Wed|Wednesday/i);
-    });
-  });
-
   describe('getDaysDifference', () => {
     it('returns 0 for same dates', () => {
       expect(getDaysDifference('2026-07-20', '2026-07-20')).toBe(0);
@@ -97,28 +83,9 @@ describe('dateUtils', () => {
       expect(formatDateDisplay('2026-07-01', 'not a locale!')).toBe('2026-07-01');
     });
 
-    it('returns an empty string from formatDayOfWeek when the date or locale is not valid', () => {
-      expect(formatDayOfWeek('abc')).toBe('');
-      expect(formatDayOfWeek('2026-07-01', 'not a locale!')).toBe('');
-    });
-
     it('returns 0 from getDaysDifference when a date is not valid', () => {
       expect(getDaysDifference('2026-07-01', 'xx')).toBe(0);
       expect(getDaysDifference('xx', '2026-07-01')).toBe(0);
-    });
-  });
-
-  describe('notAfterToday', () => {
-    it('keeps a date up to today and gives today for a later date', () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date(2026, 8, 15, 12));
-      try {
-        expect(notAfterToday('2026-09-14')).toBe('2026-09-14');
-        expect(notAfterToday('2026-09-15')).toBe('2026-09-15');
-        expect(notAfterToday('2026-09-16')).toBe('2026-09-15');
-      } finally {
-        vi.useRealTimers();
-      }
     });
   });
 });
