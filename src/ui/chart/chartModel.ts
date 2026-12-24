@@ -1,20 +1,8 @@
-import { getCycleEndDate } from '../../domain/cycleBoundaryDetector';
-import type { Cycle, Observation } from '../../types/crms';
-import { addDays, getDaysDifference } from '../../utils/dateUtils';
-import type { StampKind } from '../components/stamp';
-import type { Phase } from '../model/day';
-import { phaseOf, stampKindOf } from '../model/day';
+import type { CycleDay } from '../../domain/cycleDays';
+import { cycleDayOf, daysOfCycle, numberCycles } from '../../domain/cycleDays';
+import type { Cycle } from '../../types/crms';
 
 export type Align = 'day' | 'peak';
-
-export interface ChartCell {
-  date: string;
-  cycleDay: number;
-  obs: Observation | undefined;
-  kind: StampKind;
-  phase: Phase;
-  count: number | null;
-}
 
 export interface ChartBlank {
   blank: number;
@@ -28,7 +16,7 @@ export interface ChartRow {
   length: number;
   missing: number;
   /** One entry for each column: a blank where the row has no day. */
-  cells: (ChartCell | ChartBlank)[];
+  cells: (CycleDay | ChartBlank)[];
 }
 
 export interface Chart {
@@ -38,45 +26,24 @@ export interface Chart {
   rows: ChartRow[];
 }
 
-const peakIndexOf = (cycle: Cycle) => {
-  const peak = cycle.observations.find(o => o.isPeakDay);
-  return peak ? getDaysDifference(cycle.startDate, peak.date) : null;
-};
-
 /** The chart: one row for each cycle, newest first, lined up on day 1 or on the Peak Day. */
 export function buildChart(cycles: Cycle[], today: string, align: Align): Chart {
-  const peaks = cycles.map(peakIndexOf);
-  const before = Math.max(0, ...peaks.map(p => p ?? 0));
-  const byPeak = align === 'peak' && peaks.some(p => p !== null);
-  const rows = cycles.map((cycle, index) => {
-    const isLatest = index === 0;
-    const end = isLatest ? today : getCycleEndDate(cycle);
-    const length = getDaysDifference(cycle.startDate, end) + 1;
-    const peak = peaks[index] ?? null;
-    const shift = byPeak && peak !== null ? before - peak : 0;
-    const byDate = new Map(cycle.observations.map(o => [o.date, o]));
-    const peakDate = peak === null ? undefined : addDays(cycle.startDate, peak);
-    const days = Array.from({ length }, (_, i): ChartCell => {
-      const date = addDays(cycle.startDate, i);
-      const obs = byDate.get(date);
-      const kind = stampKindOf(obs);
-      return {
-        date,
-        cycleDay: i + 1,
-        obs,
-        kind,
-        phase: phaseOf(obs, peakDate),
-        count: kind.startsWith('LIGHT_GREEN') ? Number(kind.slice(-1)) : null,
-      };
-    });
+  const numbered = numberCycles(cycles).map(cycle => ({
+    cycle,
+    peakIndex: cycle.peakDate ? cycleDayOf(cycle.cycle, cycle.peakDate) - 1 : null,
+  }));
+  const before = Math.max(0, ...numbered.map(c => c.peakIndex ?? 0));
+  const byPeak = align === 'peak' && numbered.some(c => c.peakIndex !== null);
+  const rows = numbered.map(({ cycle, peakIndex }) => {
+    const { start, end, length, days } = daysOfCycle(cycle, today);
     return {
-      number: cycles.length - index,
-      isLatest,
-      start: cycle.startDate,
+      number: cycle.number,
+      isLatest: cycle.isLatest,
+      start,
       end,
       length,
       missing: days.filter(d => !d.obs && d.date < today).length,
-      shift,
+      shift: byPeak && peakIndex !== null ? before - peakIndex : 0,
       days,
     };
   });
