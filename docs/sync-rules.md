@@ -139,7 +139,7 @@ Only one sync runs at a time. The observations can change while the engine waits
 - Each date that changed between `sent` and `current` keeps its current version, also a deleted day. The next sync stamps it as a local change.
 - When the merge also changed that date on the device, the merged version goes to the conflicts.
 - The other dates come from the result.
-- `displacedPeaks` has the dates where this merge cleared a manual Peak Day, of this device or of another one, because it lost to another one of its cycle. Such a Peak Day comes back when the cycle has none after the changes of the user, for example after an Undo that splits the cycle again.
+- `displacedPeaks` has the dates where this merge cleared a manual Peak Day, of this device or of another one, because it lost to another one of its cycle. Such a Peak Day comes back when the cycle has none after the changes of the user, for example after an Undo that splits the cycle again. The next sync gives it a new clock, so it wins over a change of that Peak Day that another device synced in between.
 
 The application then saves these observations, then the state of the result, and adds the conflicts with `addConflicts()`.
 
