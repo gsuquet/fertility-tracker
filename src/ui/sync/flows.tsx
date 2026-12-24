@@ -1,5 +1,4 @@
 import { For, Show, createSignal, onSettled } from 'solid-js';
-import { isUserObservation } from '../../domain/backupReminder';
 import { formatCodeString } from '../../domain/codeParser';
 import { cleanDeviceName } from '../../domain/vault/deviceName';
 import type { AnswerContent, Offer } from '../../domain/vault/invitation';
@@ -11,20 +10,11 @@ import type { ObservationInput } from '../../types/crms';
 import { failureOf } from '../../utils/syncFailure';
 import type { SyncFailure } from '../../utils/syncFailure';
 import { useApp } from '../app/context';
-import type { CycleData } from '../state/cycleData';
 import { Field, QrCode, StepDialog, codeText, invitePoll, isTemporary, useCopy } from './parts';
 import type { StepAction } from './parts';
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const appUrl = () => `${window.location.origin}${window.location.pathname}`;
-
-/** Removes the demo days before the device joins a chart. Throws when the browser refuses. */
-export function removeDemoDays(data: Pick<CycleData, 'observations' | 'applySyncedObservations'>) {
-  const list = data.observations();
-  const kept = list.filter(isUserObservation);
-  if (kept.length === list.length) return;
-  if (!data.applySyncedObservations(kept)) throw new Error('The browser refused the write');
-}
 
 type InviteStep =
   | { kind: 'start' }
@@ -226,7 +216,7 @@ const endOf = (error: unknown): JoinEnd =>
 
 /** Joins the chart of an invitation link: `#invite=<id>.<secret>`. */
 export function JoinDialog(props: { fragment: string; onClose: () => void }) {
-  const { i18n, sync, data } = useApp();
+  const { i18n, sync, sharedChart } = useApp();
   const s = () => i18n.dict().sync;
   const [step, setStep] = createSignal<JoinStep>({ kind: 'checking' });
   const [problem, setProblem] = createSignal<SyncFailure | null>(null);
@@ -249,9 +239,6 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
     stop();
     setStep({ kind: 'end', message });
   };
-  const noJoin = async (keyStore: { load: () => Promise<DeviceRecord | null> }) => {
-    if (await keyStore.load()) throw new JoinStop('alreadySynced');
-  };
 
   /** Reads the chart with the keys of the answer, after the user confirmed the codes. */
   const finish = async (code: string) => {
@@ -259,23 +246,20 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
     setStep({ kind: 'joining', code, finishing: true });
     try {
       const { finishJoin } = await import('../../sync/invitationFlow');
-      await sync.withSync(async ({ relay, keyStore }) => {
-        await noJoin(keyStore);
-        removeDemoDays(data);
-        return finishJoin(relay, keyStore, join as JoinState, reply.offer, reply.content);
-      });
+      const { already } = await sharedChart.join(({ relay, keyStore }) =>
+        finishJoin(relay, keyStore, join as JoinState, reply.offer, reply.content)
+      );
+      if (already) throw new JoinStop('alreadySynced');
       finished = true;
       setStep({ kind: 'done' });
-      sync.log({ kind: 'joined' });
-      void sync.syncNow();
     } catch (error) {
       end(endOf(error));
     }
   };
 
   const run = async () => {
-    const { relay, keyStore } = await sync.services();
-    await noJoin(keyStore);
+    const { relay } = await sync.services();
+    if (await sharedChart.record()) throw new JoinStop('alreadySynced');
     const { parseInviteFragment } = await import('../../domain/vault/invitation');
     const invitation = parseInviteFragment(props.fragment);
     if (!invitation) throw new JoinStop('badLink');
