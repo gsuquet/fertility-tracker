@@ -2,7 +2,13 @@ import { fireEvent, screen, within } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { createSignal, flush } from 'solid-js';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
-import { STORAGE_LAST_BACKUP_KEY, STORAGE_LAST_SYNC_KEY } from '../../../utils/storageKeys';
+import {
+  STORAGE_LAST_BACKUP_KEY,
+  STORAGE_LAST_SYNC_KEY,
+  STORAGE_OBSERVATIONS_KEY,
+  STORAGE_SNAPSHOTS_KEY,
+  STORAGE_UNDO_KEY,
+} from '../../../utils/storageKeys';
 import { Shell } from '../../app/Shell';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
@@ -147,9 +153,33 @@ describe('Settings', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete all' }));
     flush();
     expect(app.data.observations()).toHaveLength(0);
+    // The automatic copies go too, so the device keeps no copy of the chart
+    expect(app.backups.snapshots()).toEqual([]);
+    expect(localStorage.getItem(STORAGE_SNAPSHOTS_KEY)).toBeNull();
+    expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     flush();
     expect(app.data.observations()).toHaveLength(2);
+  });
+
+  it('erases this device after a confirmation, then starts again', async () => {
+    storeObservations(days);
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
+    openSettings();
+    await userEvent.click(screen.getByRole('button', { name: 'Erase this device' }));
+    flush();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    flush();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Erase this device' }));
+    flush();
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('without undo');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Erase' }));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBeNull();
+    vi.restoreAllMocks();
   });
 });
 

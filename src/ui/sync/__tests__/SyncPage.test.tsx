@@ -93,6 +93,51 @@ describe('nameOf', () => {
 });
 
 describe('DevicesPage', () => {
+  it('deletes the synced chart from the server after a confirmation', async () => {
+    const own = await owner();
+    await joinMember(own.relay, own.keyStore, 'reader');
+    open('devices', own.relay, own.keyStore);
+    const button = () =>
+      screen.getByRole('button', { name: 'Delete the synced chart from the server' });
+    // The button waits for the list of the devices
+    await until(() => expect(button()).toBeEnabled());
+    click('Delete the synced chart from the server');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Every device and partner stops');
+    expect(own.objects.has(`vaults/${own.record.vaultId}`)).toBe(true);
+    click('Delete', screen.getByRole('alertdialog'));
+    await until(() => screen.getByRole('button', { name: /^Turn on sync/ }));
+    expect([...own.objects.keys()].some(key => key.startsWith('vaults/'))).toBe(false);
+    expect(await own.keyStore.load()).toBeNull();
+  });
+
+  it('says when the server refuses the delete', async () => {
+    const own = await owner();
+    const refusing = {
+      ...own.relay,
+      deleteVault: async () => ({ ok: false as const, status: 503, error: 'unavailable' }),
+    };
+    open('devices', refusing, own.keyStore);
+    await until(() =>
+      expect(
+        screen.getByRole('button', { name: 'Delete the synced chart from the server' })
+      ).toBeEnabled()
+    );
+    click('Delete the synced chart from the server');
+    click('Delete', screen.getByRole('alertdialog'));
+    await until(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(await own.keyStore.load()).not.toBeNull();
+  });
+
+  it('shows no delete of the synced chart to a reader', async () => {
+    const own = await owner();
+    const reader = await joinMember(own.relay, own.keyStore, 'reader');
+    open('partner', own.relay, reader.keyStore);
+    await until(() => screen.getByRole('button', { name: 'Stop viewing' }));
+    expect(
+      screen.queryByRole('button', { name: 'Delete the synced chart from the server' })
+    ).toBeNull();
+  });
+
   it('uses a record that another tab saved, and shows the older activity', async () => {
     const own = await owner();
     const keyStore = createMemoryKeyStore();
@@ -135,6 +180,7 @@ describe('DevicesPage', () => {
         broken = true;
         throw new Error('quota');
       },
+      savePlain: async () => undefined,
       clear: async () => undefined,
     };
     open('devices', createRelayHarness().relay, keyStore);
@@ -212,7 +258,7 @@ describe('DevicesPage', () => {
     await until(() => screen.getByRole('button', { name: /^Recover with a code/ }));
     storeObservations([]);
     app.data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
-    app.data.clearAllData();
+    app.data.importDataJson('[]');
     flush();
     click(/^Recover with a code/);
     const recover = dialog('Recover with a code');

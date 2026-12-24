@@ -10,12 +10,14 @@ import type { KeyStore } from '../../sync/keyStore';
 import type { RelayClient } from '../../sync/relayClient';
 import type { ObservationStore, SyncReport } from '../../sync/syncRunner';
 import type { ObservationInput } from '../../types/crms';
-import { readStorage, writeStorage } from '../../utils/storage';
+import { onStorageFailure, readStorage, removeStorage, writeStorage } from '../../utils/storage';
 import {
   STORAGE_LAST_SYNC_AT_KEY,
+  STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
   STORAGE_SYNC_ACTIVITY_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
+  STORAGE_SYNC_STATE_KEY,
 } from '../../utils/storageKeys';
 import type { CycleData } from './cycleData';
 
@@ -273,10 +275,16 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
       ];
       if (event.key === null || watched.includes(event.key)) readStored();
     };
+    // The state and the observations no longer agree: the next sync must be a first sync
+    const stopFailures = onStorageFailure(key => {
+      if (key === STORAGE_OBSERVATIONS_KEY || key === STORAGE_SYNC_STATE_KEY)
+        removeStorage(STORAGE_SYNC_STATE_KEY);
+    });
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
     window.addEventListener('storage', onStorage);
     return () => {
+      stopFailures();
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('storage', onStorage);

@@ -1,7 +1,9 @@
 import { createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { serializeObservations } from '../../../domain/storageFormat';
+import { createLock } from '../../../domain/appLock';
 import { makeObservation } from '../../../test/factories';
+import { limitStorage } from '../../../test/storageQuota';
 import * as storage from '../../../utils/storage';
 import { getTodayStr } from '../../../utils/dateUtils';
 import {
@@ -9,6 +11,7 @@ import {
   STORAGE_BACKUP_SNOOZED_UNTIL_KEY,
   STORAGE_LAST_BACKUP_KEY,
   STORAGE_LAST_SYNC_KEY,
+  STORAGE_LOCK_KEY,
   STORAGE_OBSERVATIONS_KEY,
   STORAGE_RECOVERY_KEY,
   STORAGE_UNDO_KEY,
@@ -107,26 +110,28 @@ describe('createCycleData', () => {
     flush();
     expect(data.observations().map(o => o.date)).toEqual(['2026-10-01']);
     expect(data.undoChange()).toBeNull();
+    expect(data.undoPersisted()).toBe(true);
     expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
     data.undoLastChange();
   });
 
-  it('loads the demo and clears the data, which a day save makes final', () => {
+  it('loads the demo, and a delete of all data keeps no copy', () => {
     localStorage.setItem(STORAGE_RECOVERY_KEY, 'old');
     const data = open();
     data.loadDemoData();
     flush();
     expect(data.observations()).toHaveLength(56);
     expect(data.backupReminderStart()).toBeNull();
+    expect(data.undoChange()).toBe('demo');
     data.clearAllData();
     flush();
     expect(data.observations()).toEqual([]);
-    expect(data.undoChange()).toBe('clear');
-    expect(localStorage.getItem(STORAGE_RECOVERY_KEY)).toBeNull();
-    data.saveObservation({ date: '2026-10-01' });
-    flush();
+    // The delete keeps no copy: the toast holds the days in memory
     expect(data.undoChange()).toBeNull();
     expect(data.undoPersisted()).toBe(true);
+    expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
+    expect(localStorage.getItem(STORAGE_RECOVERY_KEY)).toBeNull();
+    expect(data.recoveryData()).toBeNull();
   });
 
   it('reads the undo copy of an earlier session, and tells when it could not keep one', () => {
@@ -218,5 +223,33 @@ describe('createCycleData', () => {
     send(STORAGE_OBSERVATIONS_KEY, serializeObservations([day('2026-10-01')]));
     flush();
     expect(data.observations().map(o => o.date)).toEqual(['2026-10-01']);
+  });
+
+  it('tells that a save failed with the app lock on', async () => {
+    const { record, key } = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+    await storage.openLockedStorage(key, record);
+    const data = open();
+    data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
+    await storage.flushStorage();
+    flush();
+    expect(data.saveFailed()).toBe(false);
+    const full = limitStorage(10);
+    data.saveObservation({ date: '2026-10-02', bleeding: 'M' });
+    flush();
+    expect(data.saveFailed()).toBe(true);
+    full.mockRestore();
+    data.saveObservation({ date: '2026-10-02', bleeding: 'M' });
+    flush();
+    expect(data.saveFailed()).toBe(false);
+    // A refusal after the check, when the encrypted value is written
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    expect(await storage.flushStorage()).toBe(false);
+    flush();
+    expect(data.saveFailed()).toBe(true);
+    vi.restoreAllMocks();
+    await storage.closeLockedStorage();
   });
 });

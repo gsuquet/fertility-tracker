@@ -488,6 +488,48 @@ export async function writeSession(
   return { ...session, record: next, header: written.header, etag: result.etag as string, days };
 }
 
+/**
+ * Gives this owner device a new access token, when the old one was on the disk without the app
+ * lock. Only an owner writes the keyring, so a reader keeps its token. The new token is saved
+ * before the relay gets it: a lost answer cannot lock the device out.
+ */
+export async function renewToken(
+  relay: RelayClient,
+  keyStore: RecordSaver,
+  record: DeviceRecord
+): Promise<DeviceRecord> {
+  if (!record.renewToken || record.role !== 'owner') return record;
+  const finish = async ({ renewToken: _renew, nextToken, ...rest }: DeviceRecord) => {
+    const renewed = { ...rest, token: nextToken as string };
+    await keyStore.save(renewed);
+    return renewed;
+  };
+  if (record.nextToken) {
+    // The answer of an earlier renewal was lost: the relay can have the new token already
+    const known = await relay.getVault(record.vaultId, record.nextToken);
+    if (known.ok) return finish(record);
+    if (known.status !== 401) throw new VaultError('relay', known);
+  }
+  const session = await openSession(relay, keyStore, record);
+  if (session.entry.role !== 'owner') return session.record;
+  const nextToken = newId(32);
+  const pending = { ...session.record, nextToken };
+  await keyStore.save(pending);
+  const tokenHash = await digestOf(nextToken);
+  const written = await writeSession(
+    relay,
+    keyStore,
+    { ...session, record: pending },
+    {
+      keyring: session.header.keyring.map(member =>
+        member.id === record.memberId ? { ...member, tokenHash } : member
+      ),
+    }
+  );
+  // Another device wrote the vault first: the next sync tries again
+  return written ? finish(written.record) : pending;
+}
+
 /** The vault store of the sync engine for the vault of the device record. */
 export function vaultStoreOf(
   relay: RelayClient,

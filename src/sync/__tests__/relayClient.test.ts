@@ -15,6 +15,7 @@ describe('relay client', () => {
     });
     expect(await relay.getRecovery('x')).toEqual({ ok: false, status: 400, error: 'invalid' });
     expect(await relay.deleteRecovery(newId(), 't')).toMatchObject({ status: 404 });
+    expect(await relay.deleteVault(newId(), 't')).toMatchObject({ status: 404 });
     expect(await relay.putInvite(newId(), 't', newId())).toMatchObject({ status: 401 });
     expect(await relay.getInvite(newId(), 't')).toMatchObject({ status: 404 });
     expect(await relay.postInvite(newId(), 'request', {})).toMatchObject({ status: 404 });

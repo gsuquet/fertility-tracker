@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { AppContext } from '../app/context';
 import type { App } from '../app/context';
 import { createI18n } from '../i18n/i18n';
+import { createAppLock } from '../state/appLock';
 import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
@@ -24,13 +25,15 @@ export function renderWithApp(
   let app!: App;
   const result = render(() => {
     const data = overrides.data ?? createCycleData();
+    const sync = overrides.sync ?? createSync(data, load);
     app = {
       i18n: createI18n(),
       data,
       backups: createAutoBackups(data),
-      sync: createSync(data, load),
+      sync,
       nav: createNav(),
       theme: createTheme(),
+      lock: createAppLock(sync),
       ...overrides,
     };
     return <AppContext value={app}>{ui()}</AppContext>;

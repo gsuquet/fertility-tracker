@@ -138,6 +138,27 @@ export async function leaveVault(
   await keyStore.clear();
 }
 
+/**
+ * Deletes the shared chart from the relay: the recovery object, the vault and its history
+ * copies. Each device of the vault then stops syncing, and keeps the days that it shows.
+ */
+export async function deleteSharedVault(
+  relay: RelayClient,
+  keyStore: KeyStore,
+  record: DeviceRecord
+): Promise<void> {
+  const session = await openSession(relay, keyStore, record);
+  const lookup = lookupCopyOf((await ownerKeys(session)).lookupCopy);
+  if (lookup) {
+    const removed = await relay.deleteRecovery(lookup.lookupId, record.token);
+    // A recovery object that is already gone is not an error
+    if (!removed.ok && removed.status !== 404) throw new VaultError('relay', removed);
+  }
+  const deleted = await relay.deleteVault(record.vaultId, record.token);
+  if (!deleted.ok) throw new VaultError('relay', deleted);
+  await keyStore.clear();
+}
+
 /** Replaces the recovery member and the lookup object. Gives the new code. */
 export async function newRecoveryCode(
   relay: RelayClient,

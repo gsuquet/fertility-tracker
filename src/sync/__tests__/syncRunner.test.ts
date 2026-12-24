@@ -289,6 +289,18 @@ describe('runSync on a device that records', () => {
   });
 });
 
+describe('runSync with a token to renew', () => {
+  it('replaces the token first, then syncs', async () => {
+    const { keyStore, run } = await setup();
+    const old = (await keyStore.load()) as DeviceRecord;
+    await keyStore.save({ ...old, renewToken: true });
+    expect(await run()).toMatchObject({ status: 'synced' });
+    const next = (await keyStore.load()) as DeviceRecord;
+    expect(next.token).not.toBe(old.token);
+    expect(next).not.toHaveProperty('renewToken');
+  });
+});
+
 describe('runSync on a reader device', () => {
   afterEach(() => vi.restoreAllMocks());
 

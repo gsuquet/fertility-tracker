@@ -2,6 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fertility-tracker",
   "compatibility_date": "2026-10-23",
+  "keep_vars": true,
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "gsuquet.cloudflareaccess.com",
+    "ACCESS_AUD": "2c32f80205d52adf538484e633bb2538ca3b85ebaf6e65263e59ef75410e76a0"
+  },
   "main": "src/relay/worker.ts",
   "assets": {
     "directory": "./dist",

@@ -1,0 +1,63 @@
+@layer components {
+  .lock {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .lock-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(100%, 380px);
+    padding: 24px;
+    text-align: center;
+  }
+  .lock-card h1 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .lock-card p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .lock-icon {
+    align-self: center;
+    color: var(--ink-2);
+  }
+  .lock-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: start;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .lock-field input {
+    height: 48px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    padding: 0 12px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1rem;
+  }
+  .lock-card .lock-error {
+    font-size: 0.8125rem;
+    color: var(--danger);
+  }
+  .lock-error:empty {
+    display: none;
+  }
+  .lock-forgot {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    text-decoration: underline;
+  }
+}

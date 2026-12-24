@@ -15,6 +15,8 @@ export interface RelayClient {
   getVault(vaultId: string, token: string, etag?: string): Promise<RelayResult>;
   /** With a null ETag, the write makes a new vault. */
   putVault(vaultId: string, token: string, text: string, etag: string | null): Promise<RelayResult>;
+  /** Deletes the vault and its history copies, for an owner. */
+  deleteVault(vaultId: string, token: string): Promise<RelayResult>;
   getRecovery(lookupId: string): Promise<RelayResult>;
   putRecovery(
     lookupId: string,
@@ -106,6 +108,7 @@ export function createRelayClient(
         body: text,
         headers: condition(etag),
       }),
+    deleteVault: (vaultId, token) => call({ method: 'DELETE', path: `vaults/${vaultId}`, token }),
     getRecovery: lookupId => call({ method: 'GET', path: `recovery/${lookupId}` }),
     putRecovery: (lookupId, token, vaultId, text, etag) =>
       call({

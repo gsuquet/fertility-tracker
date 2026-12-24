@@ -51,7 +51,12 @@ const additionalData = (iterations: number, saltText: string) =>
     `fertility-tracker-encrypted-backup:${FORMAT_VERSION}:${iterations}:${saltText}`
   );
 
-const deriveKey = async (password: string, salt: Uint8Array<ArrayBuffer>, iterations: number) => {
+/** The AES-256-GCM key of a password, with PBKDF2-SHA256. The app lock uses it too. */
+export const derivePasswordKey = async (
+  password: string,
+  salt: Uint8Array<ArrayBuffer>,
+  iterations: number
+) => {
   const base = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(password),
@@ -73,7 +78,7 @@ export async function encryptBackup(text: string, password: string): Promise<str
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const saltText = toBase64(salt);
-  const key = await deriveKey(password, salt, PBKDF2_ITERATIONS);
+  const key = await derivePasswordKey(password, salt, PBKDF2_ITERATIONS);
   const ciphertext = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv, additionalData: additionalData(PBKDF2_ITERATIONS, saltText) },
     key,
@@ -127,7 +132,7 @@ export async function decryptBackup(
   password: string
 ): Promise<string | null> {
   try {
-    const key = await deriveKey(password, backup.salt, backup.iterations);
+    const key = await derivePasswordKey(password, backup.salt, backup.iterations);
     const padded = new Uint8Array(
       await crypto.subtle.decrypt(
         {

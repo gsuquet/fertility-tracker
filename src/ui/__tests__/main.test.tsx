@@ -1,4 +1,7 @@
 import type * as Web from '@solidjs/web';
+import { createLock } from '../../domain/appLock';
+import { closeLockedStorage } from '../../utils/storage';
+import { STORAGE_LOCK_KEY } from '../../utils/storageKeys';
 
 const render = vi.fn();
 vi.mock('@solidjs/web', async original => ({ ...(await original()), render }));
@@ -37,5 +40,41 @@ describe('main entry point', () => {
     await import('../main');
     await vi.waitFor(() => expect(render).toHaveBeenCalled());
     await renderedOnce();
+  });
+
+  it('shows the lock screen first, and the app after the unlock', async () => {
+    const { record } = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+    const web = await vi.importActual<typeof Web>('@solidjs/web');
+    render.mockImplementation((code, element) => web.render(code, element));
+    await import('../main');
+    const root = document.getElementById('root') as HTMLElement;
+    expect(root.textContent).toContain('Fertility tracker is locked');
+    const input = root.querySelector('input') as HTMLInputElement;
+    input.value = '482913';
+    root.querySelector('form')?.requestSubmit();
+    await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(render).toHaveBeenLastCalledWith(expect.any(Function), root);
+    expect(root.textContent).not.toContain('Fertility tracker is locked');
+    root.textContent = '';
+    await closeLockedStorage();
+  });
+
+  it('starts again when another tab turned the lock off during the unlock', async () => {
+    const { record } = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+    const web = await vi.importActual<typeof Web>('@solidjs/web');
+    render.mockImplementation((code, element) => web.render(code, element));
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
+    await import('../main');
+    const root = document.getElementById('root') as HTMLElement;
+    localStorage.removeItem(STORAGE_LOCK_KEY);
+    (root.querySelector('input') as HTMLInputElement).value = '482913';
+    root.querySelector('form')?.requestSubmit();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce(), { timeout: 4000 });
+    expect(render).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+    root.textContent = '';
   });
 });

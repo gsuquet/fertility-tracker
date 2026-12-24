@@ -5,3 +5,10 @@ useDefault = true
 [[allowlists]]
 description = "Test keys of the compatibility fixtures"
 paths = ['''^src/compat/fixtures/sync\.json$''']
+
+# The AUD tag names the Cloudflare Access application. Every Access token carries it, and it grants
+# nothing: the relay also checks the signature. Do not add `paths` here: gitleaks then skips the
+# whole file, and a real secret in it passes the scan
+[[allowlists]]
+description = "Public Access application tag in the Worker configuration"
+regexes = ['''^2c32f80205d52adf538484e633bb2538ca3b85ebaf6e65263e59ef75410e76a0$''']

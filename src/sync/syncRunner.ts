@@ -23,7 +23,7 @@ import {
   STORAGE_SYNC_STATE_KEY,
 } from '../utils/storageKeys';
 import { checkStoredMark, distrustCount } from '../utils/syncTrust';
-import { VaultError, openSession, vaultStoreOf } from './deviceVault';
+import { VaultError, openSession, renewToken, vaultStoreOf } from './deviceVault';
 import type { DeviceRecord, KeyStore } from './keyStore';
 import type { RelayClient } from './relayClient';
 
@@ -126,7 +126,7 @@ async function syncList(input: RunInput, record: DeviceRecord): Promise<SyncRepo
   try {
     const result = await syncOnce({
       state,
-      store: vaultStoreOf(relay, keyStore, record),
+      store: vaultStoreOf(relay, keyStore, await renewToken(relay, keyStore, record)),
       confirmDeletions,
     });
     if (result.status === 'synced') return saveResult(result, sent, stored, store);

@@ -1,4 +1,5 @@
 import { createRoot, createSignal, flush } from 'solid-js';
+import { createLock } from '../../../domain/appLock';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { serializeObservations } from '../../../domain/storageFormat';
 import { createVault, vaultStoreOf } from '../../../sync/deviceVault';
@@ -8,11 +9,20 @@ import { joinMember } from '../../../test/joinMember';
 import { createMemoryKeyStore, createRelayHarness } from '../../../test/relayHarness';
 import type { Observation } from '../../../types/crms';
 import {
+  closeLockedStorage,
+  flushStorage,
+  openLockedStorage,
+  readStorage,
+  writeStorage,
+} from '../../../utils/storage';
+import {
   STORAGE_LAST_SYNC_AT_KEY,
+  STORAGE_LOCK_KEY,
   STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
   STORAGE_SYNC_ACTIVITY_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
+  STORAGE_SYNC_STATE_KEY,
 } from '../../../utils/storageKeys';
 import { createCycleData } from '../cycleData';
 import type { CycleData } from '../cycleData';
@@ -415,5 +425,31 @@ describe('createSync', () => {
       ['2026-10-01', 'M', true],
     ]);
     dispose();
+  });
+
+  it('forgets the sync state when the encrypted days or the encrypted state do not save', async () => {
+    const { record, key } = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+    await openLockedStorage(key, record);
+    const { load } = await setup();
+    const { sync, dispose } = start(load);
+    await until(() => expect(sync.lastSyncedAt()).not.toBeNull());
+    await flushStorage();
+    const failed = async (name: string) => {
+      writeStorage(STORAGE_SYNC_STATE_KEY, '{}');
+      await flushStorage();
+      writeStorage(name, '[]');
+      const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      });
+      expect(await flushStorage()).toBe(false);
+      full.mockRestore();
+      return readStorage(STORAGE_SYNC_STATE_KEY);
+    };
+    expect(await failed(STORAGE_SYNC_ACTIVITY_KEY)).toBe('{}');
+    expect(await failed(STORAGE_OBSERVATIONS_KEY)).toBeNull();
+    expect(await failed(STORAGE_SYNC_STATE_KEY)).toBeNull();
+    dispose();
+    await closeLockedStorage();
   });
 });

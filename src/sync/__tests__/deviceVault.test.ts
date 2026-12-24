@@ -14,7 +14,8 @@ import { ECDSA } from '../../domain/vault/signingChain';
 import { openVault, readVaultObject, sealVault } from '../../domain/vault/vaultObject';
 import type { Member, VaultHeader } from '../../domain/vault/vaultObject';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
-import { VaultError, createVault, vaultStoreOf } from '../deviceVault';
+import { joinMember } from '../../test/joinMember';
+import { VaultError, createVault, openSession, renewToken, vaultStoreOf } from '../deviceVault';
 import type { DeviceRecord } from '../keyStore';
 
 const days: VaultDay[] = [
@@ -338,3 +339,82 @@ async function wrapOther() {
     purpose: 'data',
   });
 }
+
+describe('renewToken', () => {
+  const flagged = async () => {
+    const made = await created();
+    const record = { ...made.record, renewToken: true };
+    await made.keyStore.save(record);
+    return { ...made, record };
+  };
+
+  it('gives the device a new token, and the old one stops working', async () => {
+    const { relay, keyStore, record } = await flagged();
+    const next = await renewToken(relay, keyStore, record);
+    expect(next.token).not.toBe(record.token);
+    expect(next).not.toHaveProperty('renewToken');
+    expect(next).not.toHaveProperty('nextToken');
+    expect(await keyStore.load()).toEqual(next);
+    expect((await openSession(relay, keyStore, next)).header.counter).toBe(2);
+    expect(await reasonOf(openSession(relay, keyStore, record))).toMatchObject({ status: 401 });
+    // Without the flag, nothing happens
+    expect(await renewToken(relay, keyStore, next)).toBe(next);
+  });
+
+  it('finds the new token again when the answer of the relay was lost', async () => {
+    const { relay, keyStore, record } = await flagged();
+    const lost: typeof relay = {
+      ...relay,
+      putVault: async (...args) => {
+        await relay.putVault(...args);
+        return { ok: false, status: 0, error: 'network' };
+      },
+    };
+    expect(await reasonOf(renewToken(lost, keyStore, record))).toMatchObject({ status: 0 });
+    const pending = (await keyStore.load()) as DeviceRecord;
+    expect(pending.token).toBe(record.token);
+    const next = await renewToken(relay, keyStore, pending);
+    expect(next.token).toBe(pending.nextToken);
+    expect((await openSession(relay, keyStore, next)).header.counter).toBe(2);
+  });
+
+  it('starts again when the relay never got the new token', async () => {
+    const { relay, keyStore, record, failWhen } = await flagged();
+    failWhen(request => request.method === 'PUT');
+    expect(await reasonOf(renewToken(relay, keyStore, record))).toMatchObject({ status: 0 });
+    const pending = (await keyStore.load()) as DeviceRecord;
+    failWhen(() => true);
+    expect(await reasonOf(renewToken(relay, keyStore, pending))).toMatchObject({ status: 0 });
+    failWhen(null);
+    const next = await renewToken(relay, keyStore, pending);
+    expect(next.token).not.toBe(pending.nextToken);
+    expect((await openSession(relay, keyStore, next)).header.counter).toBe(2);
+  });
+
+  it('waits for the next sync when another device wrote the vault first', async () => {
+    const { relay, keyStore, record } = await flagged();
+    const busy: typeof relay = {
+      ...relay,
+      putVault: async () => ({ ok: false, status: 412, error: 'changed' }),
+    };
+    const pending = await renewToken(busy, keyStore, record);
+    expect(pending.token).toBe(record.token);
+    expect(pending.renewToken).toBe(true);
+    expect((await renewToken(relay, keyStore, pending)).token).not.toBe(record.token);
+  });
+
+  it('leaves the other members, and does nothing for a reader', async () => {
+    const { relay, keyStore, record } = await flagged();
+    const reader = await joinMember(relay, keyStore, 'reader');
+    const asked = { ...reader.record, renewToken: true };
+    expect(await renewToken(relay, reader.keyStore, asked)).toBe(asked);
+    // The role can change on the relay before the device knows it
+    const wrong = { ...asked, role: 'owner' as const };
+    expect(await renewToken(relay, reader.keyStore, wrong)).toMatchObject({
+      role: 'reader',
+      token: asked.token,
+    });
+    await renewToken(relay, keyStore, (await keyStore.load()) ?? record);
+    expect((await openSession(relay, reader.keyStore, reader.record)).entry.role).toBe('reader');
+  });
+});

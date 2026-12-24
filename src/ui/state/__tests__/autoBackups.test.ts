@@ -28,6 +28,18 @@ const old = (days: number) => takeSnapshot([obs('2026-01-01')], addDays(today, -
 describe('createAutoBackups', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('deletes every copy', () => {
+    localStorage.setItem(STORAGE_SNAPSHOTS_KEY, JSON.stringify([old(10), old(20)]));
+    const { backups, dispose } = start([obs(today)]);
+    flush();
+    expect(backups.snapshots()).toHaveLength(3);
+    backups.clear();
+    flush();
+    expect(backups.snapshots()).toEqual([]);
+    expect(localStorage.getItem(STORAGE_SNAPSHOTS_KEY)).toBeNull();
+    dispose();
+  });
+
   it('takes a first copy once the chart has a day', () => {
     const { backups, setObservations, dispose } = start();
     flush();
