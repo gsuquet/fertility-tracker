@@ -55,7 +55,7 @@ export function Today() {
       <Show when={day().cycle}>
         {cycle => (
           <section class="card ring-card">
-            <CycleRing cycle={cycle()} isLatest={cycle().number === data.cycles().length} />
+            <CycleRing cycle={cycle()} />
           </section>
         )}
       </Show>

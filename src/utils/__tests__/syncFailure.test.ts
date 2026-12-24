@@ -49,6 +49,8 @@ describe('isOutOfVault', () => {
     expect(isOutOfVault(new VaultError('removed'))).toBe(true);
     expect(isOutOfVault(new VaultError('relay', { status: 401 }))).toBe(true);
     expect(isOutOfVault(new VaultError('relay', { status: 404 }))).toBe(true);
+    expect(isOutOfVault(new VaultError('relay', { status: 401, error: 'token' }))).toBe(true);
+    expect(isOutOfVault(new VaultError('relay', { status: 401, error: 'access' }))).toBe(false);
     expect(isOutOfVault(new VaultError('relay', { status: 0 }))).toBe(false);
     expect(isOutOfVault(new VaultError('keys'))).toBe(false);
     expect(isOutOfVault(new Error('x'))).toBe(false);

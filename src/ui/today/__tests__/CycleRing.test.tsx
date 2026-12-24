@@ -61,6 +61,50 @@ describe('CycleRing', () => {
   });
 });
 
+describe('CycleRing between two cycles', () => {
+  it('shows a day that is not logged, after the last observation of a completed cycle', () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -30), bleeding: 'H' },
+      { id: 'b', date: addDays(today, -5), stretch: '0' },
+      { id: 'c', date: addDays(today, -1), bleeding: 'H' },
+    ]);
+    const { app, container } = renderWithApp(() => <Today />);
+    app.nav.select(addDays(today, -2));
+    flush();
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAccessibleName('Cycle 1, day 29 of 29');
+    expect(slider.getAttribute('aria-valuetext')).toMatch(/cycle day 29, Not logged$/);
+    expect(container.querySelectorAll('.ring-selected')).toHaveLength(1);
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+    flush();
+    expect(slider).toHaveAccessibleName('Cycle 1, day 28 of 29');
+    expect(slider).toHaveAttribute('aria-valuemax', '29');
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    flush();
+    expect(app.nav.selected()).toBe(addDays(today, -2));
+    app.nav.select(addDays(today, -5));
+    flush();
+    expect(slider).toHaveAccessibleName('Cycle 1, day 26 of 26');
+  });
+});
+
+describe('CycleRing after midnight', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('moves to the new day with the arrow key', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-05T23:59:00') });
+    storeObservations([{ id: 'a', date: '2026-10-01', bleeding: 'H' }]);
+    const { app } = renderWithApp(() => <Today />);
+    vi.setSystemTime(new Date('2026-10-06T00:01:00'));
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    flush();
+    expect(app.nav.selected()).toBe('2026-10-06');
+    expect(screen.getByRole('slider')).toHaveAccessibleName('Cycle 1, day 6 of 6');
+  });
+});
+
 describe('ringGeometry', () => {
   it('draws a phase arc longer than half the ring the long way round', () => {
     expect(phaseArc(0, 20, 28)).toMatch(/A126 126 0 1 1/);

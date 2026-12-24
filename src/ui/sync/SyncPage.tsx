@@ -2,14 +2,8 @@ import { For, Match, Show, Switch, createSignal, onSettled } from 'solid-js';
 import type { ActivityEntry } from '../../domain/sync/activity';
 import type { DeviceRecord } from '../../sync/keyStore';
 import type { DeviceEntry } from '../../sync/membership';
-import { readStorage, removeStorage } from '../../utils/storage';
-import {
-  STORAGE_LAST_SYNC_AT_KEY,
-  STORAGE_SHARED_CHART_KEY,
-  STORAGE_SHARED_READ_KEY,
-  STORAGE_SYNC_CONFLICTS_KEY,
-  STORAGE_SYNC_STATE_KEY,
-} from '../../utils/storageKeys';
+import { readStorage } from '../../utils/storage';
+import { STORAGE_SHARED_READ_KEY } from '../../utils/storageKeys';
 import { signInAgain } from '../../utils/signIn';
 import { failureCodeOf, failureOf, isStale, isStorageBlocked } from '../../utils/syncFailure';
 import type { SyncFailure } from '../../utils/syncFailure';
@@ -17,7 +11,7 @@ import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { Group, Row } from '../settings/rows';
 import type { SyncServices } from '../state/sync';
-import { ConflictsDialog, InviteDialog, JoinDialog, removeDemoDays } from './flows';
+import { ConflictsDialog, InviteDialog, JoinDialog } from './flows';
 import { EntryDialog, RecoveryCodeDialog } from './parts';
 
 type Failure = SyncFailure | 'undoFirstShort';
@@ -64,7 +58,7 @@ export function lastSyncText(
  * page. The record loads when the page opens.
  */
 function useSyncPanel() {
-  const { i18n, sync, data } = useApp();
+  const { i18n, sync, sharedChart, data } = useApp();
   const [record, setRecord] = createSignal<DeviceRecord | null | undefined>(undefined);
   const [blocked, setBlocked] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
@@ -77,39 +71,19 @@ function useSyncPanel() {
     setFailure(failureOf(error, recovering));
     setFailureCode(failureCodeOf(error));
   };
-  const reload = () =>
-    sync
-      .services()
-      .then(({ keyStore }) => keyStore.load())
-      .then(setRecord);
-
-  /** Removes the sync values of this device. Its own observations stay. */
-  const forgetSync = () => {
-    for (const key of [
-      STORAGE_SYNC_STATE_KEY,
-      STORAGE_SYNC_CONFLICTS_KEY,
-      STORAGE_SHARED_CHART_KEY,
-      STORAGE_SHARED_READ_KEY,
-      STORAGE_LAST_SYNC_AT_KEY,
-    ]) {
-      removeStorage(key);
-    }
-    sync.log({ kind: 'left' });
-    return { record: null };
-  };
+  const reload = () => sharedChart.record().then(setRecord);
 
   /** Runs an action, then shows the new record and the new recovery code. */
   const run = async (
-    action: (services: SyncServices) => Promise<{ record: DeviceRecord | null; code?: string }>,
+    action: () => Promise<{ record: DeviceRecord | null; code?: string }>,
     recovering = false
   ) => {
     setBusy(true);
     setFailure(null);
     try {
-      const result = await sync.withSync(action);
+      const result = await action();
       setRecord(result.record);
       setDialog(result.code ? { code: result.code } : null);
-      if (result.record) void sync.syncNow();
       if (result.record?.role === 'owner') void loadMembers();
     } catch (error) {
       failWith(error, recovering);
@@ -118,11 +92,9 @@ function useSyncPanel() {
     }
     setBusy(false);
   };
-
-  /** The record of the key store, when another tab saved one after the page opened. */
-  const existing = async (keyStore: SyncServices['keyStore']) => {
-    const current = await keyStore.load();
-    return current && { record: current };
+  const out = async (leave: Promise<void>) => {
+    await leave;
+    return { record: null };
   };
 
   const loadMembers = async (
@@ -166,45 +138,23 @@ function useSyncPanel() {
       setFailure(null);
       setDialog(next);
     },
-    turnOn: (name: string) =>
-      run(async ({ relay, keyStore }) => {
-        const found = await existing(keyStore);
-        if (found) return found;
-        removeDemoDays(data);
-        const { createVault } = await import('../../sync/deviceVault');
-        const made = await createVault(relay, keyStore, name);
-        return { record: made.record, code: made.recoveryCode };
-      }),
+    turnOn: (name: string) => run(() => sharedChart.turnOn(name)),
     recover: (typed: string, name: string) => {
       if (data.undoChange() !== null) return setFailure('undoFirstShort');
-      return run(async ({ relay, keyStore }) => {
-        const found = await existing(keyStore);
-        if (found) return found;
-        removeDemoDays(data);
-        const { recoverWithCode } = await import('../../sync/membership');
-        const made = await recoverWithCode(relay, keyStore, typed, name);
-        sync.log({ kind: 'joined' });
-        return { record: made.record, code: made.recoveryCode };
-      }, true);
+      return run(() => sharedChart.recover(typed, name), true);
     },
     newCode: () =>
-      run(async ({ relay, keyStore }) => {
-        const current = (await keyStore.load()) as DeviceRecord;
-        const { newRecoveryCode } = await import('../../sync/membership');
-        const made = await newRecoveryCode(relay, keyStore, current);
+      run(async () => {
+        const made = await sync.withSync(async ({ relay, keyStore }) => {
+          const current = (await keyStore.load()) as DeviceRecord;
+          const { newRecoveryCode } = await import('../../sync/membership');
+          return newRecoveryCode(relay, keyStore, current);
+        });
+        void sync.syncNow();
         return { record: made.record, code: made.recoveryCode };
       }),
-    turnOff: () =>
-      run(async ({ keyStore }) => {
-        await keyStore.clear();
-        return forgetSync();
-      }),
-    deleteShared: () =>
-      run(async ({ relay, keyStore }) => {
-        const { deleteSharedVault } = await import('../../sync/membership');
-        await deleteSharedVault(relay, keyStore, (await keyStore.load()) as DeviceRecord);
-        return forgetSync();
-      }),
+    turnOff: () => run(() => out(sharedChart.turnOff())),
+    deleteShared: () => run(() => out(sharedChart.deleteFromServer())),
     remove: (member: DeviceEntry) =>
       loadMembers(async ({ relay, keyStore }, current) => {
         const { removeDevice } = await import('../../sync/membership');

@@ -1,12 +1,11 @@
 import { formatMessage } from '../i18n/format';
 import type { StampType } from '../types/crms';
-import { getCycleEndDate } from '../domain/cycleBoundaryDetector';
-import { showsEmptyStamp } from '../domain/stampCalculator';
+import type { NumberedCycle } from '../domain/cycleDays';
+import { loggedSpan, peakOf } from '../domain/cycleDays';
 import type { SaveResult } from './exportUtils';
 import { getExportFilename, saveFile } from './exportUtils';
 import { makeImagePdf } from './pdfFile';
-import type { PrintCycle } from './printCycles';
-import { PRINT_ROW_DAYS, cycleLength, printCode, printRows, shortDate } from './printCycles';
+import { PRINT_ROW_DAYS, printCode, printRows, shortDate } from './printCycles';
 
 /** The texts that the chart image writes. */
 export interface ChartImageText {
@@ -158,7 +157,7 @@ function stampOps(x: number, y: number, size: number, marks: StampMarks): DrawOp
  * the newest, and the legend. It has the content of the print.
  */
 export function layoutChartImage(
-  cycles: PrintCycle[],
+  cycles: NumberedCycle[],
   t: ChartImageText,
   exportDate: string,
   measure: MeasureText
@@ -201,12 +200,11 @@ export function layoutChartImage(
     const title = `${t.chartStrip.cycleBadge} ${number}`;
     const titleFont = font(15, 800);
     text(PAD, y + 16, title, titleFont);
-    const end = getCycleEndDate(cycle);
-    const days = cycleLength(cycle);
-    const details = `${shortDate(cycle.startDate, t.locale)} – ${shortDate(end, t.locale)} · ${formatMessage(t.chartStrip.cycleDays, { count: days })}`;
+    const { start, end, length } = loggedSpan(cycle);
+    const details = `${shortDate(start, t.locale)} – ${shortDate(end, t.locale)} · ${formatMessage(t.chartStrip.cycleDays, { count: length })}`;
     const detailsX = PAD + measure(title, titleFont) + 10;
     text(detailsX, y + 16, details, font(13), IMAGE_COLORS.muted);
-    const peakDay = cycle.observations.find(o => o.isPeakDay)?.cycleDay;
+    const peakDay = peakOf(cycle)?.cycleDay;
     if (peakDay) {
       const peakX = detailsX + measure(details, font(13)) + 10;
       text(
@@ -220,11 +218,11 @@ export function layoutChartImage(
     y += 26;
 
     for (const row of printRows(cycle)) {
-      row.forEach(({ dayNum, obs, date }, i) => {
+      row.forEach(({ cycleDay, obs, kind, date }, i) => {
         const x = PAD + i * COL;
         const center = x + COL / 2;
         ops.push({ kind: 'rect', x, y, w: COL, h: CELL_H, radius: 0, stroke: IMAGE_COLORS.grid });
-        text(center, y + 17, String(dayNum), font(13, 700), IMAGE_COLORS.text, 'center');
+        text(center, y + 17, String(cycleDay), font(13, 700), IMAGE_COLORS.text, 'center');
         const monthDay = formatMessage(t.common.monthDay, {
           month: date.slice(5, 7),
           day: date.slice(8, 10),
@@ -234,7 +232,7 @@ export function layoutChartImage(
         ops.push(
           ...stampOps(center - STAMP / 2, y + 38, STAMP, {
             stamp: obs.stamp,
-            isEmpty: showsEmptyStamp(obs),
+            isEmpty: kind === 'empty',
             isPeakDay: obs.isPeakDay,
             intercourse: obs.intercourse,
           })
@@ -403,7 +401,7 @@ interface DrawnChart {
 }
 
 /** Draws the cycles on a canvas and encodes it. Null when the browser cannot. */
-function drawChart(cycles: PrintCycle[], t: ChartImageText, type: string): DrawnChart | null {
+function drawChart(cycles: NumberedCycle[], t: ChartImageText, type: string): DrawnChart | null {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
@@ -430,7 +428,7 @@ function drawChart(cycles: PrintCycle[], t: ChartImageText, type: string): Drawn
 }
 
 /** The PNG image of the cycles as a `data:` address, to print. Null when the browser cannot. */
-export const chartImageUrl = (cycles: PrintCycle[], t: ChartImageText): string | null =>
+export const chartImageUrl = (cycles: NumberedCycle[], t: ChartImageText): string | null =>
   drawChart(cycles, t, 'image/png')?.dataUrl ?? null;
 
 /**
@@ -440,7 +438,7 @@ export const chartImageUrl = (cycles: PrintCycle[], t: ChartImageText): string |
  * It gives `failed` when the browser has no 2D canvas or cannot encode a canvas this large.
  */
 export async function saveChartFile(
-  cycles: PrintCycle[],
+  cycles: NumberedCycle[],
   t: ChartImageText,
   fileDetail: string
 ): Promise<ChartFileResult> {

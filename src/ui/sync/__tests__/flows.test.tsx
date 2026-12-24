@@ -13,7 +13,7 @@ import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { STORAGE_SYNC_CONFLICTS_KEY } from '../../../utils/storageKeys';
-import { ConflictsDialog, InviteDialog, JoinDialog, removeDemoDays } from '../flows';
+import { ConflictsDialog, InviteDialog, JoinDialog } from '../flows';
 import { invitePoll } from '../parts';
 
 invitePoll.ms = 10;
@@ -464,22 +464,6 @@ describe('JoinDialog, more ends', () => {
     await until(() => expect(release).not.toBeNull());
     (release as unknown as () => void)();
     await until(() => expect(deleteInvite).toHaveBeenCalled());
-  });
-});
-
-describe('removeDemoDays', () => {
-  it('keeps the own days, and throws when the browser refuses the write', () => {
-    const demo = { id: 'demo_1', date: '2026-10-01' };
-    const mine = { id: 'mine', date: '2026-10-02' };
-    const apply = vi.fn(() => false);
-    removeDemoDays({ observations: (() => [mine]) as never, applySyncedObservations: apply });
-    expect(apply).not.toHaveBeenCalled();
-    expect(() =>
-      removeDemoDays({
-        observations: (() => [demo, mine]) as never,
-        applySyncedObservations: apply,
-      })
-    ).toThrow('refused');
   });
 });
 

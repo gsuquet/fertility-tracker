@@ -165,8 +165,64 @@ The application then saves these observations, then the state of the result, and
 - `conflicts` counts each date with a new conflict, also when it replaces an older conflict on that date.
 - The sync store keeps the reason of a sync that did not finish (`held()`), and the Devices page shows it until a sync finishes.
 - When the browser refuses the new state, `runSync()` deletes the old one. An old state would make the days of the vault look like local changes.
-- A list without its mark comes from a version without the sync. The stored state goes, before or during the sync. The next sync is then a first sync, and the vault wins on each date.
+- A list without its mark comes from a version without the sync. The stored state goes, and the vault wins on each date at the next sync, which is a first sync. That sync gives the list its mark, so its new state stays.
 - At a damaged load, or without the observations key, `loadStoredState()` deletes the stored state, with the same effect.
+
+## Join and leave a synced chart
+
+**Source file:** [src/ui/state/sharedChart.ts](../src/ui/state/sharedChart.ts)
+
+`createSharedChart()` has each way into a synced chart and each way out of it. The pages only ask and show. Each way changes the record in the sync lock, so no sync runs at the same time.
+
+| Way in                          | Function    |
+| ------------------------------- | ----------- |
+| **Turn on sync**                | `turnOn()`  |
+| **Recover with a code**         | `recover()` |
+| An invitation of another device | `join()`    |
+
+Each way in does these steps:
+
+1. When the key store has a record, for example from another tab, it gives that record with `already` as `true`, and changes nothing. The invitation then tells that the device already syncs.
+2. It removes the demo days. When the browser refuses this write, the device does not join.
+3. It makes or reads the chart and saves the record.
+4. After the lock, it starts a sync.
+
+When step 3 fails, the demo days are already gone. A recovery saves the record before it makes the new recovery code. Thus, when only the new code fails, the device is in the chart.
+
+| Way out                                     | Function             | The chart on the relay                   |
+| ------------------------------------------- | -------------------- | ---------------------------------------- |
+| **Turn off sync on this device**            | `turnOff()`          | It stays, and still lists this device.   |
+| **Delete the synced chart from the server** | `deleteFromServer()` | It is deleted for all the devices.       |
+| **Delete all data**, on this device only    | `leave()`            | It stays, and does not list this device. |
+
+Each way out deletes the record, the sync state, the conflicts, the shared chart of a reader and the time of the last sync. The observations of the device stay. After a failure, the record and these values stay.
+
+## Delete all data on a synced device
+
+**Source files:** [src/ui/settings/Settings.tsx](../src/ui/settings/Settings.tsx), [src/ui/state/sharedChart.ts](../src/ui/state/sharedChart.ts)
+
+On an owner device in a vault, **Delete all data** gives two actions. A reader device and a device without a record get one action, because their days do not go to a vault. `isShared()` reads the key store before the question and before the delete, because another tab can turn on the sync.
+
+| Action                         | Result                                                                                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Delete on this device only** | `leave()` syncs, then removes the device from the vault with `leaveVault()`. Then the application deletes the days of this device. The vault keeps its days.        |
+| **Delete on all devices**      | The application deletes the days of this device. The next sync deletes them in the vault. Each other owner device asks its user before it deletes more than 7 days. |
+
+`leave()` goes on or stops, as this table gives:
+
+| Condition                                                                             | Result                                                                                              |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| The device has no record                                                              | The application deletes the days.                                                                   |
+| The sync finishes, and the vault has the days of the device                           | The device leaves. Then the application deletes the days.                                           |
+| The device is already out of the vault, and the last known vault content has its days | The device forgets the vault. Then the application deletes the days.                                |
+| The device is already out of the vault, and it has other days                         | The device forgets the vault, and no day is deleted. The dialog tells that some days are only here. |
+| Another tab saves a day while the device leaves                                       | The device leaves, and no day is deleted. The dialog tells that some days are only here.            |
+| **Else**                                                                              | The device stays in the vault, and no day is deleted. The dialog gives the cause.                   |
+
+- **Delete on all devices** needs the vault content of an earlier sync, which is the base in the sync state. Without it, the next sync is a first sync, and the days of the vault come back. Thus, `prepareDelete()` syncs first. When that sync does not finish, no day is deleted.
+- A `401` with the error `access` comes from Cloudflare Access, not from the vault. It does not tell that the device is out.
+- The device that leaves makes no new recovery code, because it knows each key that it writes.
+- **Undo** after **Delete on this device only** puts the days back on this device. It does not turn the sync on.
 
 ## Stored state
 
