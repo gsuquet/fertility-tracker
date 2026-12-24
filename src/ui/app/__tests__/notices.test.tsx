@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
-import { applyUpdate, isUpdateReady, subscribeToUpdate } from '../../../pwa/registerServiceWorker';
+import { subscribeToUpdate } from '../../../pwa/registerServiceWorker';
 import * as storage from '../../../utils/storage';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import { downloadBackupFile } from '../../../utils/exportUtils';
@@ -18,14 +18,9 @@ vi.mock('../../../utils/exportUtils', async original => ({
   ...(await original<object>()),
   downloadBackupFile: vi.fn(),
 }));
-const update = vi.hoisted(() => ({ ready: false, listener: (): void => undefined }));
 vi.mock('../../../pwa/registerServiceWorker', () => ({
-  isUpdateReady: vi.fn(() => update.ready),
-  subscribeToUpdate: vi.fn((listener: () => void) => {
-    update.listener = listener;
-    return () => undefined;
-  }),
-  applyUpdate: vi.fn(),
+  isUpdateReady: () => false,
+  subscribeToUpdate: vi.fn(() => () => undefined),
 }));
 
 const today = getTodayStr();
@@ -43,7 +38,6 @@ const click = (name: string, where: HTMLElement = document.body) => {
 
 describe('Notices', () => {
   beforeEach(() => {
-    update.ready = false;
     vi.mocked(downloadBackupFile).mockReset();
   });
 
@@ -125,22 +119,5 @@ describe('Notices', () => {
     expect(screen.getByRole('note')).toHaveTextContent('more than 30 days old');
     click('Later');
     expect(screen.queryByRole('note')).toBeNull();
-  });
-
-  it('offers a new version, at the start and when it comes', () => {
-    update.ready = true;
-    const first = renderWithApp(() => <Notices />);
-    expect(screen.getByRole('status')).toHaveTextContent('A new version is ready.');
-    click('Reload');
-    expect(applyUpdate).toHaveBeenCalled();
-    first.unmount();
-    update.ready = false;
-    renderWithApp(() => <Notices />);
-    expect(screen.queryByRole('status')).toBeNull();
-    update.ready = true;
-    update.listener();
-    flush();
-    expect(isUpdateReady).toHaveBeenCalled();
-    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 });

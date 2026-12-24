@@ -147,11 +147,11 @@ export function UpdateCheck() {
     setResult(await checkForUpdate());
   };
   return (
-    <div class="settings-update">
+    <div class={['about-update', { 'about-update-ready': ready() }]}>
       <Switch>
         <Match when={ready()}>
           <span role="status">{t().ready}</span>
-          <button type="button" class="button-primary" onClick={() => applyUpdate()}>
+          <button type="button" class="button-primary" onClick={() => void applyUpdate()}>
             {t().reload}
           </button>
         </Match>
