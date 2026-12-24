@@ -5,6 +5,7 @@ import { createAppLock } from '../state/appLock';
 import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
+import { createSharedChart } from '../state/sharedChart';
 import { createSync } from '../state/sync';
 import { createTheme } from '../state/theme';
 import { AppContext } from './context';
@@ -21,6 +22,7 @@ export function App(props: { view?: () => JSX.Element }) {
     theme: createTheme(),
     backups: createAutoBackups(data),
     sync,
+    sharedChart: createSharedChart(data, sync),
     lock: createAppLock(sync),
   };
   createEffect(
