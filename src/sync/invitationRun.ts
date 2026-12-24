@@ -209,9 +209,10 @@ export function runJoin(
       });
       run.show({ kind: 'name', submit });
     });
-    // The relay has no invitation with this id: it expired, or the owner device stopped it
+    // 404: it expired, or the owner device stopped it. 409: a device used the link already
     const join = await flow.startJoin(relay, invitation, name).catch((error: unknown) => {
-      throw (error as VaultError).detail?.status === 404 ? new JoinStop('expired') : error;
+      const status = (error as VaultError).detail?.status;
+      throw status === 404 || status === 409 ? new JoinStop('expired') : error;
     });
     run.made(() => relay.deleteInvite(invitation.id, join.token));
 

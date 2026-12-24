@@ -494,23 +494,54 @@ describe('an expired sign-in', () => {
       expect(inviteDialog()).toHaveTextContent('Your sign-in to this site expired')
     );
     click(inviteDialog(), 'Reload');
-    expect(signInAgain).toHaveBeenLastCalledWith(undefined);
+    expect(signInAgain).toHaveBeenLastCalledWith();
   });
 });
 
-describe('an expired sign-in while the owner adds the device', () => {
-  it('gives a reload in place of the codes', async () => {
+describe('an expired sign-in after the join request', () => {
+  const expired = { ok: false as const, status: 302, error: 'signIn' };
+
+  it('adds a reload to the codes, and lets the owner try again', async () => {
     const own = await owner();
-    const expired = { ok: false as const, status: 302, error: 'signIn' };
-    renderInvite({ ...own.relay, putVault: async () => expired }, own.keyStore);
+    let signedIn = false;
+    const relay: RelayClient = {
+      ...own.relay,
+      postInvite: async (id, step, ...rest) =>
+        step === 'answer' && !signedIn ? expired : own.relay.postInvite(id, step, ...rest),
+    };
+    renderInvite(relay, own.keyStore);
     renderJoin(own.relay, createMemoryKeyStore(), await linkOf());
     await typeName();
     await until(() => within(inviteDialog()).getByRole('button', { name: 'The codes match' }));
     click(inviteDialog(), 'The codes match');
     await until(() => within(inviteDialog()).getByRole('button', { name: 'Reload' }));
-    expect(within(inviteDialog()).queryByRole('button', { name: 'The codes match' })).toBeNull();
-    click(inviteDialog(), 'Close');
-    await until(() => expect(inviteKeys(own.objects)).toHaveLength(0));
+    click(inviteDialog(), 'Reload');
+    expect(signInAgain).toHaveBeenLastCalledWith();
+    // The user signed in with another tab
+    signedIn = true;
+    click(inviteDialog(), 'The codes match');
+    await until(() => expect(inviteDialog()).toHaveTextContent('The device is added.'));
+  });
+
+  it('asks for a new invitation when the join starts again with a used link', async () => {
+    const own = await owner();
+    let signedIn = true;
+    const relay: RelayClient = {
+      ...own.relay,
+      getInvite: async (...args) => (signedIn ? own.relay.getInvite(...args) : expired),
+      deleteInvite: async (...args) => (signedIn ? own.relay.deleteInvite(...args) : expired),
+    };
+    renderInvite(own.relay, own.keyStore);
+    const link = await linkOf();
+    const first = renderJoin(relay, createMemoryKeyStore(), link);
+    await typeName();
+    signedIn = false;
+    await until(() => within(joinDialog()).getByRole('button', { name: 'Reload' }));
+    first.unmount();
+    signedIn = true;
+    renderJoin(relay, createMemoryKeyStore(), link);
+    await typeName();
+    await until(() => expect(within(joinDialog()).getByRole('alert')).toHaveTextContent('expired'));
   });
 });
 
