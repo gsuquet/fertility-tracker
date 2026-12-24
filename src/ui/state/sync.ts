@@ -192,9 +192,9 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
     observations: data.observations,
     saveFailed: data.saveFailed,
     recoveryData: data.recoveryData,
-    applySyncedObservations: (observations, changed) => {
+    applySyncedObservations: observations => {
       appliedBySync = true;
-      const ok = data.applySyncedObservations(observations, changed);
+      const ok = data.applySyncedObservations(observations);
       if (!ok) appliedBySync = false;
       return ok;
     },

@@ -46,8 +46,7 @@ export type InviteStep =
   | { kind: 'done' }
   | { kind: 'end'; message: SyncFailure | 'expired' | 'refused' };
 
-export type JoinEnd =
-  SyncFailure | 'expired' | 'refused' | 'alreadySynced' | 'undoFirst' | 'badLink';
+export type JoinEnd = SyncFailure | 'expired' | 'refused' | 'alreadySynced' | 'badLink';
 export type JoinStep =
   | { kind: 'checking' | 'waiting' | 'done' }
   | { kind: 'name'; submit: (name: string) => void }

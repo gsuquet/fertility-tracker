@@ -192,6 +192,22 @@ describe('LogSheet', () => {
     expect(day(app)).toBeDefined();
   });
 
+  it('undoes only the saved day when a sync brought a day from another device', async () => {
+    const { app, sheet } = openLog();
+    await userEvent.type(sheet.getByRole('textbox', { name: 'Type the code' }), '10kx1');
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app)).toBeDefined();
+    app.data.applySyncedObservations([
+      { date: yesterday, stretch: '0' },
+      ...app.data.observations(),
+    ]);
+    flush();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    flush();
+    expect(app.data.observations().map(o => o.date)).toEqual([yesterday]);
+  });
+
   it('closes when the backdrop is tapped', async () => {
     const { app } = openLog();
     await userEvent.click(screen.getByRole('dialog'));

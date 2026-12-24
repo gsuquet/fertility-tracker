@@ -17,7 +17,6 @@ import {
 } from '../../../utils/storageKeys';
 import { STORAGE_BLOCKED } from '../../../utils/syncFailure';
 import { Shell } from '../../app/Shell';
-import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { lastSyncText, nameOf } from '../SyncPage';
 
@@ -252,25 +251,17 @@ describe('DevicesPage', () => {
     expect(app.sync.activity()[0]?.kind).toBe('left');
   });
 
-  it('recovers with a code, but not while an undo copy exists', async () => {
+  it('recovers with a code after the demo', async () => {
     const own = await owner();
     const keyStore = createMemoryKeyStore();
     const { app } = open('devices', own.relay, keyStore);
     await until(() => screen.getByRole('button', { name: /^Recover with a code/ }));
-    storeObservations([]);
-    app.data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
-    app.data.importDataJson('[]');
+    app.data.loadDemoData();
     flush();
     click(/^Recover with a code/);
     const recover = dialog('Recover with a code');
     type(recover, 'Recovery code', 'WRONG');
     type(recover, 'Device name', 'Tablet');
-    submit(recover);
-    expect(within(recover).getByRole('alert')).toHaveTextContent(
-      'Click Undo or Delete the copy first.'
-    );
-    app.data.dismissUndo();
-    flush();
     submit(recover);
     await until(() => expect(within(recover).getByRole('alert')).toHaveTextContent('not valid'));
     expect(screen.queryByText(/This code is not valid/, { selector: '.card p' })).toBeNull();
@@ -281,6 +272,7 @@ describe('DevicesPage', () => {
     fireEvent(recover, new Event('cancel'));
     await until(() => dialog('Your recovery code'));
     expect(await keyStore.load()).toMatchObject({ vaultId: own.record.vaultId });
+    expect(app.data.observations().some(o => o.id.startsWith('demo_'))).toBe(false);
     click('I wrote it down');
   });
 

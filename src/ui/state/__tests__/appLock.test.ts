@@ -10,7 +10,7 @@ import { createVault, openSession } from '../../../sync/deviceVault';
 import { openKeyStore } from '../../../sync/keyStore';
 import type { DeviceRecord } from '../../../sync/keyStore';
 import * as runner from '../../../sync/syncRunner';
-import { createAppLock, readLockRecord } from '../appLock';
+import { IDLE_CHECK_MS, createAppLock, readLockRecord } from '../appLock';
 import { createCycleData } from '../cycleData';
 import { createSync } from '../sync';
 import type { SyncServices } from '../sync';
@@ -89,9 +89,61 @@ describe('createAppLock', () => {
     setVisibility('hidden');
   });
 
-  it('stays open in the background without a lock', async () => {
+  describe('on a page that stays open', () => {
+    const openPage = async () => {
+      const reload = reloads();
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      const { record } = await createLock('482913', 1);
+      localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+      const { dispose } = start();
+      flush();
+      return { reload, dispose };
+    };
+
+    it('locks after the chosen minutes without use', async () => {
+      const { reload, dispose } = await openPage();
+      vi.advanceTimersByTime(59_000);
+      await Promise.resolve();
+      expect(reload).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(IDLE_CHECK_MS);
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+      dispose();
+      vi.advanceTimersByTime(600_000);
+      await Promise.resolve();
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it.each(['pointerdown', 'pointermove', 'keydown', 'wheel', 'click', 'input'])(
+      'stays open with use: %s',
+      async type => {
+        const { reload, dispose } = await openPage();
+        // A part of the page that keeps the event to itself still counts
+        const stop = (event: Event) => event.stopPropagation();
+        document.body.addEventListener(type, stop);
+        for (let i = 0; i < 4; i++) {
+          vi.advanceTimersByTime(45_000);
+          document.body.dispatchEvent(new Event(type, { bubbles: true }));
+        }
+        await Promise.resolve();
+        expect(reload).not.toHaveBeenCalled();
+        document.body.removeEventListener(type, stop);
+        dispose();
+      }
+    );
+
+    it('locks at the first use after the computer slept', async () => {
+      const { reload, dispose } = await openPage();
+      // During the sleep the clock goes on, and no timer runs
+      vi.setSystemTime(Date.now() + 3_600_000);
+      document.body.dispatchEvent(new Event('pointermove', { bubbles: true }));
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+      dispose();
+    });
+  });
+
+  it('stays open without a lock', async () => {
     const reload = reloads();
-    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     const { dispose } = start();
     flush();
     setVisibility('hidden');

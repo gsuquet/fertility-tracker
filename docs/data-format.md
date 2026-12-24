@@ -7,7 +7,8 @@ This page gives the format of the data that the application keeps in the browser
 The application keeps all the data in `localStorage`. It sends no data to a server. The storage keys are in `src/utils/storageKeys.ts`.
 
 - **Delete all data** removes the observations, the recovery copy and the automatic copies. The Undo of its toast keeps the days in memory only.
-- On a device that syncs and can change the chart, **Delete all data** asks where to delete. Read [Delete all data on a synced device](sync-rules.md#delete-all-data-on-a-synced-device).
+- On a device that syncs and can change the chart, **Delete all data** asks where to delete. Read [Delete or replace all the days on a synced device](sync-rules.md#delete-or-replace-all-the-days-on-a-synced-device).
+- `fertility_care_observations_undo` is a copy of the observations that versions before 2.3.1 wrote before a restore or the demo. The application no longer reads it, and removes it at the next change of the observations.
 - **Erase this device** removes each key of `storageKeys.ts`, the kept invitation in `sessionStorage` and the IndexedDB database `fertility-tracker-sync`.
 
 ## App lock
@@ -23,7 +24,7 @@ With the app lock, each key of `storageKeys.ts` is encrypted, except `fertility_
 | Lock record  | `{ "lock": 1, "iterations", "salt", "iv", "key", "after" }`: the storage key wrapped with the passcode key |
 | Wrap data    | The additional data is `fertility-tracker-lock:1:<iterations>:<salt>`                                      |
 | Stored value | `ftlock:1:<iv>.<ciphertext>` in base64url. The additional data is the name of the storage key.             |
-| `after`      | `1`, `5` or `15`: the minutes in the background after which the app locks                                  |
+| `after`      | `1`, `5` or `15`: the minutes without use after which the app locks                                        |
 
 - A new passcode has at least 12 characters and 5 different ones. It is not a repeated pattern or a count up or down. A record with fewer than 600,000 iterations is not valid.
 - After the unlock, the page keeps the values in memory and writes each change encrypted a moment later. Before that, `writeStorage()` makes sure that the encrypted value has room, and gives `false` when it does not.
@@ -33,6 +34,7 @@ With the app lock, each key of `storageKeys.ts` is encrypted, except `fertility_
 - The page and the lock screen start again when another tab writes the lock record. The page decrypts the values that another tab writes. A page whose storage key is not the key of the current record writes nothing.
 - The sync record in IndexedDB becomes `{ "sealed", "privateKey" }`. `sealed` has the format of a stored value, with `fertility-tracker-sync` as additional data. `privateKey` stays a `CryptoKey` that is not extractable. The other fields, with the access token and the vault id, are encrypted.
 - After the lock encrypts a plain sync record, the next sync of an owner device replaces its access token. The old token can stay on the disk, but the relay refuses it. A reader cannot write the keyring, so it keeps its token.
+- The page locks after the minutes of `after` without a touch, a key or a pointer move, open or in the background. Each tab counts its own time. The lock starts the page again. When a day in the form is not saved, `fertility_tracker_log_draft` keeps it encrypted, in the format of the observations. After the unlock, the page removes this key and opens the form with the day.
 - Nobody can reset a forgotten passcode. The lock screen offers **Erase this device**.
 
 ### Passkey unlock
@@ -202,7 +204,7 @@ When you restore a file, the application does these checks:
 
 If you have observations, you select **Replace** or **Merge**:
 
-- **Replace** deletes the current observations and keeps only the file.
+- **Replace** deletes the current observations and keeps only the file. On a synced device, the application first asks where, as for **Delete all data**.
 - **Merge** keeps the current observations. A day of the file replaces the current day with the same date.
 - If a day of the file is a manual Peak Day, **Merge** removes the other manual Peak Days of that cycle.
 

@@ -134,7 +134,7 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
 
 /** Joins the chart of an invitation link: `#invite=<id>.<secret>`. */
 export function JoinDialog(props: { fragment: string; onClose: () => void }) {
-  const { i18n, sync, sharedChart, data } = useApp();
+  const { i18n, sync, sharedChart } = useApp();
   const s = () => i18n.dict().sync;
   const [step, setStep] = createSignal<JoinStep>({ kind: 'checking' });
   const [problem, setProblem] = createSignal<SyncFailure | null>(null);
@@ -142,17 +142,11 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
   let run!: InvitationRun;
   const formId = `join-${Math.random().toString(36).slice(2)}`;
 
-  const checkUndo = () => {
-    // No join while an undo copy exists: the copy could bring back days that the chart lost
-    if (data.undoChange() !== null) throw new JoinStop('undoFirst');
-  };
   const device: JoinDevice = {
     check: async () => {
       if (await sharedChart.record()) throw new JoinStop('alreadySynced');
-      checkUndo();
     },
     enter: async save => {
-      checkUndo();
       const { already } = await sharedChart.join(save);
       if (already) throw new JoinStop('alreadySynced');
     },

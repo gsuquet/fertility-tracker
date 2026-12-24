@@ -70,9 +70,9 @@ describe('syncOnce', () => {
     const phone = device('phone', [makeObservation({ date: '2026-10-01', bleeding: 'H' })]);
     const tablet = device('tablet');
 
-    expect(synced(await phone.sync(store, 1000)).changed).toBe(false);
+    expect(synced(await phone.sync(store, 1000)).changedDates).toEqual([]);
     expect(store.writes).toBe(1);
-    expect(synced(await tablet.sync(store, 1000)).changed).toBe(true);
+    expect(synced(await tablet.sync(store, 1000)).changedDates).not.toEqual([]);
     expect(dates(tablet.observations)).toEqual(['2026-10-01']);
 
     tablet.observations = [
@@ -80,11 +80,11 @@ describe('syncOnce', () => {
       makeObservation({ date: '2026-10-02', stretch: '0' }),
     ];
     await tablet.sync(store, 2000);
-    expect(synced(await phone.sync(store, 3000)).changed).toBe(true);
+    expect(synced(await phone.sync(store, 3000)).changedDates).not.toEqual([]);
     expect(dates(phone.observations)).toEqual(['2026-10-01', '2026-10-02']);
     // Nothing changed: no write
     const writes = store.writes;
-    expect(synced(await phone.sync(store, 4000)).changed).toBe(false);
+    expect(synced(await phone.sync(store, 4000)).changedDates).toEqual([]);
     expect(store.writes).toBe(writes);
   });
 
@@ -149,7 +149,7 @@ describe('syncOnce', () => {
     // The lifecycle rule deleted the vault: a new empty vault
     const fresh = createMemoryVaultStore();
     const result = synced(await phone.sync(fresh, 3000));
-    expect(result.changed).toBe(false);
+    expect(result.changedDates).toEqual([]);
     expect(fresh.days().map(d => [d.date, d.day])).toEqual([['2026-10-01', { stretch: '2' }]]);
   });
 
@@ -253,7 +253,7 @@ describe('syncOnce', () => {
     const tablet = device('tablet');
     await phone.sync(store, 1000);
     expect(phone.state.etag).toBe('v1');
-    expect(synced(await phone.sync(store, 2000)).changed).toBe(false);
+    expect(synced(await phone.sync(store, 2000)).changedDates).toEqual([]);
     expect(store.unchanged).toBe(1);
     expect(store.writes).toBe(1);
     // A local change reads the vault for the write
@@ -265,7 +265,7 @@ describe('syncOnce', () => {
     await tablet.sync(store, 4000);
     tablet.observations = tablet.observations.slice(1);
     await tablet.sync(store, 5000);
-    expect(synced(await phone.sync(store, 6000)).changed).toBe(true);
+    expect(synced(await phone.sync(store, 6000)).changedDates).not.toEqual([]);
     expect(dates(phone.observations)).toEqual(['2026-10-02']);
   });
 

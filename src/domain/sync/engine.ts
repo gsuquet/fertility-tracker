@@ -61,7 +61,6 @@ export type SyncResult =
       state: SyncState;
       observations: ObservationInput[];
       conflicts: SyncConflict[];
-      changed: boolean;
       /** The dates where the merge changes the day or the manual Peak Day on the device. */
       changedDates: string[];
     };
@@ -125,7 +124,6 @@ export async function syncOnce(input: SyncInput): Promise<SyncResult> {
       },
       observations: toObservationInputs(merged.days),
       conflicts: merged.conflicts,
-      changed: merged.changedDates.length > 0,
       changedDates: merged.changedDates,
     };
   }
