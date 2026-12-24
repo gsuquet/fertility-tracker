@@ -23,14 +23,14 @@ import type { Sync } from './sync';
 
 export type AppLock = ReturnType<typeof createAppLock>;
 
+/** The time between two checks of an open page. One long timer would stop while a computer sleeps. */
+export const IDLE_CHECK_MS = 10_000;
+/** The events of a person who uses the page. A screen reader can send a click without a pointer. */
+const USE_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'click', 'input'] as const;
+const USE_OPTIONS = { capture: true, passive: true };
+
 export const readLockRecord = (): LockRecord | null =>
   parseLockRecord(readStorage(STORAGE_LOCK_KEY));
-
-/** Locks the app: the page starts again with the lock screen, after the last encrypted write. */
-export async function lockNow(): Promise<void> {
-  await flushStorage();
-  window.location.reload();
-}
 
 /** The sync record, or null in a browser that blocks IndexedDB: the lock works without it. */
 const syncRecordOf = (keyStore: KeyStore) =>
@@ -41,10 +41,19 @@ const syncRecordOf = (keyStore: KeyStore) =>
 
 /**
  * The app lock of Settings. The page is unlocked when the app runs: the lock screen came first.
- * The app locks after the chosen minutes in the background, and when another tab changes the lock.
+ * The app locks after the chosen minutes without use, and when another tab changes the lock.
  */
 export function createAppLock(sync: Pick<Sync, 'withSync' | 'syncNow'>) {
   const [record, setRecord] = createSignal(readLockRecord());
+  const beforeLock = new Set<() => void>();
+
+  /** Locks the app: the page starts again with the lock screen, after the last encrypted write. */
+  const lockNow = async () => {
+    for (const keep of beforeLock) keep();
+    await flushStorage();
+    window.location.reload();
+  };
+
   const save = (next: LockRecord) => {
     writeStorage(STORAGE_LOCK_KEY, JSON.stringify(next));
     setRecord(next);
@@ -56,24 +65,28 @@ export function createAppLock(sync: Pick<Sync, 'withSync' | 'syncNow'>) {
   };
 
   onSettled(() => {
-    let hiddenAt: number | null = null;
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        hiddenAt = Date.now();
-        return;
-      }
+    let usedAt = Date.now();
+    const lockWhenIdle = () => {
       const lock = record();
-      const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
-      hiddenAt = null;
-      if (lock && away >= lock.after * 60_000) void lockNow();
+      const idle = lock !== null && Date.now() - usedAt >= lock.after * 60_000;
+      if (idle) void lockNow();
+      return idle;
     };
+    // The check comes first: after a sleep of the computer, a touch must not keep the app open
+    const onUse = () => {
+      if (!lockWhenIdle()) usedAt = Date.now();
+    };
+    const timer = setInterval(lockWhenIdle, IDLE_CHECK_MS);
+    for (const type of USE_EVENTS) window.addEventListener(type, onUse, USE_OPTIONS);
     const onStorage = (event: StorageEvent) => {
       if (event.key === STORAGE_LOCK_KEY) window.location.reload();
     };
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', onUse);
     window.addEventListener('storage', onStorage);
     return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
+      clearInterval(timer);
+      for (const type of USE_EVENTS) window.removeEventListener(type, onUse, USE_OPTIONS);
+      document.removeEventListener('visibilitychange', onUse);
       window.removeEventListener('storage', onStorage);
     };
   });
@@ -141,5 +154,10 @@ export function createAppLock(sync: Pick<Sync, 'withSync' | 'syncNow'>) {
       if (current && readLockRecord()?.key === current.key) save({ ...current, after });
     },
     lockNow,
+    /** Calls `keep` before the app locks. It gives a function that stops this. */
+    onLock(keep: () => void) {
+      beforeLock.add(keep);
+      return () => void beforeLock.delete(keep);
+    },
   };
 }

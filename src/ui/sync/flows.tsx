@@ -197,7 +197,7 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
   );
 }
 
-type JoinEnd = SyncFailure | 'expired' | 'refused' | 'alreadySynced' | 'undoFirst' | 'badLink';
+type JoinEnd = SyncFailure | 'expired' | 'refused' | 'alreadySynced' | 'badLink';
 type JoinStep =
   | { kind: 'checking' | 'name' | 'waiting' | 'done' }
   | { kind: 'confirm'; code: string }
@@ -216,7 +216,7 @@ const endOf = (error: unknown): JoinEnd =>
 
 /** Joins the chart of an invitation link: `#invite=<id>.<secret>`. */
 export function JoinDialog(props: { fragment: string; onClose: () => void }) {
-  const { i18n, sync, sharedChart, data } = useApp();
+  const { i18n, sync, sharedChart } = useApp();
   const s = () => i18n.dict().sync;
   const [step, setStep] = createSignal<JoinStep>({ kind: 'checking' });
   const [problem, setProblem] = createSignal<SyncFailure | null>(null);
@@ -239,10 +239,6 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
     stop();
     setStep({ kind: 'end', message });
   };
-  const checkUndo = () => {
-    // No join while an undo copy exists: the copy could bring back days that the chart lost
-    if (data.undoChange() !== null) throw new JoinStop('undoFirst');
-  };
 
   /** Reads the chart with the keys of the answer, after the user confirmed the codes. */
   const finish = async (code: string) => {
@@ -250,7 +246,6 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
     setStep({ kind: 'joining', code, finishing: true });
     try {
       const { finishJoin } = await import('../../sync/invitationFlow');
-      checkUndo();
       const { already } = await sharedChart.join(({ relay, keyStore }) =>
         finishJoin(relay, keyStore, join as JoinState, reply.offer, reply.content)
       );
@@ -265,7 +260,6 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
   const run = async () => {
     const { relay } = await sync.services();
     if (await sharedChart.record()) throw new JoinStop('alreadySynced');
-    checkUndo();
     const { parseInviteFragment } = await import('../../domain/vault/invitation');
     const invitation = parseInviteFragment(props.fragment);
     if (!invitation) throw new JoinStop('badLink');

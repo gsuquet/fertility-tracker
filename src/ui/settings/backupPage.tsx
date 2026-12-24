@@ -98,10 +98,9 @@ function AutoBackups() {
   const [shared, setShared] = createSignal(false);
   const longDate = (snapshot: Snapshot) => i18n.date(snapshot.date, LONG_DATE);
   const restore = (snapshot: Snapshot) => {
-    const before = data.observations();
-    data.restore(backups.observationsOf(snapshot));
+    const undo = data.restore(backups.observationsOf(snapshot));
     setAsking(null);
-    nav.showToast(t().restored, () => data.restore(before));
+    nav.showToast(t().restored, undo);
   };
   const ask = async (snapshot: Snapshot) => {
     // An empty chart loses no day

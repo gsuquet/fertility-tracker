@@ -55,11 +55,10 @@ describe('createCycleData', () => {
     ]);
     expect(saved()).toHaveLength(2);
     expect(data.backupReminderStart()).toBe(getTodayStr());
-    const before = data.observations();
-    data.deleteObservation(data.observations()[1]?.id as string);
+    const undo = data.deleteObservation(data.observations()[1]?.id as string);
     flush();
     expect(data.observations()).toHaveLength(1);
-    data.restore(before);
+    undo();
     flush();
     expect(saved()).toHaveLength(2);
   });
@@ -94,55 +93,34 @@ describe('createCycleData', () => {
     expect(data.selectedCycleId()).toBe(newest?.id);
   });
 
-  it('imports, merges and undoes, with one kept copy', () => {
+  it('imports a backup, and undoes the last change', () => {
     store([day('2026-10-01', { bleeding: 'H' })]);
     const data = open();
-    expect(data.importDataJson('not json')).toBe(false);
-    expect(data.importDataJson(serializeObservations([day('2026-11-01')]))).toBe(true);
+    expect(data.importDataJson('not json')).toBeUndefined();
+    data.importDataJson(serializeObservations([day('2026-11-01')]));
+    const undo = data.importDataJson(serializeObservations([day('2026-11-02')]), 'merge');
     flush();
-    expect(data.undoChange()).toBe('import');
-    expect(data.importDataJson(serializeObservations([day('2026-11-02')]), 'merge')).toBe(true);
-    flush();
-    expect(data.undoChange()).toBe('merge');
     expect(data.observations().map(o => o.date)).toEqual(['2026-11-01', '2026-11-02']);
     expect(data.exportDataJson()).toBe(serializeObservations(data.observations(), 2));
-    data.undoLastChange();
+    undo?.();
     flush();
-    expect(data.observations().map(o => o.date)).toEqual(['2026-10-01']);
-    expect(data.undoChange()).toBeNull();
-    expect(data.undoPersisted()).toBe(true);
-    expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
-    data.undoLastChange();
+    expect(data.observations().map(o => o.date)).toEqual(['2026-11-01']);
   });
 
   it('loads the demo, and a delete of all data keeps no copy', () => {
     localStorage.setItem(STORAGE_RECOVERY_KEY, 'old');
+    localStorage.setItem(STORAGE_UNDO_KEY, serializeObservations([day('2026-09-01')]));
     const data = open();
     data.loadDemoData();
     flush();
     expect(data.observations()).toHaveLength(56);
     expect(data.backupReminderStart()).toBeNull();
-    expect(data.undoChange()).toBe('demo');
     data.clearAllData();
     flush();
     expect(data.observations()).toEqual([]);
-    // The delete keeps no copy: the toast holds the days in memory
-    expect(data.undoChange()).toBeNull();
-    expect(data.undoPersisted()).toBe(true);
     expect(localStorage.getItem(STORAGE_UNDO_KEY)).toBeNull();
     expect(localStorage.getItem(STORAGE_RECOVERY_KEY)).toBeNull();
     expect(data.recoveryData()).toBeNull();
-  });
-
-  it('reads the undo copy of an earlier session, and tells when it could not keep one', () => {
-    localStorage.setItem(STORAGE_UNDO_KEY, serializeObservations([day('2026-09-01')]));
-    expect(open().undoChange()).toBe('earlier');
-    localStorage.clear();
-    vi.spyOn(storage, 'writeStorage').mockImplementation(key => key !== STORAGE_UNDO_KEY);
-    const data = open();
-    data.loadDemoData();
-    flush();
-    expect(data.undoPersisted()).toBe(false);
   });
 
   it('keeps unreadable data, and deletes the copy on dismiss', () => {
@@ -173,7 +151,7 @@ describe('createCycleData', () => {
     data.saveObservation({ date: '2026-10-01' });
     flush();
     expect(data.saveFailed()).toBe(true);
-    expect(data.applySyncedObservations([{ date: '2026-10-02' }], true)).toBe(false);
+    expect(data.applySyncedObservations([{ date: '2026-10-02' }])).toBe(false);
   });
 
   it('records the backup, the snooze and the sync dates', () => {
@@ -193,20 +171,39 @@ describe('createCycleData', () => {
     store([day('2026-10-01', { bleeding: 'H' })]);
     localStorage.setItem(STORAGE_BACKUP_REMINDER_START_KEY, '2026-01-01');
     const data = open();
-    expect(data.applySyncedObservations([{ date: '2026-10-01', bleeding: 'M' }], false)).toBe(true);
+    expect(data.applySyncedObservations([{ date: '2026-10-01', bleeding: 'M' }])).toBe(true);
     flush();
     expect(data.observations()[0]?.id).toBe('obs_2026-10-01');
-    data.loadDemoData();
-    data.applySyncedObservations([{ date: '2026-10-01', bleeding: 'M' }], false);
-    flush();
-    expect(data.undoChange()).toBe('demo');
-    data.applySyncedObservations([{ date: '2026-10-01', bleeding: 'L' }], true);
-    flush();
-    expect(data.undoChange()).toBeNull();
+  });
+
+  it('keeps the days of a sync at the undo of each change', () => {
+    const remote = { date: '2026-10-20', stretch: '0' as const };
+    const backup = serializeObservations([day('2026-11-01')]);
+    const changes: ((data: ReturnType<typeof open>) => (() => void) | undefined)[] = [
+      data => data.saveObservation({ date: '2026-10-02', bleeding: 'M' }),
+      data => data.saveObservation({ date: '2026-10-01', bleeding: 'L' }),
+      data => data.deleteObservation('obs_2026-10-01'),
+      data => data.restore([day('2026-09-01')]),
+      data => data.importDataJson(backup),
+      data => data.importDataJson(backup, 'merge'),
+      data => data.clearAllData(),
+    ];
+    for (const change of changes) {
+      store([day('2026-10-01', { bleeding: 'H' })]);
+      const data = open();
+      const undo = change(data);
+      data.applySyncedObservations([...data.observations(), remote]);
+      undo?.();
+      flush();
+      expect(data.observations().map(o => [o.date, o.codeString])).toEqual([
+        ['2026-10-01', 'H'],
+        ['2026-10-20', '0'],
+      ]);
+      expect(saved()).toHaveLength(2);
+    }
   });
 
   it('shows the observations that another tab saved', () => {
-    localStorage.setItem(STORAGE_UNDO_KEY, serializeObservations([day('2026-09-01')]));
     const data = open();
     const send = (key: string, newValue: string | null) =>
       window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
@@ -216,10 +213,6 @@ describe('createCycleData', () => {
     send(STORAGE_OBSERVATIONS_KEY, JSON.stringify([{ date: 'bad' }]));
     flush();
     expect(data.observations()).toEqual([]);
-    expect(data.undoChange()).toBe('earlier');
-    send(STORAGE_UNDO_KEY, null);
-    flush();
-    expect(data.undoChange()).toBeNull();
     send(STORAGE_OBSERVATIONS_KEY, serializeObservations([day('2026-10-01')]));
     flush();
     expect(data.observations().map(o => o.date)).toEqual(['2026-10-01']);
