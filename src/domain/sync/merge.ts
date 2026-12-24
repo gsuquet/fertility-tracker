@@ -23,7 +23,7 @@ export interface MergeResult {
   changedDates: string[];
   /** The dates where the merge deletes a day of the device. */
   deletedDates: string[];
-  /** The dates of the device that lost their manual Peak Day to another one of their cycle. */
+  /** The dates where this merge cleared a manual Peak Day, because it lost to another one. */
   displacedPeaks: string[];
 }
 
@@ -47,11 +47,11 @@ const dayOf = (entry: VaultDay | undefined): SyncDay | null => entry?.day ?? nul
 const hasPeak = (entry: VaultDay | undefined): boolean =>
   entry?.day != null && entry.peak?.value === true;
 
-const samePeakClock = (a: VaultDay, b: VaultDay): boolean =>
-  compareClocks((a.peak as PeakState).clock, (b.peak as PeakState).clock) === 0;
-
-/** A cycle with two or more manual Peak Days keeps the one with the later clock. */
-const keepOnePeakInEachCycle = (days: VaultDay[]): void => {
+/**
+ * A cycle with two or more manual Peak Days keeps the one with the later clock. Gives the dates
+ * that lose their Peak Day.
+ */
+const keepOnePeakInEachCycle = (days: VaultDay[]): string[] => {
   const live = days.flatMap(entry => (entry.day ? [{ date: entry.date, day: entry.day }] : []));
   const cycleOf = cycleOfDates(live);
   const winners = new Map<string, VaultDay>();
@@ -65,11 +65,9 @@ const keepOnePeakInEachCycle = (days: VaultDay[]): void => {
     }
   }
   const kept = new Set(winners.values());
-  for (const entry of days) {
-    if (hasPeak(entry) && !kept.has(entry)) {
-      entry.peak = { value: false, clock: peakClock(entry) };
-    }
-  }
+  const displaced = days.filter(entry => hasPeak(entry) && !kept.has(entry));
+  for (const entry of displaced) entry.peak = { value: false, clock: peakClock(entry) };
+  return displaced.map(entry => entry.date);
 };
 
 /** Merges the local days and the remote days. `base` is null before the first merge. */
@@ -120,21 +118,16 @@ export function mergeDays(
     });
   }
 
-  keepOnePeakInEachCycle(days);
+  const displacedPeaks = keepOnePeakInEachCycle(days);
 
   const changedDates: string[] = [];
   const deletedDates: string[] = [];
-  const displacedPeaks: string[] = [];
   for (const entry of days) {
     const before = localOf.get(entry.date);
     if (!sameDay(dayOf(before), entry.day) || hasPeak(before) !== hasPeak(entry)) {
       changedDates.push(entry.date);
     }
     if (dayOf(before) !== null && entry.day === null) deletedDates.push(entry.date);
-    // A Peak Day that lost keeps its clock. One that a person removed has a later clock.
-    if (hasPeak(before) && !hasPeak(entry) && samePeakClock(before as VaultDay, entry)) {
-      displacedPeaks.push(entry.date);
-    }
   }
   return { days, conflicts, changedDates, deletedDates, displacedPeaks };
 }

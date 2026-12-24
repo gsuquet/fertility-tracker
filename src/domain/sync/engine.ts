@@ -64,7 +64,7 @@ export type SyncResult =
       conflicts: SyncConflict[];
       /** The dates where the merge changes the day or the manual Peak Day on the device. */
       changedDates: string[];
-      /** The dates of the device that lost their manual Peak Day to another one of their cycle. */
+      /** The dates where the merge cleared a manual Peak Day, because it lost to another one. */
       displacedPeaks: string[];
     };
 
@@ -148,7 +148,7 @@ export function sameUserDays(a: Observation[], b: Observation[]): boolean {
   return first.size === second.size && [...first].every(([date, key]) => second.get(date) === key);
 }
 
-/** Gives a manual Peak Day back to each of the dates whose cycle has none now, the later date first. */
+/** Gives the manual Peak Day back to the dates whose cycle has none now, the later date first. */
 function giveBackPeaks(observations: ObservationInput[], dates: string[]): void {
   const live = observations.map(o => ({ date: o.date as string, day: toSyncDay(o) }));
   const cycleOf = cycleOfDates(live);
@@ -166,7 +166,8 @@ function giveBackPeaks(observations: ObservationInput[], dates: string[]): void 
  * list that the sync received, and `current` is the list now. Each date that changed between the
  * two keeps its current version. When the merge also changed that date, the merged version goes
  * to the conflicts. A manual Peak Day that lost to another one of its cycle comes back when the
- * changes took the other one away or split the cycle. The application then saves the observations and the state of the result.
+ * changes took the other one away or split the cycle. The application then saves the observations
+ * and the state of the result.
  */
 export function keepEditsDuringSync(
   result: SyncedResult,
