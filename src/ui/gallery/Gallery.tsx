@@ -4,10 +4,12 @@ import { buildDemoObservations } from '../../domain/demoData';
 import { reprocessObservations } from '../../domain/storedObservations';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
+import { UpdateMessage } from '../app/UpdateBanner';
 import { ICON_NAMES, Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
 import type { StampKind } from '../components/stamp';
 import { dayView } from '../model/day';
+import { UPDATE_STATES, UpdateStatus } from '../settings/devicePages';
 import { Choices, Group, Row, Toggle } from '../settings/rows';
 import { CycleRing } from '../today/CycleRing';
 import { DayCard } from '../today/DayCard';
@@ -29,7 +31,7 @@ const KINDS: StampKind[] = [
 ];
 const PHASES = ['none', 'nocode', 'bleed', 'peak', 'fertile', 'count', 'yellow', 'post', 'dry'];
 
-/** Every part of the interface on one page, in both themes. Development only: `/next.html#gallery`. */
+/** Every part of the interface on one page, in both themes. Development only: `/#gallery`. */
 export function Gallery() {
   const { theme } = useApp();
   const today = getTodayStr();
@@ -129,6 +131,32 @@ export function Gallery() {
         </div>
         <div class="card notice" role="alert">
           <p>An alert.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Update banner</h2>
+        <UpdateMessage onReload={nothing} onClose={nothing} />
+      </section>
+
+      <section>
+        <h2>Update card in About</h2>
+        <div class="gallery-grid">
+          <For each={UPDATE_STATES}>
+            {state => (
+              <figure class="gallery-state">
+                <figcaption>{state}</figcaption>
+                <div class="card about-app">
+                  <UpdateStatus
+                    state={state}
+                    onCheck={nothing}
+                    onReload={nothing}
+                    onBackUp={nothing}
+                  />
+                </div>
+              </figure>
+            )}
+          </For>
         </div>
       </section>
 
