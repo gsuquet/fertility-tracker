@@ -12,6 +12,7 @@ import { Insights } from '../insights/Insights';
 import { Settings } from '../settings/Settings';
 import { useAppBadge, useShortcuts } from '../state/device';
 import { useHistory } from '../state/history';
+import { takeLogDraft } from '../state/logDraft';
 import { createSharedData } from '../state/sharedData';
 import { LogSheet } from '../log/LogSheet';
 import { Today } from '../today/Today';
@@ -227,6 +228,8 @@ function useLaunches() {
   const first = readLaunchShortcut();
   onSettled(() => {
     clearLaunchShortcut();
+    const draft = takeLogDraft();
+    if (draft && sync.sharedDays() === null) nav.openLog(draft.date, draft);
     if (first) open(first);
     listenForLaunches(open, text => nav.openRestore(text));
   });

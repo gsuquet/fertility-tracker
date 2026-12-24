@@ -28,7 +28,7 @@ export function passcodeProblem(passcode: string): 'short' | 'simple' | null {
   return steps.size === 1 ? 'simple' : null;
 }
 
-/** The minutes in the background after which the app locks. */
+/** The minutes without use after which the app locks. */
 export const LOCK_AFTER_MINUTES = [1, 5, 15] as const;
 export type LockAfter = (typeof LOCK_AFTER_MINUTES)[number];
 
