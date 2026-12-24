@@ -23,7 +23,7 @@ export interface InvitationHost {
   syncNow: () => Promise<unknown>;
 }
 
-/** What the dialog shows. After `stop()`, nothing more comes. */
+/** What the dialog shows. After `stop()`, no step and no problem comes. */
 interface View<Step> {
   onStep: (step: Step) => void;
   /** A failure that the user or the next check can repair, or null when it is over. */
@@ -31,7 +31,10 @@ interface View<Step> {
 }
 
 export interface InvitationRun {
-  /** Ends the run, and deletes an invitation that is not used, so that the other device stops. */
+  /**
+   * Stops the checks, and deletes an invitation that is not used, so that the other device stops.
+   * An add or a save that started continues.
+   */
   stop: () => void;
 }
 
@@ -94,6 +97,12 @@ function newRun<Step>({ onStep, onProblem }: View<Step>) {
     show,
     problem,
     stop,
+    /** An answer of the user. After `stop()`, it does nothing. */
+    whileOpen:
+      <Args extends unknown[]>(answer: (...args: Args) => void) =>
+      (...args: Args) => {
+        if (open) answer(...args);
+      },
     /** The invitation is on the relay: `stop()` deletes it one time. */
     made: (remove: () => unknown) => {
       deleteInvite = remove;
@@ -170,7 +179,8 @@ export function runInvite(
         ask();
       }
     };
-    const ask = () => run.show({ kind: 'confirm', code, name, approve: () => void approve() });
+    const ask = () =>
+      run.show({ kind: 'confirm', code, name, approve: run.whileOpen(() => void approve()) });
     ask();
   };
 
@@ -193,10 +203,10 @@ export function runJoin(
     if (!invitation) throw new JoinStop('badLink');
     const flow = await import('./invitationFlow');
     const name = await new Promise<string>(resolve => {
-      const submit = (typed: string) => {
+      const submit = run.whileOpen((typed: string) => {
         run.show({ kind: 'waiting' });
         resolve(typed);
-      };
+      });
       run.show({ kind: 'name', submit });
     });
     // The relay has no invitation with this id: it expired, or the owner device stopped it
@@ -215,10 +225,10 @@ export function runJoin(
     const ask = (code: string) => {
       if (asked) return;
       asked = true;
-      const accept = () => {
+      const accept = run.whileOpen(() => {
         run.show({ kind: 'joining', code, finishing: answered });
         confirm();
-      };
+      });
       run.show({ kind: 'confirm', code, accept });
     };
     const check = await run.poll(async () => {
