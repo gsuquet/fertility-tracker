@@ -136,36 +136,39 @@ export function BadgePage() {
   );
 }
 
-/** Check for updates in About: it only asks the browser for a new version. */
-export function UpdateCheck() {
-  const { i18n, data } = useApp();
+export const UPDATE_STATES = [
+  'idle',
+  'checking',
+  'latest',
+  'failed',
+  'unavailable',
+  'ready',
+  'unsaved',
+] as const;
+export type UpdateState = (typeof UPDATE_STATES)[number];
+
+/** The update part of the card in About, in one of its states. */
+export function UpdateStatus(props: {
+  state: UpdateState;
+  onCheck: () => void;
+  onReload: () => void;
+  onBackUp: () => void;
+}) {
+  const { i18n } = useApp();
   const t = () => i18n.dict().settings.update;
-  const ready = useUpdateReady();
-  const [backedUp, setBackedUp] = createSignal(false);
-  // After a failed save, a reload loses the changes: a backup comes first
-  const unsaved = () => data.saveFailed() && !backedUp();
-  const backUp = () => {
-    downloadBackupFile(data.exportDataJson());
-    data.markBackedUp();
-    setBackedUp(true);
-  };
-  const [result, setResult] = createSignal<UpdateCheckResult | 'checking' | null>(null);
-  const check = async () => {
-    setResult('checking');
-    setResult(await checkForUpdate());
-  };
+  const ready = () => props.state === 'ready' || props.state === 'unsaved';
   return (
     <div class={['about-update', { 'about-update-ready': ready() }]}>
       <Switch>
-        <Match when={ready() && unsaved()}>
+        <Match when={props.state === 'unsaved'}>
           <span role="status">{t().unsaved}</span>
-          <button type="button" class="button-primary" onClick={backUp}>
+          <button type="button" class="button-primary" onClick={() => props.onBackUp()}>
             {i18n.dict().notices.backUpNow}
           </button>
         </Match>
-        <Match when={ready()}>
+        <Match when={props.state === 'ready'}>
           <span role="status">{t().ready}</span>
-          <button type="button" class="button-primary" onClick={() => void applyUpdate()}>
+          <button type="button" class="button-primary" onClick={() => props.onReload()}>
             {t().reload}
           </button>
         </Match>
@@ -173,18 +176,48 @@ export function UpdateCheck() {
           <button
             type="button"
             class="button-secondary"
-            disabled={result() === 'checking'}
-            onClick={() => void check()}
+            disabled={props.state === 'checking'}
+            onClick={() => props.onCheck()}
           >
-            {result() === 'checking' ? t().checking : t().check}
+            {props.state === 'checking' ? t().checking : t().check}
           </button>
           <span role="status">
             {{ latest: t().latest, failed: t().failed, unavailable: t().unavailable }[
-              result() as 'latest'
+              props.state as 'latest'
             ] ?? ''}
           </span>
         </Match>
       </Switch>
     </div>
+  );
+}
+
+/** Check for updates in About: it only asks the browser for a new version. */
+export function UpdateCheck() {
+  const { data } = useApp();
+  const ready = useUpdateReady();
+  const [backedUp, setBackedUp] = createSignal(false);
+  const [result, setResult] = createSignal<UpdateCheckResult | 'checking' | 'idle'>('idle');
+  const state = (): UpdateState => {
+    // After a failed save, a reload loses the changes: a backup comes first
+    if (ready()) return data.saveFailed() && !backedUp() ? 'unsaved' : 'ready';
+    return result();
+  };
+  const check = async () => {
+    setResult('checking');
+    setResult(await checkForUpdate());
+  };
+  const backUp = () => {
+    downloadBackupFile(data.exportDataJson());
+    data.markBackedUp();
+    setBackedUp(true);
+  };
+  return (
+    <UpdateStatus
+      state={state()}
+      onCheck={() => void check()}
+      onReload={() => void applyUpdate()}
+      onBackUp={backUp}
+    />
   );
 }
