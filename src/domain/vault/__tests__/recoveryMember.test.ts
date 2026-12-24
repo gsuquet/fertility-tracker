@@ -52,7 +52,18 @@ describe('stored shapes of the recovery member', () => {
       publicKey: expect.any(String),
       tokenHash: toBase64Url(await sha256(utf8(values.accessToken))),
     });
-    expect(fromBase64Url(member.publicKey)).toHaveLength(65);
+    const blob = await unwrapWithKey(
+      await recovery.sealBlob('signing', 7),
+      values.wrappingKey,
+      recoveryBlobContext('vault', recovery.lookupId)
+    );
+    const pkcs8 = fromBase64Url(JSON.parse(textOf(blob)).privateKey) as Uint8Array<ArrayBuffer>;
+    const curve = { name: 'ECDH', namedCurve: 'P-256' };
+    const key = await crypto.subtle.importKey('pkcs8', pkcs8, curve, true, ['deriveBits']);
+    const { x, y } = await crypto.subtle.exportKey('jwk', key);
+    const point = fromBase64Url(member.publicKey) as Uint8Array<ArrayBuffer>;
+    expect(point).toHaveLength(65);
+    expect([toBase64Url(point.slice(1, 33)), toBase64Url(point.slice(33))]).toEqual([x, y]);
   });
 });
 

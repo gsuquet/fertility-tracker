@@ -10,7 +10,7 @@ import { parseSyncState, serializeSyncState } from '../../domain/sync/syncStorag
 import { parseVaultDays, serializeVaultDays } from '../../domain/sync/vaultContent';
 import { openSession, vaultStoreOf } from '../../sync/deviceVault';
 import type { DeviceRecord } from '../../sync/keyStore';
-import { recoverWithCode } from '../../sync/membership';
+import { newRecoveryCode, recoverWithCode } from '../../sync/membership';
 import { runSync } from '../../sync/syncRunner';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
 import type { Observation } from '../../types/crms';
@@ -176,5 +176,17 @@ describe('data of version 1.70.3', () => {
       'New phone'
     );
     expect(recovered.record.vaultId).toBe(sync.owner.record.vaultId);
+  });
+
+  it('replaces the recovery code from the lookup copy of the owner device', async () => {
+    const { relay, objects } = relayWithFixture();
+    const keyStore = createMemoryKeyStore();
+    const record = await deviceRecord(sync.owner.record);
+    const { recoveryCode } = await newRecoveryCode(relay, keyStore, record);
+    expect([...objects.keys()].filter(key => key.startsWith('recovery/'))).toHaveLength(1);
+    const recover = (code: string) =>
+      recoverWithCode(relay, createMemoryKeyStore(), code, 'New phone');
+    await expect(recover(sync.recoveryCode)).rejects.toMatchObject({ reason: 'relay' });
+    expect((await recover(recoveryCode)).record.vaultId).toBe(record.vaultId);
   });
 });
