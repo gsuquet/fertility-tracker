@@ -7,6 +7,7 @@ import { JoinStop, runInvite, runJoin } from '../../sync/invitationRun';
 import type { InvitationRun, InviteStep, JoinRules, JoinStep } from '../../sync/invitationRun';
 import type { DeviceRecord } from '../../sync/keyStore';
 import type { ObservationInput } from '../../types/crms';
+import { signInAgain } from '../../utils/signIn';
 import type { SyncFailure } from '../../utils/syncFailure';
 import { useApp } from '../app/context';
 import type { CycleData } from '../state/cycleData';
@@ -22,6 +23,19 @@ export function removeDemoDays(data: Pick<CycleData, 'observations' | 'applySync
   if (kept.length === list.length) return;
   if (!data.applySyncedObservations(kept, false)) throw new Error('The browser refused the write');
 }
+
+/**
+ * The buttons after an expired sign-in: only Reload opens the sign-in page. It keeps the fragment
+ * of a join, so that the join starts again after the sign-in.
+ */
+const signInActions = (
+  labels: { close: string; reload: string },
+  onClose: () => void,
+  fragment?: string
+): StepAction[] => [
+  { label: labels.close, onClick: onClose },
+  { label: labels.reload, onClick: () => signInAgain(fragment), primary: true },
+];
 
 /** Invites a device of the user, or a partner who only reads the chart. */
 export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: () => void }) {
@@ -75,10 +89,13 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
       case 'confirm':
         return {
           status: s().inviteConfirm,
-          actions: [
-            { label: s().codesDiffer, onClick: cancel },
-            { label: s().codesMatch, onClick: now.approve, primary: true },
-          ],
+          actions:
+            problem() === 'signIn'
+              ? signInActions(s(), cancel)
+              : [
+                  { label: s().codesDiffer, onClick: cancel },
+                  { label: s().codesMatch, onClick: now.approve, primary: true },
+                ],
         };
       case 'done':
         return {
@@ -86,7 +103,11 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
           actions: [close()],
         };
       default:
-        return { status: title(), alert: s()[now.message], actions: [close()] };
+        return {
+          status: title(),
+          alert: s()[now.message],
+          actions: now.message === 'signIn' ? signInActions(s(), props.onClose) : [close()],
+        };
     }
   };
   const shown = () => step() as { kind: string; link?: string; code?: string; name?: string };
@@ -204,7 +225,14 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
       case 'done':
         return { status: s().joinDone, actions: [close()] };
       default:
-        return { status: s().joinTitle, alert: s()[now.message], actions: [close()] };
+        return {
+          status: s().joinTitle,
+          alert: s()[now.message],
+          actions:
+            now.message === 'signIn'
+              ? signInActions(s(), props.onClose, props.fragment)
+              : [close()],
+        };
     }
   };
   const shown = () => step() as { kind: string; code?: string; finishing?: boolean };

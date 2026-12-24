@@ -9,12 +9,18 @@ import type { KeyStore } from '../../../sync/keyStore';
 import type { RelayClient } from '../../../sync/relayClient';
 import * as runner from '../../../sync/syncRunner';
 import { createMemoryKeyStore, createRelayHarness } from '../../../test/relayHarness';
+import { signInAgain } from '../../../utils/signIn';
 import { qrMatrix } from '../../../utils/qrMatrix';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { STORAGE_SYNC_CONFLICTS_KEY } from '../../../utils/storageKeys';
 import { ConflictsDialog, InviteDialog, JoinDialog, removeDemoDays } from '../flows';
+
+vi.mock('../../../utils/signIn', async original => ({
+  ...(await original<object>()),
+  signInAgain: vi.fn(),
+}));
 
 invitePoll.ms = 10;
 
@@ -464,6 +470,47 @@ describe('JoinDialog, more ends', () => {
     await until(() => expect(release).not.toBeNull());
     (release as unknown as () => void)();
     await until(() => expect(deleteInvite).toHaveBeenCalled());
+  });
+});
+
+describe('an expired sign-in', () => {
+  const expired = { ok: false as const, status: 302, error: 'signIn' };
+
+  it('gives a reload that keeps the link of the join', async () => {
+    const own = await owner();
+    const link = '#invite=AAAAAAAAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const relay = { ...own.relay, postInvite: async () => expired };
+    renderJoin(relay, createMemoryKeyStore(), link);
+    await typeName();
+    await until(() => expect(joinDialog()).toHaveTextContent('Your sign-in to this site expired'));
+    click(joinDialog(), 'Reload');
+    expect(signInAgain).toHaveBeenLastCalledWith(link);
+  });
+
+  it('gives a reload in the invite dialog', async () => {
+    const own = await owner();
+    renderInvite({ ...own.relay, putInvite: async () => expired }, own.keyStore);
+    await until(() =>
+      expect(inviteDialog()).toHaveTextContent('Your sign-in to this site expired')
+    );
+    click(inviteDialog(), 'Reload');
+    expect(signInAgain).toHaveBeenLastCalledWith(undefined);
+  });
+});
+
+describe('an expired sign-in while the owner adds the device', () => {
+  it('gives a reload in place of the codes', async () => {
+    const own = await owner();
+    const expired = { ok: false as const, status: 302, error: 'signIn' };
+    renderInvite({ ...own.relay, putVault: async () => expired }, own.keyStore);
+    renderJoin(own.relay, createMemoryKeyStore(), await linkOf());
+    await typeName();
+    await until(() => within(inviteDialog()).getByRole('button', { name: 'The codes match' }));
+    click(inviteDialog(), 'The codes match');
+    await until(() => within(inviteDialog()).getByRole('button', { name: 'Reload' }));
+    expect(within(inviteDialog()).queryByRole('button', { name: 'The codes match' })).toBeNull();
+    click(inviteDialog(), 'Close');
+    await until(() => expect(inviteKeys(own.objects)).toHaveLength(0));
   });
 });
 
