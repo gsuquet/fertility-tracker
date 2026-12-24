@@ -2,11 +2,13 @@ import './styles/tokens.css';
 import './components/buttons.css';
 import { render } from '@solidjs/web';
 import { registerServiceWorker } from '../pwa/registerServiceWorker';
+import { leaveSignInPath } from '../utils/signIn';
 import { openLockedStorage } from '../utils/storage';
 import { App } from './app/App';
 import { LockScreen } from './lock/LockScreen';
 import { readLockRecord } from './state/appLock';
 
+leaveSignInPath();
 const root = document.getElementById('root') as HTMLElement;
 const record = readLockRecord();
 
