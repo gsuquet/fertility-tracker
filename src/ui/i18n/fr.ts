@@ -559,6 +559,8 @@ export const fr: Dictionary = {
       failed: 'La recherche a échoué. Vérifiez votre connexion et réessayez.',
       unavailable: 'Les mises à jour ne sont pas disponibles dans ce navigateur.',
       ready: 'Une nouvelle version est prête.',
+      unsaved:
+        'Une nouvelle version est prête, mais le navigateur n’a pas pu enregistrer vos dernières modifications. Sauvegardez vos données avant de recharger.',
       reload: 'Recharger pour mettre à jour',
     },
     export: {

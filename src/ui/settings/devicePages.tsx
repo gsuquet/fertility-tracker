@@ -138,9 +138,17 @@ export function BadgePage() {
 
 /** Check for updates in About: it only asks the browser for a new version. */
 export function UpdateCheck() {
-  const { i18n } = useApp();
+  const { i18n, data } = useApp();
   const t = () => i18n.dict().settings.update;
   const ready = useUpdateReady();
+  const [backedUp, setBackedUp] = createSignal(false);
+  // After a failed save, a reload loses the changes: a backup comes first
+  const unsaved = () => data.saveFailed() && !backedUp();
+  const backUp = () => {
+    downloadBackupFile(data.exportDataJson());
+    data.markBackedUp();
+    setBackedUp(true);
+  };
   const [result, setResult] = createSignal<UpdateCheckResult | 'checking' | null>(null);
   const check = async () => {
     setResult('checking');
@@ -149,6 +157,12 @@ export function UpdateCheck() {
   return (
     <div class={['about-update', { 'about-update-ready': ready() }]}>
       <Switch>
+        <Match when={ready() && unsaved()}>
+          <span role="status">{t().unsaved}</span>
+          <button type="button" class="button-primary" onClick={backUp}>
+            {i18n.dict().notices.backUpNow}
+          </button>
+        </Match>
         <Match when={ready()}>
           <span role="status">{t().ready}</span>
           <button type="button" class="button-primary" onClick={() => void applyUpdate()}>

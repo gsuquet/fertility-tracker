@@ -543,6 +543,8 @@ export const en = {
       failed: 'The check failed. Check your connection and try again.',
       unavailable: 'Updates are not available in this browser.',
       ready: 'A new version is ready.',
+      unsaved:
+        'A new version is ready, but the browser could not save your last changes. Back up your data before you reload.',
       reload: 'Reload to update',
     },
     export: {
