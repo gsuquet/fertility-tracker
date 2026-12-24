@@ -26,8 +26,18 @@ const days = [
   { id: 'b', date: today, stretch: '0' as const },
 ];
 
+const until = (check: () => void) =>
+  vi.waitFor(() => {
+    flush();
+    check();
+  });
 const openBackup = () => {
-  const view = renderWithApp(() => <Shell />);
+  const view = renderWithApp(
+    () => <Shell />,
+    {},
+    // Without the sync code, the device counts as a device that does not sync
+    () => Promise.reject(new Error('offline'))
+  );
   view.app.nav.openSettings('backup');
   flush();
   return view;
@@ -130,17 +140,16 @@ describe('BackupPage', () => {
     expect(within(list).getByText('1 observation · 3 days ago')).toBeInTheDocument();
     const restore = within(list).getByRole('button', { name: /Restore the copy from/ });
     await userEvent.click(restore);
-    flush();
+    await until(() => expect(screen.getByRole('alertdialog')).toBeInTheDocument());
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     flush();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     await userEvent.click(restore);
-    flush();
+    await until(() => expect(screen.getByRole('alertdialog')).toBeInTheDocument());
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('replaced by this copy (1 observation)');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
-    flush();
-    expect(app.data.observations().map(o => o.date)).toEqual([days[0]?.date]);
+    await until(() => expect(app.data.observations().map(o => o.date)).toEqual([days[0]?.date]));
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     flush();
     expect(app.data.observations()).toHaveLength(2);
