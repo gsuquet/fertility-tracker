@@ -449,4 +449,55 @@ describe('a running invitation', () => {
     await someChecks();
     expect(deleted).toHaveBeenCalledOnce();
   });
+
+  it('counts the add as done when the new device used the answer before the next try', async () => {
+    const { relay, ownerStore } = await setup();
+    const lossy = losesFirst(relay, 'postInvite', (_, step) => step === 'answer');
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(lossy, ownerStore, relay);
+    atNewDevice.accept();
+    invitePoll.ms = 100;
+    atOwner.approve();
+    await join.reach('done');
+    await invite.reach('done');
+    expect(invite.problems.at(-1)).toBeNull();
+  });
+
+  it('tries 3 times with a wait, tells the problem meanwhile, then lets the owner decide', async () => {
+    const { relay, ownerStore } = await setup();
+    const answers: number[] = [];
+    let error = { ok: false as const, status: 0, error: 'network' };
+    const down: RelayClient = {
+      ...relay,
+      postInvite: async (id, step, ...rest) => {
+        if (step !== 'answer') return relay.postInvite(id, step, ...rest);
+        answers.push(performance.now());
+        return error;
+      },
+    };
+    const { invite, atOwner } = await untilCodes(down, ownerStore, relay);
+    invitePoll.ms = 40;
+    atOwner.approve();
+    await vi.waitFor(() => expect(invite.problems.at(-1)).toBe('noConnection'));
+    expect(invite.steps.at(-1)?.kind).toBe('adding');
+    const again = await invite.reach('confirm');
+    expect(answers).toHaveLength(3);
+    expect((answers[2] as number) - (answers[0] as number)).toBeGreaterThan(70);
+
+    // Another failure gets one try only
+    error = { ok: false, status: 500, error: 'x' };
+    again.approve();
+    await invite.reach('confirm');
+    expect(invite.problems.at(-1)).toBe('failed');
+    expect(answers).toHaveLength(4);
+  });
+
+  it('does not add a device when another tab joined a different chart', async () => {
+    const { relay, ownerStore, record } = await setup();
+    const { invite, atOwner } = await untilCodes(relay, ownerStore);
+    const other = { ...record, memberId: 'other' };
+    await ownerStore.save(other);
+    atOwner.approve();
+    await vi.waitFor(() => expect(invite.problems.at(-1)).toBe('failed'));
+    expect(await ownerStore.load()).toEqual(other);
+  });
 });

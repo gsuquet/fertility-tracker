@@ -31,6 +31,8 @@ export interface OwnerInvitation {
   offer: Offer;
   /** The first valid join request. The owner device keeps it before it sends its offer. */
   request?: JoinRequest;
+  /** The record after the add of the member. The owner device keeps it before it sends its answer. */
+  added?: DeviceRecord;
 }
 
 interface Messages {
@@ -168,6 +170,8 @@ export async function approveInvitation(
   owner: OwnerInvitation
 ): Promise<DeviceRecord> {
   const check = await checkAsOwner(relay, record, owner);
+  // The response of the answer was lost, and the new device used the invitation meanwhile
+  if (check.status === 'expired' && owner.added) return owner.added;
   if (check.status !== 'confirm') throw new VaultError('invitation', { error: check.status });
   const { request, name } = check;
   const session = await openSession(relay, keyStore, record);
@@ -203,6 +207,7 @@ export async function approveInvitation(
     },
     keys.signingKey
   );
+  owner.added = written.record;
   const result = await relay.postInvite(owner.invitation.id, 'answer', answer, record.token);
   // 409: the relay has the answer of an earlier call, whose response was lost
   const sentBefore = existing !== undefined && result.status === 409;

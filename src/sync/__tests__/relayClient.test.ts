@@ -114,6 +114,12 @@ describe('relay client', () => {
     expect(requests[0]?.redirect).toBe('manual');
   });
 
+  it('gives the error network when the connection stops in the body', async () => {
+    const body = new ReadableStream({ start: stream => stream.error(new TypeError('cut')) });
+    const client = createRelayClient(async () => new Response(body, { status: 200 }));
+    expect(await client.getVault('v', 't')).toEqual({ ok: false, status: 0, error: 'network' });
+  });
+
   it('gives the error network when the fetch fails, and uses the origin of the page by default', async () => {
     const client = createRelayClient(async () => {
       throw new TypeError('Failed to fetch');

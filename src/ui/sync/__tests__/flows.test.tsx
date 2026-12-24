@@ -318,9 +318,9 @@ describe('InviteDialog and JoinDialog', () => {
     await until(() =>
       expect(within(inviteDialog()).getByRole('alert')).toHaveTextContent('No connection')
     );
-    expect(
-      within(inviteDialog()).getByRole('button', { name: 'The codes match' })
-    ).toBeInTheDocument();
+    // The buttons come back after the last try
+    await until(() => within(inviteDialog()).getByRole('button', { name: 'The codes match' }));
+    expect(within(inviteDialog()).getByRole('alert')).toHaveTextContent('No connection');
   });
 });
 

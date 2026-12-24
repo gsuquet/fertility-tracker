@@ -82,13 +82,15 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const isTemporary = (failure: SyncFailure) =>
   failure === 'noConnection' || failure === 'unavailable';
 
-/** Runs the work again after a temporary failure. */
-async function tryAgain(work: () => Promise<unknown>) {
+/** Runs the work again after a temporary failure, and tells the failure before each wait. */
+async function tryAgain(work: () => Promise<unknown>, tell: (failure: SyncFailure) => void) {
   for (let tries = 1; ; tries += 1) {
     try {
       return await work();
     } catch (error) {
-      if (tries === TRIES || !isTemporary(failureOf(error))) throw error;
+      const failure = failureOf(error);
+      if (tries === TRIES || !isTemporary(failure)) throw error;
+      tell(failure);
       await wait(invitePoll.ms);
     }
   }
@@ -134,7 +136,8 @@ function newRun<Step>({ onStep, onProblem }: View<Step>) {
     finish: async (work: () => Promise<unknown>) => {
       finishing = true;
       try {
-        await tryAgain(work);
+        await tryAgain(work, problem);
+        problem(null);
         deleteInvite = null;
       } finally {
         finishing = false;
