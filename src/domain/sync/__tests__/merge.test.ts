@@ -23,6 +23,7 @@ describe('mergeDays', () => {
       conflicts: [],
       changedDates: [],
       deletedDates: [],
+      displacedPeaks: [],
     });
     expect(
       mergeDays([day(D, { stretch: '2' }, c(5))], base, [day(D, { stretch: '0' }, c(1))]).days
