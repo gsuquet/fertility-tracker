@@ -3,7 +3,9 @@ import { addActivity, parseActivity } from '../../domain/sync/activity';
 import type { ActivityEntry } from '../../domain/sync/activity';
 import { compareClocks } from '../../domain/sync/clock';
 import type { SyncConflict } from '../../domain/sync/merge';
-import { parseConflicts, serializeConflicts } from '../../domain/sync/syncStorage';
+import { toObservation } from '../../domain/storedObservations';
+import { sameUserDays } from '../../domain/sync/engine';
+import { parseConflicts, parseSyncState, serializeConflicts } from '../../domain/sync/syncStorage';
 import { parseVaultDays, toObservationInputs } from '../../domain/sync/vaultContent';
 import type { VaultError } from '../../sync/deviceVault';
 import type { KeyStore } from '../../sync/keyStore';
@@ -15,10 +17,13 @@ import {
   STORAGE_LAST_SYNC_AT_KEY,
   STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
+  STORAGE_SHARED_READ_KEY,
   STORAGE_SYNC_ACTIVITY_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
   STORAGE_SYNC_STATE_KEY,
 } from '../../utils/storageKeys';
+import { failureOf, isOutOfVault } from '../../utils/syncFailure';
+import type { SyncFailure } from '../../utils/syncFailure';
 import type { CycleData } from './cycleData';
 
 /** A page that becomes visible syncs only when the last sync started this long ago. */
@@ -59,6 +64,20 @@ const heldOf = (outcome: SyncOutcome): SyncHeld | null =>
     ? outcome.reason
     : (HELD.find(status => status === outcome.status) ?? null);
 
+/**
+ * Why no day is deleted: a key of `sync.held` or of `sync`. `unsent` when the device left the vault
+ * with days that the vault does not have.
+ */
+export type DeleteRefusal = { held: SyncHeld } | { failure: SyncFailure } | { unsent: true };
+
+const refusalOf = (outcome: SyncOutcome): DeleteRefusal | null => {
+  if (outcome.status === 'error') return { failure: failureOf(outcome.error) };
+  const held = heldOf(outcome);
+  return held && { held };
+};
+
+const storedState = () => parseSyncState(readStorage(STORAGE_SYNC_STATE_KEY));
+
 const storedSyncTime = (): number | null => {
   const time = Number(readStorage(STORAGE_LAST_SYNC_AT_KEY) ?? Number.NaN);
   return Number.isFinite(time) ? time : null;
@@ -90,6 +109,7 @@ type SyncData = Pick<
   | 'recoveryData'
   | 'applySyncedObservations'
   | 'markSynced'
+  | 'lastSyncDate'
   | 'saveObservation'
   | 'deleteObservation'
 >;
@@ -277,6 +297,74 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
       }
     });
 
+  /** Removes the sync values of this device. Its own observations stay. */
+  const forget = () => {
+    for (const key of [
+      STORAGE_SYNC_STATE_KEY,
+      STORAGE_SYNC_CONFLICTS_KEY,
+      STORAGE_SHARED_CHART_KEY,
+      STORAGE_SHARED_READ_KEY,
+      STORAGE_LAST_SYNC_AT_KEY,
+    ]) {
+      removeStorage(key);
+    }
+    log({ kind: 'left' });
+  };
+
+  /**
+   * True when the days of this device go to a vault. The key store knows more than this tab:
+   * another tab can turn on the sync. When it does not load, an earlier sync tells enough.
+   */
+  const isShared = (): Promise<boolean> =>
+    services()
+      .then(({ keyStore }) => keyStore.load())
+      .then(
+        record => record?.role === 'owner',
+        () => data.lastSyncDate() !== null
+      );
+
+  /**
+   * Null when the next sync deletes in the vault the days that this device deletes. Without the
+   * vault content of an earlier sync, it would be a first sync, and those days would come back.
+   */
+  const prepareSharedDelete = async (): Promise<DeleteRefusal | null> =>
+    storedState()?.base ? null : refusalOf(await syncNow());
+
+  /** True when the last vault content that this device knows has the days of this device. */
+  const vaultHasDays = () => {
+    const base = storedState()?.base;
+    return (
+      !!base && sameUserDays(toObservationInputs(base).map(toObservation), data.observations())
+    );
+  };
+
+  /**
+   * Sends the last changes of this device, then takes it out of the vault. Null when the device is
+   * out and the vault has its days.
+   */
+  const leave = async (): Promise<DeleteRefusal | null> => {
+    const outcome = await syncNow();
+    const out = outcome.status === 'error' && isOutOfVault(outcome.error);
+    const refusal = refusalOf(outcome);
+    if (refusal && !out) return refusal;
+    try {
+      return await withSync(async ({ relay, keyStore }) => {
+        const record = await keyStore.load();
+        if (!record) return null;
+        // A change after the sync: this device must send it first
+        if (!out && !vaultHasDays()) return { held: 'otherTab' };
+        const { leaveVault } = await import('../../sync/membership');
+        await leaveVault(relay, keyStore, record);
+        // Another tab can also save a day while the device leaves
+        const sent = vaultHasDays();
+        forget();
+        return sent ? null : { unsent: true };
+      });
+    } catch (error) {
+      return { failure: failureOf(error) };
+    }
+  };
+
   onSettled(() => {
     void syncNow();
     const onVisible = () => {
@@ -334,6 +422,10 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
     services,
     syncNow,
     withSync,
+    forget,
+    isShared,
+    prepareSharedDelete,
+    leave,
     resolveConflict,
     log,
     lastError,
