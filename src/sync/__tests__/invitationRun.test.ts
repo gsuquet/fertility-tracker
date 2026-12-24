@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inviteHost, joinDevice } from '../../test/joinMember';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
-import { createVault } from '../deviceVault';
+import { createVault, openSession } from '../deviceVault';
 import { JoinStop, invitePoll, runInvite, runJoin } from '../invitationRun';
 import type { InviteStep, JoinDevice, JoinStep } from '../invitationRun';
-import type { KeyStore } from '../keyStore';
+import type { DeviceRecord, KeyStore } from '../keyStore';
 import type { RelayClient } from '../relayClient';
 
 const setup = async () => {
@@ -364,5 +364,89 @@ describe('a running invitation', () => {
     expect(deleted).toHaveBeenCalledOnce();
     expect(invites()).toEqual([]);
     expect(invite.host.log).not.toHaveBeenCalled();
+  });
+
+  /** A relay whose first call of a function works, but loses the response. */
+  const losesFirst = <Name extends 'putVault' | 'postInvite'>(
+    relay: RelayClient,
+    name: Name,
+    select: (...args: Parameters<RelayClient[Name]>) => boolean = () => true
+  ): RelayClient => {
+    let lost = false;
+    const call = relay[name] as (...args: unknown[]) => ReturnType<RelayClient[Name]>;
+    return {
+      ...relay,
+      [name]: async (...args: Parameters<RelayClient[Name]>) => {
+        const result = await call(...args);
+        if (lost || !select(...args)) return result;
+        lost = true;
+        return { ok: false, status: 0, error: 'network' };
+      },
+    };
+  };
+
+  it.each([
+    ['of the vault write', (relay: RelayClient) => losesFirst(relay, 'putVault')],
+    [
+      'of the answer',
+      (relay: RelayClient) => losesFirst(relay, 'postInvite', (_, step) => step === 'answer'),
+    ],
+  ])('adds the device one time when the response %s is lost', async (_, lossy) => {
+    const { relay, ownerStore } = await setup();
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(
+      lossy(relay),
+      ownerStore,
+      relay
+    );
+    atOwner.approve();
+    invite.stop();
+    await vi.waitFor(() => expect(invite.host.log).toHaveBeenCalledOnce());
+    atNewDevice.accept();
+    await join.reach('done');
+    const session = await openSession(relay, ownerStore, (await ownerStore.load()) as DeviceRecord);
+    // The owner, its recovery code and the new device
+    expect(session.header.keyring).toHaveLength(3);
+  });
+
+  it('does not add a device after another tab turned the sync off', async () => {
+    const { relay, ownerStore } = await setup();
+    const { invite, atOwner } = await untilCodes(relay, ownerStore);
+    const written = vi.spyOn(relay, 'putVault');
+    await ownerStore.clear();
+    atOwner.approve();
+    await vi.waitFor(() => expect(invite.problems.at(-1)).toBe('failed'));
+    expect(written).not.toHaveBeenCalled();
+    expect(await ownerStore.load()).toBeNull();
+  });
+
+  it('ends a save that started before the stop, also after a lost connection', async () => {
+    const { relay, ownerStore } = await setup();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    let reads = 0;
+    const slow: RelayClient = {
+      ...relay,
+      getVault: async (...args) => {
+        reads += 1;
+        if (reads === 1) return { ok: false, status: 0, error: 'network' };
+        await held;
+        return relay.getVault(...args);
+      },
+    };
+    const deleted = vi.spyOn(slow, 'deleteInvite');
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(relay, ownerStore, slow);
+    atOwner.approve();
+    await invite.reach('done');
+    atNewDevice.accept();
+    await vi.waitFor(() => expect(reads).toBe(2));
+    join.stop();
+    await someChecks();
+    expect(deleted).not.toHaveBeenCalled();
+    release();
+    await vi.waitFor(async () => expect(await join.keyStore.load()).not.toBeNull());
+    await someChecks();
+    expect(deleted).toHaveBeenCalledOnce();
   });
 });

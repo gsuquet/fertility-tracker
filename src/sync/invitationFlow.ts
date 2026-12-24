@@ -203,7 +203,10 @@ export async function approveInvitation(
     },
     keys.signingKey
   );
-  await post(relay, owner.invitation.id, 'answer', answer, record.token);
+  const result = await relay.postInvite(owner.invitation.id, 'answer', answer, record.token);
+  // 409: the relay has the answer of an earlier call, whose response was lost
+  const sentBefore = existing !== undefined && result.status === 409;
+  if (!result.ok && !sentBefore) throw new VaultError('relay', result);
   return written.record;
 }
 

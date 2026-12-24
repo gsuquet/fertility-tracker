@@ -9,6 +9,9 @@ import type { RelayClient } from './relayClient';
 /** The time between two checks of an invitation on the relay. Tests make it short. */
 export const invitePoll = { ms: 3_000 };
 
+/** The tries of an add or a save that the connection stops. */
+const TRIES = 3;
+
 interface Services {
   relay: RelayClient;
   keyStore: KeyStore;
@@ -79,6 +82,18 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const isTemporary = (failure: SyncFailure) =>
   failure === 'noConnection' || failure === 'unavailable';
 
+/** Runs the work again after a temporary failure. */
+async function tryAgain(work: () => Promise<unknown>) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await work();
+    } catch (error) {
+      if (tries === TRIES || !isTemporary(failureOf(error))) throw error;
+      await wait(invitePoll.ms);
+    }
+  }
+}
+
 /** The parts that are the same on the two devices. */
 function newRun<Step>({ onStep, onProblem }: View<Step>) {
   let open = true;
@@ -113,12 +128,13 @@ function newRun<Step>({ onStep, onProblem }: View<Step>) {
     },
     /**
      * The add or the save, which uses the invitation. A `stop()` waits for its end: the vault can
-     * have the new device already, and that device still needs the answer on the relay.
+     * have the new device already, and that device still needs the answer on the relay. For the same
+     * reason, a lost connection does not end it at the first try.
      */
     finish: async (work: () => Promise<unknown>) => {
       finishing = true;
       try {
-        await work();
+        await tryAgain(work);
         deleteInvite = null;
       } finally {
         finishing = false;
@@ -181,9 +197,12 @@ export function runInvite(
       run.problem(null);
       try {
         await run.finish(() =>
-          host.withSync(services =>
-            flow.approveInvitation(services.relay, services.keyStore, record, owner)
-          )
+          host.withSync(async services => {
+            // Another tab can turn the sync off: the add must not save the record again
+            const current = await services.keyStore.load();
+            if (current?.memberId !== record.memberId) throw new Error('No device record');
+            await flow.approveInvitation(services.relay, services.keyStore, record, owner);
+          })
         );
         run.show({ kind: 'done' });
         host.log({ kind: 'invited', reason: name });
