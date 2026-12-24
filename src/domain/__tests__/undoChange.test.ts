@@ -94,11 +94,45 @@ describe('undoChange', () => {
       expect(peaks(undoChange(joined, [joined[1] as (typeof both)[0]], later))).toEqual([C]);
     });
 
-    it('gives back the Peak Day that a sync removed because the change joined two cycles', () => {
+    it('lets a later Peak Day win over a current one, and a current one over an old one', () => {
+      const start = (isCycleStart: boolean) => day(B, { isCycleStart });
+      const one = [day(A), start(false), day(C, peak)];
+      const split = [day(A), start(true), day(C, peak)];
+      expect(peaks(undoChange(one, split, [day(A, peak), ...split.slice(1)]))).toEqual([A]);
+      const two = [day(A, peak), start(true), day(C, peak)];
+      const later = [day(A, peak), start(false)];
+      expect(peaks(undoChange(two, two.slice(0, 2), later))).toEqual([A]);
+    });
+
+    it('does not bring back a Peak Day that lost before an unrelated change', () => {
+      const both = [day(A, peak), day(B, peak)];
+      const after = [...both, day(C)];
+      expect(peaks(undoChange(both, after, [day(A), day(B, peak), day(C)]))).toEqual([B]);
+    });
+
+    describe('that lost to another one in a sync', () => {
       const D = '2026-10-04';
-      const two = [day(A, peak), day(B), day(C, { isCycleStart: true }), day(D, peak)];
-      const joined = [day(A, peak), day(B), day(D, peak)];
-      expect(undoChange(two, joined, [day(A), day(B), day(D, peak)])).toEqual(two);
+      const start = day(C, { isCycleStart: true });
+
+      it('gives it back when the change joined two cycles', () => {
+        const two = [day(A, peak), day(B), start, day(D, peak)];
+        const joined = [day(A, peak), day(B), day(D, peak)];
+        expect(undoChange(two, joined, [day(A), day(B), day(D, peak)])).toEqual(two);
+        expect(peaks(undoChange(two, joined, [day(A), day(B), day(D)]))).toEqual([]);
+      });
+
+      it('gives it back when the change joined two cycles and the other one came later', () => {
+        const old = [day(A, peak), start, day(D)];
+        const joined = [day(A, peak), day(D)];
+        expect(peaks(undoChange(old, joined, [day(A), day(D, peak)]))).toEqual([A, D]);
+      });
+
+      it('gives it back when the other one came from the change', () => {
+        const old = [day(A), start, day(D, peak)];
+        const marked = [day(A, peak), start, day(D, peak)];
+        const now = [day(A, peak), day(C, { isCycleStart: false }), day(D)];
+        expect(peaks(undoChange(old, marked, now))).toEqual([D]);
+      });
     });
   });
 });

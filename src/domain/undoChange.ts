@@ -6,11 +6,11 @@ import { sameDay, toSyncDay } from './sync/canonical';
 const byDate = (list: Observation[]) => new Map(list.map(o => [o.date, o]));
 const peakDates = (list: Observation[]) =>
   new Set(list.filter(o => o.isManualPeak).map(o => o.date));
-/** The dates of `peaks` in each cycle of the list that has two or more of them. */
-const sharedCycles = (list: Observation[], peaks: Set<string>): string[][] =>
-  groupObservationsIntoCycles(list)
-    .map(cycle => cycle.observations.map(o => o.date).filter(date => peaks.has(date)))
-    .filter(dates => dates.length > 1);
+/** The dates of `peaks` in each cycle of the list. */
+const peaksByCycle = (list: Observation[], peaks: Set<string>): string[][] =>
+  groupObservationsIntoCycles(list).map(cycle =>
+    cycle.observations.map(o => o.date).filter(date => peaks.has(date))
+  );
 
 const contentOf = (day: Observation | undefined) => (day ? toSyncDay(day) : null);
 
@@ -45,18 +45,23 @@ export function undoChange(
     (a, b) => a.date.localeCompare(b.date)
   );
 
-  // The change can join two cycles: the sync then keeps one of their two manual Peak Days. That
-  // loss comes from the change, so the undo gives the Peak Day back.
-  const joined = new Set(sharedCycles(after, thenPeaks).flat());
-  const wentLater = (date: string) =>
-    thenPeaks.has(date) && !nowPeaks.has(date) && !joined.has(date);
-  const peaks = new Set([...[...oldPeaks].filter(date => !wentLater(date)), ...gained]);
+  // The sync keeps one manual Peak Day in each cycle. A Peak Day that lost to another one can come
+  // back, because the undo can move or split them. Without another one, a device removed it.
+  const lost = new Set([...thenPeaks].filter(date => !nowPeaks.has(date)));
+  const removed = new Set(
+    peaksByCycle(current, new Set([...lost, ...nowPeaks]))
+      .filter(dates => !dates.some(date => nowPeaks.has(date)))
+      .flat()
+  );
+  const peaks = new Set([...[...oldPeaks].filter(date => !removed.has(date)), ...gained]);
 
-  // Two Peak Days in a cycle that had them before stay. Else a later one wins, then a current one,
-  // then the last date, as in the sync.
-  const known = sharedCycles(before, oldPeaks);
-  for (const shared of sharedCycles(days, peaks)) {
-    if (known.some(dates => shared.every(date => dates.includes(date)))) continue;
+  // Peak Days that shared a cycle before the change, and that nothing changed since, stay together.
+  // Else a later one wins, then a current one, then the last date, as in the sync.
+  const known = peaksByCycle(before, oldPeaks);
+  const changedPeak = (date: string) => gained.has(date) || lost.has(date);
+  for (const shared of peaksByCycle(days, peaks)) {
+    const together = known.some(dates => shared.every(date => dates.includes(date)));
+    if (shared.length < 2 || (together && !shared.some(changedPeak))) continue;
     const winners = [gained, nowPeaks]
       .map(set => shared.filter(date => set.has(date)))
       .concat([shared.slice(-1)])
