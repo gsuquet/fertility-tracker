@@ -67,7 +67,7 @@ describe('LockPage', () => {
     await vi.waitFor(() => expect(app.lock.record()).not.toBeNull());
     flush();
     expect(screen.getByText(/The app lock is on/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: '1 minute in the background' }));
+    await userEvent.click(screen.getByRole('radio', { name: '1 minute without use' }));
     expect(app.lock.record()?.after).toBe(1);
     await userEvent.click(screen.getByRole('button', { name: 'Turn off the app lock' }));
     flush();

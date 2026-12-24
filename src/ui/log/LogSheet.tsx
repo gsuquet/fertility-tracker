@@ -7,6 +7,7 @@ import { Confirm, Dialog } from '../components/Dialog';
 import { Stamp } from '../components/Stamp';
 import { stampName } from '../components/stamp';
 import { guideKeyOf } from '../model/day';
+import { keepLogDraft } from '../state/logDraft';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 
@@ -18,7 +19,7 @@ type Group = 'bleeding' | 'stretch' | 'modifiers' | 'frequency' | 'symptoms';
 
 /** The form of one day: the code typed or picked, then the details, the marks and the notes. */
 export function LogSheet(props: { date: string }) {
-  const { i18n, data, nav } = useApp();
+  const { i18n, data, nav, lock } = useApp();
   const t = () => i18n.dict().log;
   const form = createLogForm(() => props.date, data);
   const [asking, setAsking] = createSignal<'delete' | 'discard' | null>(null);
@@ -47,6 +48,14 @@ export function LogSheet(props: { date: string }) {
     nav.closeLog();
     nav.showToast(i18n.format(t().deleted, { date: short() }), () => data.restore(before));
   };
+
+  onSettled(() => {
+    const draft = nav.logDraft();
+    if (draft) form.open(draft);
+    return lock.onLock(() => {
+      if (form.dirty()) keepLogDraft(form.draft());
+    });
+  });
 
   onSettled(() => {
     const onKey = (event: KeyboardEvent) => {

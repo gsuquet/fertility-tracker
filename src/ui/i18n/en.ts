@@ -389,9 +389,9 @@ export const en = {
       on: 'The app lock is on. Your chart is encrypted in this browser.',
       after: 'Lock after',
       afterOptions: {
-        1: '1 minute in the background',
-        5: '5 minutes in the background',
-        15: '15 minutes in the background',
+        1: '1 minute without use',
+        5: '5 minutes without use',
+        15: '15 minutes without use',
       },
       lockNow: 'Lock now',
       turnOff: 'Turn off the app lock',
@@ -483,12 +483,13 @@ export const en = {
     version: 'Version {version} · {date}',
     whatsNew: 'What is new',
     releaseNotes: [
-      'An app lock with a passcode that encrypts your chart in this browser',
+      'An app lock with a passcode that encrypts your chart in this browser, and locks when nobody uses the app',
       'Unlock with Face ID or a fingerprint',
       'A simpler Today screen with the day code first, and a ring for the whole cycle',
       'Insights as numbers and small charts',
       'Undo after you save or delete a day',
       'Automatic backups kept in this browser, and the sync activity',
+      'Today no longer stops when you open a day without a log just before a new cycle',
     ],
     disclaimer:
       'Not a medical device. The app applies the CrMS charting rules to your observations. It never predicts fertile days from the calendar. Use it with a certified FertilityCare Practitioner.',
