@@ -148,18 +148,22 @@ The application then saves these observations, then the state of the result, and
 
 `runSync(input)` in [src/sync/syncRunner.ts](../src/sync/syncRunner.ts) does one sync of a device, from the check of its list to the saved state. It is the only caller of the engine. The observation store saves the observations, and `runSync()` saves the rest.
 
-| Condition                                                                            | Report                                                                                    |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| The device has no record                                                             | `off`                                                                                     |
-| The device is a reader                                                               | `read`. The vault days go to the shared chart, and the observations of the device stay.   |
-| The last save failed, the data is not readable or another tab saved a different list | `skipped` with the reason. The sync does not call the relay.                              |
-| The user refuses the deletions                                                       | `cancelled`                                                                               |
-| The vault changes at each attempt                                                    | `busy`                                                                                    |
-| The relay or the vault gives an error                                                | `error`                                                                                   |
-| The browser refuses a write                                                          | `notSaved`                                                                                |
-| **Else**                                                                             | `synced`, with the number of days that changed on the device and the number of conflicts. |
+| Condition                                                                      | Report                                                                                    |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| The device has no record                                                       | `off`                                                                                     |
+| The device is a reader                                                         | `read`. The vault days go to the shared chart, and the observations of the device stay.   |
+| The last save failed, the data is not readable or another tab saved other days | `skipped` with the reason. The sync does not call the relay.                              |
+| The user refuses the deletions                                                 | `cancelled`                                                                               |
+| The vault changes at each attempt                                              | `busy`                                                                                    |
+| The relay or the vault gives an error                                          | `error`                                                                                   |
+| The browser refuses a write, also an encrypted write of the app lock           | `notSaved`                                                                                |
+| **Else**                                                                       | `synced`, with the number of days that changed on the device and the number of conflicts. |
 
 - After `cancelled`, `busy` and `error`, the state keeps the clocks of the local changes.
+- Another tab saved other days when a user day or a manual Peak Day is different, or when the stored list has records that this version cannot read. The format of the stored text does not count.
+- With the app lock, `runSync()` waits for the encrypted writes. A write that fails gives `notSaved`.
+- `conflicts` counts each date with a new conflict, also when it replaces an older conflict on that date.
+- The sync store keeps the reason of a sync that did not finish (`held()`), and the Devices page shows it until a sync finishes.
 - When the browser refuses the new state, `runSync()` deletes the old one. An old state would make the days of the vault look like local changes.
 - A list without its mark comes from a version without the sync. The stored state goes, before or during the sync. The next sync is then a first sync, and the vault wins on each date.
 - At a damaged load, or without the observations key, `loadStoredState()` deletes the stored state, with the same effect.

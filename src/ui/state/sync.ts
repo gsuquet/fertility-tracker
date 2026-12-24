@@ -49,6 +49,16 @@ const withSyncLock = <T>(run: () => Promise<T>): Promise<T> =>
 /** The end of one sync. `notLoaded` when the key store or the code did not load. */
 export type SyncOutcome = SyncReport | { status: 'notLoaded' };
 
+const HELD = ['cancelled', 'busy', 'notSaved', 'notLoaded'] as const;
+
+/** Why the last sync did not finish, without an error of the vault: a key of `sync.held`. */
+export type SyncHeld = Extract<SyncReport, { status: 'skipped' }>['reason'] | (typeof HELD)[number];
+
+const heldOf = (outcome: SyncOutcome): SyncHeld | null =>
+  outcome.status === 'skipped'
+    ? outcome.reason
+    : (HELD.find(status => status === outcome.status) ?? null);
+
 const storedSyncTime = (): number | null => {
   const time = Number(readStorage(STORAGE_LAST_SYNC_AT_KEY) ?? Number.NaN);
   return Number.isFinite(time) ? time : null;
@@ -98,6 +108,7 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
   let appliedBySync = false;
   let sharedText = readStorage(STORAGE_SHARED_CHART_KEY);
   const [lastError, setLastError] = createSignal<VaultError | null>(null);
+  const [held, setHeld] = createSignal<SyncHeld | null>(null);
   const [hasRecord, setHasRecord] = createSignal<boolean | null>(null);
   const [failures, setFailures] = createSignal(0);
   const [lastSyncedAt, setLastSyncedAt] = createSignal(storedSyncTime());
@@ -109,7 +120,9 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
   const [question, setQuestion] = createSignal<DeletionQuestion | null>(null);
 
   const log = (entry: Omit<ActivityEntry, 'at'>) => {
-    const next = addActivity(activity(), { at: Date.now(), ...entry });
+    // The signal has a new list only after the next flush: two entries can come before it
+    const list = parseActivity(readStorage(STORAGE_SYNC_ACTIVITY_KEY));
+    const next = addActivity(list, { at: Date.now(), ...entry });
     writeStorage(STORAGE_SYNC_ACTIVITY_KEY, JSON.stringify(next));
     setActivity(next);
   };
@@ -123,6 +136,7 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
     if (error) log({ kind: 'error', reason: error.reason });
   };
   const note = (report: SyncReport) => {
+    setHeld(heldOf(report));
     if (report.status === 'skipped') return;
     endSync(report.status === 'error' ? report.error : null);
     if (report.status === 'read') {
@@ -210,6 +224,7 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
       } catch {
         // The key store or the code did not load: the next event loads it again
         loaded = null;
+        setHeld('notLoaded');
         return { status: 'notLoaded' };
       }
     });
@@ -254,7 +269,10 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
         const record = await ready.keyStore.load().catch(() => undefined);
         if (record !== undefined) {
           setHasRecord(record !== null);
-          if (record === null) endSync(null);
+          if (record === null) {
+            endSync(null);
+            setHeld(null);
+          }
         }
       }
     });
@@ -319,6 +337,7 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
     resolveConflict,
     log,
     lastError,
+    held,
     hasRecord,
     failures,
     lastSyncedAt,

@@ -238,21 +238,27 @@ function SyncAlert(props: { panel: Panel; now: number }) {
   const s = p.s;
   const lastError = () => (p.record() ? sync.lastError() : null);
   const stale = () => (p.record() && isStale(sync.lastSyncedAt(), props.now) ? 'stale' : null);
+  // The reason of the last sync comes before the error of an earlier one
+  const held = () => (p.record() && p.failure() === null ? sync.held() : null);
   const shown = () => p.failure() ?? (lastError() ? failureOf(lastError()) : stale());
+  const text = () => {
+    const reason = held();
+    const alert = shown();
+    if (reason) return s().held[reason];
+    if (!alert) return null;
+    return alert === 'failed' && code()
+      ? `${s()[alert]} ${i18n.format(s().errorCode, { code: code() as string })}`
+      : s()[alert];
+  };
   const code = () => (p.failure() ? p.failureCode() : failureCodeOf(lastError()));
   const entering = () => p.dialog() === 'recover';
   return (
-    <Show when={!entering() && shown()}>
-      {alert => (
+    <Show when={!entering() && text()}>
+      {message => (
         <div class="card sync-alert-card">
-          <p role="alert">
-            {s()[alert()]}
-            {alert() === 'failed' && code()
-              ? ` ${i18n.format(s().errorCode, { code: code() as string })}`
-              : ''}
-          </p>
+          <p role="alert">{message()}</p>
           <Switch>
-            <Match when={alert() === 'signIn'}>
+            <Match when={!held() && shown() === 'signIn'}>
               <button type="button" class="button-secondary" onClick={() => signInAgain()}>
                 {s().reload}
               </button>

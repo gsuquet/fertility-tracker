@@ -1,7 +1,7 @@
 /** One sync of this device, from the check of its list to the saved state. */
 import type { Observation, ObservationInput } from '../types/crms';
-import { serializeObservations } from '../domain/storageFormat';
-import { keepEditsDuringSync, newSyncState, syncOnce } from '../domain/sync/engine';
+import { parseObservationData, serializeObservations } from '../domain/storageFormat';
+import { keepEditsDuringSync, newSyncState, sameUserDays, syncOnce } from '../domain/sync/engine';
 import type { SyncState, SyncedResult } from '../domain/sync/engine';
 import { stampLocalChanges } from '../domain/sync/localChanges';
 import { addConflicts } from '../domain/sync/merge';
@@ -14,7 +14,13 @@ import {
 } from '../domain/sync/syncStorage';
 import { serializeVaultDays } from '../domain/sync/vaultContent';
 import { getTodayStr } from '../utils/dateUtils';
-import { readStorage, removeStorage, writeStorage } from '../utils/storage';
+import {
+  flushStorage,
+  onStorageFailure,
+  readStorage,
+  removeStorage,
+  writeStorage,
+} from '../utils/storage';
 import {
   STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
@@ -72,15 +78,32 @@ export type SyncReport =
 export async function runSync(input: RunInput): Promise<SyncReport> {
   const { record } = input;
   if (!record) return { status: 'off' };
+  // With the app lock, the browser can refuse an encrypted write after `writeStorage()` gave true
+  let refused = false;
+  const stop = onStorageFailure(key => {
+    if (SAVED_KEYS.has(key)) refused = true;
+  });
   try {
-    return record.role === 'reader'
-      ? await readShared(input, record)
-      : await syncList(input, record);
+    const report =
+      record.role === 'reader' ? await readShared(input, record) : await syncList(input, record);
+    await flushStorage();
+    return refused ? { status: 'notSaved' } : report;
   } catch (error) {
     if (error instanceof VaultError) return { status: 'error', error };
     throw error;
+  } finally {
+    stop();
   }
 }
+
+/** The keys that a sync writes. */
+const SAVED_KEYS = new Set([
+  STORAGE_OBSERVATIONS_KEY,
+  STORAGE_SHARED_CHART_KEY,
+  STORAGE_SHARED_READ_KEY,
+  STORAGE_SYNC_CONFLICTS_KEY,
+  STORAGE_SYNC_STATE_KEY,
+]);
 
 /**
  * A reader device writes the days of the vault to the shared chart. It never merges them with the
@@ -103,10 +126,16 @@ function skipReason(store: ObservationStore) {
   if (store.saveFailed()) return 'saveFailed';
   if (store.recoveryData() !== null) return 'recoveryData';
   // Another tab saved other observations: this tab gets them first, with the storage event
+  return storedSameDays(store.observations()) ? null : 'otherTab';
+}
+
+/** True when the browser storage has the days of the list, in each format that the app reads. */
+function storedSameDays(list: Observation[]): boolean {
   const stored = readStorage(STORAGE_OBSERVATIONS_KEY);
-  return stored !== null && stored !== serializeObservations(store.observations())
-    ? 'otherTab'
-    : null;
+  if (stored === null || stored === serializeObservations(list)) return true;
+  const data = parseObservationData(stored);
+  // The sync must not write over records that this version cannot read
+  return data !== null && data.droppedCount === 0 && sameUserDays(data.observations, list);
 }
 
 async function syncList(input: RunInput, record: DeviceRecord): Promise<SyncReport> {
@@ -161,13 +190,16 @@ function saveResult(
     removeStorage(STORAGE_SYNC_STATE_KEY);
     return { status: 'notSaved' };
   }
-  const before = parseConflicts(readStorage(STORAGE_SYNC_CONFLICTS_KEY));
-  const conflicts = addConflicts(before, kept.conflicts);
+  const conflicts = addConflicts(
+    parseConflicts(readStorage(STORAGE_SYNC_CONFLICTS_KEY)),
+    kept.conflicts
+  );
   return writeStorage(STORAGE_SYNC_CONFLICTS_KEY, serializeConflicts(conflicts))
     ? {
         status: 'synced',
         received: result.changedDates.length,
-        conflicts: conflicts.length - before.length,
+        // The list keeps one conflict for each date: a new one can replace an old one
+        conflicts: new Set(kept.conflicts.map(conflict => conflict.date)).size,
       }
     : { status: 'notSaved' };
 }
