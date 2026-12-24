@@ -54,9 +54,9 @@ export function RestorePage() {
     else read(plain);
   };
   const restore = (text: string) => {
-    data.importDataJson(text, data.observations().length ? mode() : 'replace');
+    const undo = data.importDataJson(text, data.observations().length ? mode() : 'replace');
     nav.go('today');
-    nav.showToast(t().done, () => data.undoLastChange());
+    nav.showToast(t().done, undo);
   };
 
   const picker = () => (

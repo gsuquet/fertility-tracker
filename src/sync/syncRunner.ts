@@ -41,7 +41,7 @@ export interface ObservationStore {
   /** The stored text that this version cannot read. */
   recoveryData: () => string | null;
   /** Saves the days of a sync. False when the browser refused the write. */
-  applySyncedObservations: (observations: ObservationInput[], changed: boolean) => boolean;
+  applySyncedObservations: (observations: ObservationInput[]) => boolean;
 }
 
 export interface RunInput {
@@ -181,7 +181,7 @@ function saveResult(
   store: ObservationStore
 ): SyncReport {
   const kept = keepEditsDuringSync(result, sent, store.observations());
-  if (!store.applySyncedObservations(kept.observations, result.changed)) {
+  if (!store.applySyncedObservations(kept.observations)) {
     return { status: 'notSaved' };
   }
   const unchanged = stored !== null && sameSyncState(stored, result.state);

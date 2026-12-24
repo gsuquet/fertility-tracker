@@ -96,10 +96,9 @@ function AutoBackups() {
   const [asking, setAsking] = createSignal<Snapshot | null>(null);
   const longDate = (snapshot: Snapshot) => i18n.date(snapshot.date, LONG_DATE);
   const restore = (snapshot: Snapshot) => {
-    const before = data.observations();
-    data.restore(backups.observationsOf(snapshot));
+    const undo = data.restore(backups.observationsOf(snapshot));
     setAsking(null);
-    nav.showToast(t().restored, () => data.restore(before));
+    nav.showToast(t().restored, undo);
   };
 
   return (

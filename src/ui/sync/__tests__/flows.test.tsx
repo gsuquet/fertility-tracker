@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { buildDemoObservations } from '../../../domain/demoData';
 import { randomBytes, toBase64Url } from '../../../domain/vault/bytes';
-import { makeJoinRequest, newInvitation } from '../../../domain/vault/invitation';
+import { inviteLink, makeJoinRequest, newInvitation } from '../../../domain/vault/invitation';
 import { createVault } from '../../../sync/deviceVault';
 import type { KeyStore } from '../../../sync/keyStore';
 import type { RelayClient } from '../../../sync/relayClient';
@@ -319,7 +319,7 @@ describe('InviteDialog and JoinDialog', () => {
 });
 
 describe('JoinDialog', () => {
-  it('stops when the device already syncs, when an undo copy exists or when the link is bad', async () => {
+  it('stops when the device already syncs or when the link is bad, but not after the demo', async () => {
     const own = await owner();
     const first = renderJoin(own.relay, own.keyStore, '#invite=a.b');
     await until(() =>
@@ -336,13 +336,12 @@ describe('JoinDialog', () => {
     second.unmount();
 
     const third = renderWithApp(
-      () => <JoinDialog fragment="#invite=a.b" onClose={() => undefined} />,
+      () => <JoinDialog fragment={inviteLink('', newInvitation())} onClose={() => undefined} />,
       {},
       loadOf(own.relay, createMemoryKeyStore())
     );
-    third.app.data.saveObservation({ date: '2026-10-01', bleeding: 'H' });
-    third.app.data.importDataJson('[]');
-    await until(() => expect(within(joinDialog()).getByRole('alert')).toHaveTextContent('Undo'));
+    third.app.data.loadDemoData();
+    await until(() => expect(within(joinDialog()).getByLabelText('Device name')).toBeVisible());
   });
 
   it('says when the invitation is gone, and checks again after a lost connection', async () => {
