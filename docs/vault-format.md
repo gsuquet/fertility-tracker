@@ -8,15 +8,16 @@ The functions use only WebCrypto and `CompressionStream`. They have no network c
 
 ## Files
 
-| File              | Content                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| `bytes.ts`        | `toBase64Url()`, `fromBase64Url()`, `randomBytes()`, `sha256()`                                   |
-| `paddedGzip.ts`   | `compressAndPad()`, `unpadAndDecompress()`: gzip and padding to steps of 16 KB                    |
-| `recoveryCode.ts` | `newRecoverySecret()`, `formatRecoveryCode()`, `parseRecoveryCode()`, `deriveRecoveryValues()`    |
-| `keyWrap.ts`      | `wrapKey()`, `unwrapKey()`, `wrapWithKey()`, `unwrapWithKey()`                                    |
-| `signingChain.ts` | `newSigningChain()`, `extendSigningChain()`, `currentSigningKey()`                                |
-| `vaultObject.ts`  | `sealVault()`, `readVaultObject()`, `openVault()`, `decryptVaultDays()`                           |
-| `invitation.ts`   | `newInvitation()`, `inviteLink()`, `parseInviteFragment()`, the messages and `confirmationCode()` |
+| File                | Content                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `bytes.ts`          | `toBase64Url()`, `fromBase64Url()`, `randomBytes()`, `sha256()`                                   |
+| `paddedGzip.ts`     | `compressAndPad()`, `unpadAndDecompress()`: gzip and padding to steps of 16 KB                    |
+| `recoveryCode.ts`   | `newRecoverySecret()`, `formatRecoveryCode()`, `parseRecoveryCode()`, `deriveRecoveryValues()`    |
+| `recoveryMember.ts` | `newRecoveryMember()`, `readRecoveryCode()`, `lookupCopyOf()`                                     |
+| `keyWrap.ts`        | `wrapKey()`, `unwrapKey()`, `wrapWithKey()`, `unwrapWithKey()`                                    |
+| `signingChain.ts`   | `newSigningChain()`, `extendSigningChain()`, `currentSigningKey()`                                |
+| `vaultObject.ts`    | `sealVault()`, `readVaultObject()`, `openVault()`, `decryptVaultDays()`                           |
+| `invitation.ts`     | `newInvitation()`, `inviteLink()`, `parseInviteFragment()`, the messages and `confirmationCode()` |
 
 ## Encoding
 
@@ -80,6 +81,7 @@ The additional data is the UTF-8 text `fertility-tracker-key:1:<vault id>:<membe
 
 - `recoveryBlobContext()`, `earlierKeyContext()` and `lookupObjectContext()` give the three contexts without a member.
 - The recovery blob is the UTF-8 JSON `{ "privateKey", "signingPublicKey", "counter" }`. `privateKey` is the ECDH private key of the recovery member in PKCS #8. The recovering device knows the vault id and the lookup id, so it can make the context.
+- Only `recoveryMember.ts` writes and reads the lookup object, the lookup copy and the recovery blob. `newRecoveryMember(vaultId)` makes them with a new code. `readRecoveryCode(code)` opens the lookup object and the recovery blob with a typed code. `lookupCopyOf(copy)` reads the lookup copy. Codes and vaults of earlier versions use the same shapes, so these must not change.
 - The lookup object is the content of `recovery/<lookup id>`. It is the JSON of the result of `wrapWithKey()` with the lookup key.
 - When the data key changes, an owner device wraps each `data`, `signing`, `lookup`, `earlier` and `name` value again. It cannot change the recovery blob, so the context of the blob has no key id.
 

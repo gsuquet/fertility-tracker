@@ -6,19 +6,14 @@ import { openName, sealName } from '../domain/vault/deviceName';
 import {
   earlierKeyContext,
   importEcdhPublicKey,
-  lookupObjectContext,
-  recoveryBlobContext,
   unwrapKey,
   unwrapWithKey,
   wrapKey,
   wrapWithKey,
 } from '../domain/vault/keyWrap';
-import type { KeyContext, SealedBytes } from '../domain/vault/keyWrap';
-import {
-  deriveRecoveryValues,
-  formatRecoveryCode,
-  newRecoverySecret,
-} from '../domain/vault/recoveryCode';
+import type { KeyContext } from '../domain/vault/keyWrap';
+import { lookupCopyOf, newRecoveryMember } from '../domain/vault/recoveryMember';
+import type { NewRecoveryMember } from '../domain/vault/recoveryMember';
 import { ECDSA, extendSigningChain, newSigningChain } from '../domain/vault/signingChain';
 import {
   decryptVaultDays,
@@ -78,70 +73,30 @@ export async function createVault(
   const keyId = newId(8);
   const rawDataKey = randomBytes(32);
   const device = await crypto.subtle.generateKey(ECDH, false, ['deriveBits']);
-  const recoveryPair = await crypto.subtle.generateKey(ECDH, true, ['deriveBits']);
+  const publicKey = await rawPublicKey(device.publicKey);
   const signing = await newSigningChain();
-  const signingPrivate = await pkcs8(signing.privateKey);
   const signingPublicKey = signing.chain[0]?.publicKey as string;
   const token = newId(32);
-  const secret = newRecoverySecret();
-  const recovery = await deriveRecoveryValues(secret);
   const deviceId = newId(8);
-  const recoveryId = newId(8);
-
-  const lookupObject = JSON.stringify(
-    await wrapWithKey(utf8(vaultId), recovery.lookupKey, lookupObjectContext(recovery.lookupId))
-  );
-  const lookupCopy = utf8(
-    JSON.stringify({ lookupId: recovery.lookupId, object: lookupObject, memberId: recoveryId })
-  );
-  const member = async (
-    id: string,
-    publicKey: CryptoKey,
-    tokenText: string,
-    withLookup: boolean,
-    memberName?: string
-  ): Promise<Member> => ({
-    id,
-    role: 'owner',
-    publicKey: await rawPublicKey(publicKey),
-    tokenHash: await digestOf(tokenText),
-    dataKey: await wrapKey(rawDataKey, publicKey, contextOf(vaultId, id, keyId, 'data')),
-    signingKey: await wrapKey(signingPrivate, publicKey, contextOf(vaultId, id, keyId, 'signing')),
-    ...(withLookup
-      ? { lookup: await wrapKey(lookupCopy, publicKey, contextOf(vaultId, id, keyId, 'lookup')) }
-      : {}),
-    ...(memberName
-      ? {
-          name: await sealName(
-            memberName,
-            await importDataKey(rawDataKey),
-            contextOf(vaultId, id, keyId, 'name')
-          ),
-        }
-      : {}),
-  });
-  const blob = utf8(
-    JSON.stringify({
-      privateKey: toBase64Url(await pkcs8(recoveryPair.privateKey)),
-      signingPublicKey,
-      counter: 1,
-    })
-  );
+  const recovery = await newRecoveryMember(vaultId);
+  const raw = { dataKey: rawDataKey, signingKey: await pkcs8(signing.privateKey) };
+  const tokenHash = await digestOf(token);
   const text = await sealVault({
     vaultId,
     keyId,
     counter: 1,
     keyring: [
-      await member(deviceId, device.publicKey, token, true, name),
-      await member(recoveryId, recoveryPair.publicKey, recovery.accessToken, false),
+      await wrapEntry(
+        vaultId,
+        keyId,
+        { ...raw, lookup: recovery.lookupCopy },
+        { id: deviceId, role: 'owner', publicKey, tokenHash, name }
+      ),
+      await wrapEntry(vaultId, keyId, { ...raw, lookup: null }, recovery.member),
     ],
     signingChain: signing.chain,
     earlierKeys: [],
-    recoveryBlob: await wrapWithKey(
-      blob,
-      recovery.wrappingKey,
-      recoveryBlobContext(vaultId, recovery.lookupId)
-    ),
+    recoveryBlob: await recovery.sealBlob(signingPublicKey, 1),
     days: [],
     dataKey: await importDataKey(rawDataKey),
     signingKey: signing.privateKey,
@@ -149,7 +104,13 @@ export async function createVault(
 
   const written = await relay.putVault(vaultId, token, text, null);
   if (!written.ok) throw new VaultError('relay', written);
-  const lookup = await relay.putRecovery(recovery.lookupId, token, vaultId, lookupObject, null);
+  const lookup = await relay.putRecovery(
+    recovery.lookupId,
+    token,
+    vaultId,
+    recovery.lookupObject,
+    null
+  );
   if (!lookup.ok) throw new VaultError('relay', lookup);
 
   const record: DeviceRecord = {
@@ -158,12 +119,12 @@ export async function createVault(
     role: 'owner',
     token,
     privateKey: device.privateKey,
-    publicKey: await rawPublicKey(device.publicKey),
+    publicKey,
     trustedSigningKey: signingPublicKey,
     last: { counter: 1, digest: await digestOf(text) },
   };
   await keyStore.save(record);
-  return { record, recoveryCode: await formatRecoveryCode(secret) };
+  return { record, recoveryCode: recovery.code };
 }
 
 /** The last vault that the device read or wrote, with the keys of the device. */
@@ -321,30 +282,12 @@ export function memberNames(session: VaultSession): Promise<MemberName[]> {
   );
 }
 
-/** The recovery member of a lookup copy, or null when the copy has none. */
-export function lookupCopyOf(
-  copy: Uint8Array<ArrayBuffer> | null
-): { lookupId: string; memberId: string } | null {
-  if (!copy) return null;
-  try {
-    const value = JSON.parse(new TextDecoder().decode(copy)) as Record<string, unknown>;
-    return typeof value.lookupId === 'string' && typeof value.memberId === 'string'
-      ? { lookupId: value.lookupId, memberId: value.memberId }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 export interface RekeyPlan {
   remove: string[];
-  add?: MemberInfo[];
   /** True when the removed member is an owner: a new signing key goes into the chain. */
   rotateSigning: boolean;
-  /** A new lookup copy for the owners. Else each owner keeps the lookup copy of the device. */
-  lookupCopy?: Uint8Array<ArrayBuffer>;
-  /** A new recovery blob for the new signing key and counter. Else the blob does not change. */
-  recoveryBlob?: (signingPublicKey: string, counter: number) => Promise<SealedBytes>;
+  /** A new recovery member to add. Else the recovery blob and the lookup copies do not change. */
+  recovery?: NewRecoveryMember;
 }
 
 /**
@@ -386,7 +329,7 @@ export async function writeRekeyed(
     signingKey = next.privateKey;
     rawSigningKey = await pkcs8(next.privateKey);
   }
-  const lookup = plan.lookupCopy ?? keys.lookupCopy;
+  const lookup = plan.recovery?.lookupCopy ?? keys.lookupCopy;
   // Without a lookup copy, the rekey would remove the copy of each owner
   if (!lookup && header.recoveryBlob) throw new VaultError('keys');
   const recoveryId = lookupCopyOf(lookup)?.memberId;
@@ -404,7 +347,7 @@ export async function writeRekeyed(
         tokenHash,
         name: names.get(id) ?? null,
       })),
-    ...(plan.add ?? []),
+    ...(plan.recovery ? [plan.recovery.member] : []),
   ];
   const keyring = await Promise.all(
     members.map(member =>
@@ -423,8 +366,8 @@ export async function writeRekeyed(
   const counter = header.counter + 1;
   const signingPublicKey = (signingChain[signingChain.length - 1] as { publicKey: string })
     .publicKey;
-  const recoveryBlob = plan.recoveryBlob
-    ? await plan.recoveryBlob(signingPublicKey, counter)
+  const recoveryBlob = plan.recovery
+    ? await plan.recovery.sealBlob(signingPublicKey, counter)
     : header.recoveryBlob;
   const text = await sealVault({
     vaultId,
