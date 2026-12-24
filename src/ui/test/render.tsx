@@ -7,6 +7,7 @@ import { createAppLock } from '../state/appLock';
 import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
+import { createSharedChart } from '../state/sharedChart';
 import { createSync } from '../state/sync';
 import type { SyncServices } from '../state/sync';
 import { createTheme } from '../state/theme';
@@ -31,6 +32,7 @@ export function renderWithApp(
       data,
       backups: createAutoBackups(data),
       sync,
+      sharedChart: createSharedChart(data, sync),
       nav: createNav(),
       theme: createTheme(),
       lock: createAppLock(sync),
