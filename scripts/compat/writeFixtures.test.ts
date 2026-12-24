@@ -69,7 +69,7 @@ describe.runIf(process.env.WRITE_COMPAT_FIXTURES)('compat fixtures of 1.70.3', (
     const [data, dispose] = createRoot(dispose => [createCycleData(), dispose] as const);
     const raw = JSON.stringify(rawBackup());
     write('input-backup.json', raw);
-    expect(data.importDataJson(raw, 'replace')).toBe(true);
+    expect(data.importDataJson(raw, 'replace')).toBeDefined();
     flush();
     const stored = localStorage.getItem(STORAGE_OBSERVATIONS_KEY) as string;
     const backup = data.exportDataJson();

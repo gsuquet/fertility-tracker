@@ -130,9 +130,9 @@ In a normal sync:
 2. It reads the vault and merges.
 3. When the merged days are different from the vault days, it writes them with the ETag of the read. Else, it does not write. `sameVaultDays()` compares the two lists as their texts of `serializeVaultDays()` would compare.
 4. When the write gives `null`, it reads, merges and writes again. After 5 attempts, the status is `busy`.
-5. The status is `synced`. The result gives the new state, the observation inputs, the conflicts, `changed` and `changedDates`.
+5. The status is `synced`. The result gives the new state, the observation inputs, the conflicts and `changedDates`.
 
-`changed` is `true` when the merge changes a day or a manual Peak Day on the device. The engine does not write to the browser storage. The application saves the observations first. It saves the new state only after that save succeeds.
+`changedDates` has the dates where the merge changes the day or the manual Peak Day on the device. The engine does not write to the browser storage. The application saves the observations first. It saves the new state only after that save succeeds.
 
 Only one sync runs at a time. The observations can change while the engine waits for the vault store. The write to the vault is final, so the application always keeps the result. `keepEditsDuringSync(result, sent, current)` gives the observations and the conflicts to save:
 
@@ -141,6 +141,13 @@ Only one sync runs at a time. The observations can change while the engine waits
 - The other dates come from the result.
 
 The application then saves these observations, then the state of the result, and adds the conflicts with `addConflicts()`.
+
+A sync can run between a change and its Undo. `undoChange(before, after, current)` compares each date of `current` with the list that the change made:
+
+- A day that did not change since goes back to its version before the change. A day that another device wrote with the same content counts as a day that did not change.
+- A new day of the change that got the manual Peak Day since stays.
+- A day that changed since, also a new or a deleted day, stays as it is.
+- The manual Peak Day has its own comparison. One that came since wins in its cycle, then one that is still there. One that a sync removed because the change joined two cycles comes back.
 
 `newSyncState(member, observations)` gives the state of a device that joins a vault. Its days come from `firstSyncDays()`, and it has no base.
 

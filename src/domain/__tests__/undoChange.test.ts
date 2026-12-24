@@ -1,0 +1,104 @@
+import { makeObservation } from '../../test/factories';
+import { undoChange } from '../undoChange';
+
+const day = (date: string, extra: Record<string, unknown> = {}) =>
+  makeObservation({ id: `obs_${date}`, date, isManualPeak: false, ...extra });
+const A = '2026-10-01';
+const B = '2026-10-02';
+const C = '2026-10-03';
+
+describe('undoChange', () => {
+  it('gives the list before the change when nothing changed later', () => {
+    const before = [day(A, { bleeding: 'H' }), day(B, { isManualPeak: true })];
+    for (const after of [[], [day(A)], [...before, day(C)], [day(C)]]) {
+      expect(undoChange(before, after, after)).toEqual(before);
+    }
+  });
+
+  it('keeps the days that came, changed or went later', () => {
+    const before = [day(A), day(B, { notes: 'old' })];
+    const after = [day(A), day(B, { notes: 'new' })];
+    expect(undoChange(before, after, [...after, day(C)])).toEqual([...before, day(C)]);
+    const edited = [day(A), day(B, { notes: 'other device' })];
+    expect(undoChange(before, after, edited)).toEqual(edited);
+    expect(undoChange(before, after, [day(B, { notes: 'new' })])).toEqual([before[1]]);
+    expect(undoChange(before, after, [day(A)])).toEqual([day(A)]);
+  });
+
+  it('keeps a deleted day that another device wrote again', () => {
+    const again = [day(A, { notes: 'other device' })];
+    expect(undoChange([day(A), day(B)], [], again)).toEqual([...again, day(B)]);
+  });
+
+  it('drops the demo days that went later, and keeps the days of the user in their place', () => {
+    const demo = [day(A, { id: 'demo_a' }), day(B, { id: 'demo_b' })];
+    const after = [...demo, day(C)];
+    expect(undoChange(demo, after, [day(A), day(C)])).toEqual([day(A)]);
+  });
+
+  it('gives back the days of the user that a restored demo day replaced', () => {
+    const before = [day(A), day(B, { notes: 'mine' })];
+    const after = [day(B, { id: 'demo_b' }), day(C, { id: 'demo_c' })];
+    expect(undoChange(before, after, [])).toEqual(before);
+  });
+
+  describe('with a manual Peak Day', () => {
+    const peak = { isManualPeak: true };
+    const peaks = (list: ReturnType<typeof day>[]) =>
+      list.filter(o => o.isManualPeak).map(o => o.date);
+    const before = [day(A, peak), day(B)];
+    const after = [day(A), day(B, peak)];
+
+    it('lets a Peak Day that came later win in its cycle', () => {
+      expect(undoChange(before, after, after)).toEqual(before);
+      expect(peaks(undoChange(before, after, [day(A), day(B), day(C, peak)]))).toEqual([C]);
+      const other = day(C, { ...peak, bleeding: 'H', isCycleStart: true });
+      expect(peaks(undoChange(before, after, [...after, other]))).toEqual([A, C]);
+    });
+
+    it('moves the Peak Day back when another device edited one of the two days', () => {
+      const notes = 'other device';
+      for (const current of [
+        [day(A, { notes }), day(B, peak)],
+        [day(A), day(B, { ...peak, notes })],
+      ]) {
+        const undone = undoChange(before, after, current);
+        expect(peaks(undone)).toEqual([A]);
+        expect(undone.filter(o => o.notes === notes)).toHaveLength(1);
+      }
+    });
+
+    it('leaves out a Peak Day that another device removed', () => {
+      const added = [...before, day(C)];
+      expect(undoChange(before, added, [day(A), day(B), day(C)])).toEqual([day(A), day(B)]);
+    });
+
+    it('keeps a new day that got the Peak Day later', () => {
+      expect(undoChange([day(A)], [day(A), day(B)], [day(A), day(B, peak)])).toEqual([
+        day(A),
+        day(B, peak),
+      ]);
+    });
+
+    it('keeps the current Peak Day when the cycles of two Peak Days joined later', () => {
+      const cycles = [day(A, peak), day(B, { isCycleStart: true }), day(C, peak)];
+      const later = [day(B, { isCycleStart: false }), day(C, peak)];
+      expect(peaks(undoChange(cycles, cycles.slice(1), later))).toEqual([C]);
+    });
+
+    it('keeps two Peak Days that the cycle had before the change', () => {
+      const both = [day(A, peak), day(B, peak)];
+      expect(undoChange(both, [day(B, peak)], [day(B, peak), day(C)])).toEqual([...both, day(C)]);
+      const joined = [day(A, peak), day(B, { isCycleStart: true }), day(C, peak)];
+      const later = [day(B, { isCycleStart: false })];
+      expect(peaks(undoChange(joined, [joined[1] as (typeof both)[0]], later))).toEqual([C]);
+    });
+
+    it('gives back the Peak Day that a sync removed because the change joined two cycles', () => {
+      const D = '2026-10-04';
+      const two = [day(A, peak), day(B), day(C, { isCycleStart: true }), day(D, peak)];
+      const joined = [day(A, peak), day(B), day(D, peak)];
+      expect(undoChange(two, joined, [day(A), day(B), day(D, peak)])).toEqual(two);
+    });
+  });
+});

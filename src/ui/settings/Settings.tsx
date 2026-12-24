@@ -110,11 +110,10 @@ function Home() {
   const install = useInstall();
   const vibrations = useHapticsOn();
   const removeAll = () => {
-    const before = data.observations();
-    data.clearAllData();
+    const undo = data.clearAllData();
     backups.clear();
     setAsking(null);
-    nav.showToast(t().deleted, () => data.restore(before));
+    nav.showToast(t().deleted, undo);
   };
   const erase = async () => {
     setAsking(null);

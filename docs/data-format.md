@@ -7,6 +7,7 @@ This page gives the format of the data that the application keeps in the browser
 The application keeps all the data in `localStorage`. It sends no data to a server. The storage keys are in `src/utils/storageKeys.ts`.
 
 - **Delete all data** removes the observations, the recovery copy and the automatic copies. The Undo of its toast keeps the days in memory only.
+- `fertility_care_observations_undo` is a copy of the observations that versions up to 2.1.0 wrote before a restore or the demo. The application no longer reads it, and removes it at the next change of the observations.
 - **Erase this device** removes each key of `storageKeys.ts`, the kept invitation in `sessionStorage` and the IndexedDB database `fertility-tracker-sync`.
 
 ## App lock

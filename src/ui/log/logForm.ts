@@ -122,8 +122,7 @@ export function createLogForm(date: () => string, data: CycleData) {
     peak: () => update({ isManualPeak: !fields().isManualPeak }),
     cycleStart: (isCycleStart: boolean) => update({ isCycleStart }),
     notes: (notes: string) => update({ notes }),
-    save() {
-      data.saveObservation({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
-    },
+    save: () =>
+      data.saveObservation({ ...fields(), id: saved()?.id, date: date(), codeString: code() }),
   };
 }

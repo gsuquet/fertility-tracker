@@ -20,7 +20,6 @@ import type { SyncServices } from '../state/sync';
 import { ConflictsDialog, InviteDialog, JoinDialog, removeDemoDays } from './flows';
 import { EntryDialog, RecoveryCodeDialog } from './parts';
 
-type Failure = SyncFailure | 'undoFirstShort';
 type Dialog =
   | 'name'
   | 'recover'
@@ -68,7 +67,7 @@ function useSyncPanel() {
   const [record, setRecord] = createSignal<DeviceRecord | null | undefined>(undefined);
   const [blocked, setBlocked] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
-  const [failure, setFailure] = createSignal<Failure | null>(null);
+  const [failure, setFailure] = createSignal<SyncFailure | null>(null);
   const [failureCode, setFailureCode] = createSignal<string | null>(null);
   const [dialog, setDialog] = createSignal<Dialog | null>(null);
   const [members, setMembers] = createSignal<DeviceEntry[] | null>(null);
@@ -175,9 +174,8 @@ function useSyncPanel() {
         const made = await createVault(relay, keyStore, name);
         return { record: made.record, code: made.recoveryCode };
       }),
-    recover: (typed: string, name: string) => {
-      if (data.undoChange() !== null) return setFailure('undoFirstShort');
-      return run(async ({ relay, keyStore }) => {
+    recover: (typed: string, name: string) =>
+      run(async ({ relay, keyStore }) => {
         const found = await existing(keyStore);
         if (found) return found;
         removeDemoDays(data);
@@ -185,8 +183,7 @@ function useSyncPanel() {
         const made = await recoverWithCode(relay, keyStore, typed, name);
         sync.log({ kind: 'joined' });
         return { record: made.record, code: made.recoveryCode };
-      }, true);
-    },
+      }, true),
     newCode: () =>
       run(async ({ relay, keyStore }) => {
         const current = (await keyStore.load()) as DeviceRecord;
@@ -352,7 +349,7 @@ function Dialogs(props: { panel: Panel }) {
           action={s().recoverAction}
           withName
           working={p.busy()}
-          error={p.failure() ? s()[p.failure() as Failure] : null}
+          error={p.failure() ? s()[p.failure() as SyncFailure] : null}
           onSubmit={(code, name) => void p.recover(code, name)}
           onCancel={close}
         />

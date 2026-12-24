@@ -705,8 +705,6 @@ export const fr: Dictionary = {
     joinDone: 'Cet appareil est maintenant synchronisé.',
     alreadySynced:
       'Cet appareil est déjà synchronisé. Désactivez d’abord la synchronisation sur cet appareil.',
-    undoFirst: 'Cliquez d’abord sur Annuler ou Supprimer la copie, puis ouvrez à nouveau le lien.',
-    undoFirstShort: 'Cliquez d’abord sur Annuler ou Supprimer la copie.',
     expired: 'Cette invitation a expiré. Créez une nouvelle invitation.',
     refused:
       'L’invitation s’est arrêtée car un message n’était pas valide. Créez une nouvelle invitation.',
