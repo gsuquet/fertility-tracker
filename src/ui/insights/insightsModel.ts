@@ -1,9 +1,7 @@
 import { getMucusScore } from '../../domain/mucusScore';
+import type { CycleDay, NumberedCycle, Phase, Run } from '../../domain/cycleDays';
+import { daysOfCycle, numberCycles, runsOf } from '../../domain/cycleDays';
 import type { Cycle } from '../../types/crms';
-import { getDaysDifference } from '../../utils/dateUtils';
-import type { ChartCell, ChartRow } from '../chart/chartModel';
-import { buildChart } from '../chart/chartModel';
-import type { Phase } from '../model/day';
 
 export type Scope = 'all' | number;
 
@@ -19,21 +17,14 @@ export interface CycleSummary {
   afterPeak: number | null;
   intercourse: number;
   stamps: { R: number; G: number; W: number; L: number };
-  days: ChartCell[];
-}
-
-export interface Span {
-  phase: Phase;
-  from: number;
-  to: number;
+  days: CycleDay[];
 }
 
 const average = (values: number[]) =>
   values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
 
-const summarize = (row: ChartRow): CycleSummary => {
-  const days = row.cells.filter((c): c is ChartCell => 'date' in c);
-  const peak = days.find(d => d.obs?.isPeakDay);
+const summarize = (cycle: NumberedCycle, today: string): CycleSummary => {
+  const { start, end, length, days, peak } = daysOfCycle(cycle, today);
   const stamps = { R: 0, G: 0, W: 0, L: 0 };
   for (const day of days) {
     if (day.kind === 'RED') stamps.R += 1;
@@ -42,14 +33,14 @@ const summarize = (row: ChartRow): CycleSummary => {
     else if (day.count) stamps.L += 1;
   }
   return {
-    number: row.number,
-    isLatest: row.isLatest,
-    start: row.start,
-    end: row.end,
-    length: row.length,
+    number: cycle.number,
+    isLatest: cycle.isLatest,
+    start,
+    end,
+    length,
     peakDay: peak ? peak.cycleDay : null,
     peakDate: peak ? peak.date : null,
-    afterPeak: peak ? getDaysDifference(peak.date, row.end) : null,
+    afterPeak: peak ? length - peak.cycleDay : null,
     intercourse: days.filter(d => d.obs?.intercourse).length,
     stamps,
     days,
@@ -58,19 +49,11 @@ const summarize = (row: ChartRow): CycleSummary => {
 
 /** The cycles, newest first, with what the insights show of each. */
 export const summarizeCycles = (cycles: Cycle[], today: string) =>
-  buildChart(cycles, today, 'day').rows.map(summarize);
+  numberCycles(cycles).map(cycle => summarize(cycle, today));
 
 /** The days of a cycle, grouped into runs of one phase. */
-export function spansOf(cycle: CycleSummary): Span[] {
-  const spans: Span[] = [];
-  for (const day of cycle.days) {
-    const phase = day.phase === 'post' ? 'dry' : day.phase;
-    const last = spans.at(-1);
-    if (last && last.phase === phase) last.to = day.cycleDay;
-    else spans.push({ phase, from: day.cycleDay, to: day.cycleDay });
-  }
-  return spans;
-}
+export const spansOf = (cycle: CycleSummary): Run<Phase>[] =>
+  runsOf(cycle.days, day => (day.phase === 'post' ? 'dry' : day.phase));
 
 export interface Gauges {
   length: number | null;
@@ -123,7 +106,7 @@ export interface Bar {
   peak: boolean;
   /** The score is written over the Peak Day and over the first day of each fertile run. */
   labelled: boolean;
-  cell: ChartCell;
+  cell: CycleDay;
 }
 
 /** The mucus score of each day of one cycle. */

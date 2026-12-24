@@ -1,4 +1,5 @@
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
+import type { CycleDay } from '../../domain/cycleDays';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_CHART_HINT_SEEN_KEY } from '../../utils/storageKeys';
 import { getTodayStr } from '../../utils/dateUtils';
@@ -8,7 +9,7 @@ import { Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
 import { guideKeyOf } from '../model/day';
 import { DaySheet } from '../today/DaySheet';
-import type { Align, ChartCell, ChartRow } from './chartModel';
+import type { Align, ChartRow } from './chartModel';
 import { buildChart, columnLabel, scrollToShow } from './chartModel';
 import './chart.css';
 
@@ -122,7 +123,7 @@ export function Chart() {
     </button>
   );
 
-  const cellView = (row: ChartRow, cell: ChartCell) => {
+  const cellView = (row: ChartRow, cell: CycleDay) => {
     const isToday = cell.date === today;
     const peak = !!cell.obs?.isPeakDay;
     const selected = () => open() && nav.selected() === cell.date;
@@ -169,8 +170,7 @@ export function Chart() {
   };
 
   const tipView = (row: ChartRow) => {
-    const cell = () =>
-      row.cells.find(c => 'date' in c && c.date === tip()) as ChartCell | undefined;
+    const cell = () => row.cells.find(c => 'date' in c && c.date === tip()) as CycleDay | undefined;
     return (
       <Show when={cell()}>
         {found => {

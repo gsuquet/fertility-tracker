@@ -61,6 +61,23 @@ describe('CycleRing', () => {
   });
 });
 
+describe('CycleRing after midnight', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('moves to the new day with the arrow key', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-05T23:59:00') });
+    storeObservations([{ id: 'a', date: '2026-10-01', bleeding: 'H' }]);
+    const { app } = renderWithApp(() => <Today />);
+    vi.setSystemTime(new Date('2026-10-06T00:01:00'));
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    flush();
+    expect(app.nav.selected()).toBe('2026-10-06');
+    expect(screen.getByRole('slider')).toHaveAccessibleName('Cycle 1, day 6 of 6');
+  });
+});
+
 describe('ringGeometry', () => {
   it('draws a phase arc longer than half the ring the long way round', () => {
     expect(phaseArc(0, 20, 28)).toMatch(/A126 126 0 1 1/);

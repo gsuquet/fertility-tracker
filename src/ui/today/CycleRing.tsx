@@ -1,25 +1,12 @@
 import { For, Show, createMemo } from 'solid-js';
-import { getCycleEndDate } from '../../domain/cycleBoundaryDetector';
+import type { NumberedCycle } from '../../domain/cycleDays';
+import { cycleDayOf, daysOfCycle, shownSpan } from '../../domain/cycleDays';
 import { addDays, getDaysDifference, getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { stampLook } from '../components/stamp';
-import { phaseOf, stampKindOf } from '../model/day';
-import type { CycleOn } from '../model/day';
 import { INNER, OUTER, at, phaseArc, phaseLabel, segment } from './ringGeometry';
+import { ringRuns } from './ringRuns';
 import './cycleRing.css';
-
-type RunKey = 'bleed' | 'dry' | 'fertile' | 'count' | 'yellow' | 'none';
-
-const runKeyOf = (key: ReturnType<typeof stampLook>['key']): RunKey =>
-  (
-    ({
-      red: 'bleed',
-      green: 'dry',
-      white: 'fertile',
-      lightGreen: 'count',
-      yellow: 'yellow',
-    }) as const
-  )[key as 'red'] ?? 'none';
 
 const BABY =
   'M0 -8.6a3.7 3.7 0 1 1 0 7.4a3.7 3.7 0 0 1 0-7.4zM-6.2 8.6c0-5.2 2.6-8.4 6.2-8.4s6.2 3.2 6.2 8.4z';
@@ -29,63 +16,28 @@ const DROP = 'M0 -8.5c2.8 3.6 5.4 6.7 5.4 9.9a5.4 5.4 0 0 1-10.8 0c0-3.2 2.6-6.3
  * Ring E: a stamp for each day of the cycle, the named phases around it, and the selected day in
  * the middle. The slider in the middle moves the selected day with the arrow keys.
  */
-export function CycleRing(props: { cycle: CycleOn; isLatest: boolean }) {
+export function CycleRing(props: { cycle: NumberedCycle }) {
   const { i18n, nav } = useApp();
   const t = () => i18n.dict().ring;
-  const start = () => props.cycle.cycle.startDate;
-  const end = () => (props.isLatest ? getTodayStr() : getCycleEndDate(props.cycle.cycle));
-  const length = () => getDaysDifference(start(), end()) + 1;
-  const total = () => Math.max(28, length() + (props.isLatest ? 3 : 0));
-  const selectedIndex = () => getDaysDifference(start(), nav.selected());
-
-  const days = createMemo(() => {
-    const byDate = new Map(props.cycle.cycle.observations.map(o => [o.date, o]));
-    return Array.from({ length: length() }, (_, index) => {
-      const date = addDays(start(), index);
-      const obs = byDate.get(date);
-      const kind = stampKindOf(obs);
-      return { index, date, obs, kind, look: stampLook(kind) };
-    });
-  });
-
-  const runs = createMemo(() => {
-    const list: { key: RunKey; from: number; to: number }[] = [];
-    for (const day of days()) {
-      const key = runKeyOf(day.look.key);
-      const last = list.at(-1);
-      if (last && last.key === key) last.to = day.index;
-      else list.push({ key, from: day.index, to: day.index });
-    }
-    // Days without a stamp between two days of one phase keep the line of the phase
-    return list
-      .flatMap((run, i) => {
-        const before = list[i - 1];
-        const after = list[i + 1];
-        return run.key === 'none' && before && after && before.key === after.key
-          ? [{ ...run, key: before.key }]
-          : [run];
-      })
-      .reduce<typeof list>((merged, run) => {
-        const last = merged.at(-1);
-        if (last && last.key === run.key) last.to = run.to;
-        else merged.push({ ...run });
-        return merged;
-      }, [])
-      .filter(run => run.key !== 'none');
-  });
-
-  const peakIndex = () => days().findIndex(day => day.obs?.isPeakDay);
+  const shown = createMemo(() => daysOfCycle(props.cycle, getTodayStr()));
+  // Not from the memo: after midnight, the keys must reach the new day
+  const length = () => shownSpan(props.cycle, getTodayStr()).length;
+  const total = () => Math.max(28, length() + (props.cycle.isLatest ? 3 : 0));
+  const selectedIndex = () => cycleDayOf(props.cycle.cycle, nav.selected()) - 1;
+  const days = createMemo(() =>
+    shown().days.map(day => ({ ...day, index: day.cycleDay - 1, look: stampLook(day.kind) }))
+  );
+  const runs = createMemo(() =>
+    ringRuns(shown().days).map(({ key, from, to }) => ({ key, from: from - 1, to: to - 1 }))
+  );
   const peakDate = () => props.cycle.peakDate;
   const dayText = (index: number) => {
     const day = days()[index] as ReturnType<typeof days>[number];
-    const phase = phaseOf(day.obs, peakDate());
-    const phaseName = i18n.dict().today.phaseNames[phase];
+    const phaseName = i18n.dict().today.phaseNames[day.phase];
     return i18n.format(t().dayText, {
       date: i18n.date(day.date, { weekday: 'short', day: 'numeric', month: 'short' }),
-      day: index + 1,
-      phase: day.obs?.stamp.startsWith('LIGHT_GREEN')
-        ? `${phaseName} ${day.look.count}`
-        : phaseName,
+      day: day.cycleDay,
+      phase: day.count ? `${phaseName} ${day.count}` : phaseName,
     });
   };
 
@@ -104,7 +56,7 @@ export function CycleRing(props: { cycle: CycleOn; isLatest: boolean }) {
     if (step === undefined) return;
     event.preventDefault();
     const next = Math.min(length() - 1, Math.max(0, selectedIndex() + step));
-    nav.select(addDays(start(), next));
+    nav.select(addDays(shown().start, next));
   };
 
   const centerText = () => {
@@ -113,7 +65,7 @@ export function CycleRing(props: { cycle: CycleOn; isLatest: boolean }) {
       return {
         label: t().peakDay,
         value: '—',
-        line: props.isLatest ? t().notFound : t().noneThisCycle,
+        line: props.cycle.isLatest ? t().notFound : t().noneThisCycle,
       };
     }
     const distance = getDaysDifference(peak, nav.selected());
@@ -225,9 +177,9 @@ export function CycleRing(props: { cycle: CycleOn; isLatest: boolean }) {
             );
           }}
         </For>
-        <Show when={peakIndex() >= 0}>
-          {(() => {
-            const place = () => at(INNER - 17, peakIndex(), total());
+        <Show when={shown().peak}>
+          {peak => {
+            const place = () => at(INNER - 17, peak().cycleDay - 1, total());
             return (
               <g class="ring-p">
                 <circle cx={place().x.toFixed(1)} cy={place().y.toFixed(1)} r="10" />
@@ -240,7 +192,7 @@ export function CycleRing(props: { cycle: CycleOn; isLatest: boolean }) {
                 </text>
               </g>
             );
-          })()}
+          }}
         </Show>
       </svg>
       <div

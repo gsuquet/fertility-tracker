@@ -1,9 +1,8 @@
-import type { StampType } from '../../types/crms';
+import type { StampKind } from '../../domain/cycleDays';
 import type { Dictionary } from '../i18n/i18n';
 import { formatMessage } from '../../i18n/format';
 
-/** The stamp of a day: a stamp type, `empty` for a day without a code, `none` for no observation. */
-export type StampKind = StampType | 'empty' | 'none';
+export type { StampKind };
 
 export interface StampLook {
   key: 'red' | 'green' | 'white' | 'lightGreen' | 'yellow' | 'empty' | 'none';
