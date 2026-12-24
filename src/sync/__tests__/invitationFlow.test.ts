@@ -281,6 +281,19 @@ describe('invitation flow', () => {
     expect(answered).toMatchObject({ status: 'answered', content: { counter: 3 } });
   });
 
+  it('refuses an answer of another owner device for a member that it did not add', async () => {
+    const { relay, ownerStore, ownerRecord } = await setup();
+    const owner = await startInvitation(relay, ownerStore, ownerRecord, 'reader');
+    const join = await startJoin(relay, owner.invitation, 'Tablet');
+    await untilCodes(relay, ownerRecord, owner, join);
+    const answer = { content: '{}', signature: 'AA' };
+    await relay.postInvite(owner.invitation.id, 'answer', answer, ownerRecord.token);
+    expect(await reasonOf(approveInvitation(relay, ownerStore, ownerRecord, owner))).toMatchObject({
+      reason: 'relay',
+      status: 409,
+    });
+  });
+
   it('refuses a member in the keyring with the same public key and a different token', async () => {
     const { relay, ownerStore, ownerRecord, headerOf } = await setup();
     const owner = await startInvitation(relay, ownerStore, ownerRecord, 'reader');

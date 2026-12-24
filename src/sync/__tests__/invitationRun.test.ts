@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inviteHost, joinDevice } from '../../test/joinMember';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
-import { createVault } from '../deviceVault';
+import { createVault, openSession } from '../deviceVault';
 import { JoinStop, invitePoll, runInvite, runJoin } from '../invitationRun';
 import type { InviteStep, JoinDevice, JoinStep } from '../invitationRun';
-import type { KeyStore } from '../keyStore';
+import type { DeviceRecord, KeyStore } from '../keyStore';
 import type { RelayClient } from '../relayClient';
 
 const setup = async () => {
@@ -310,5 +310,194 @@ describe('a running invitation', () => {
     await someChecks();
     expect(invite.steps.at(-1)?.kind).toBe('adding');
     expect(invite.problems).toHaveLength(problems);
+  });
+
+  /** A relay that holds each vault write until `release()`, then writes or fails. */
+  const slowVault = (relay: RelayClient, fails: boolean) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const putVault: RelayClient['putVault'] = async (...args) => {
+      await held;
+      return fails ? { ok: false, status: 0, error: 'network' } : relay.putVault(...args);
+    };
+    const slow = { ...relay, putVault: vi.fn(putVault) };
+    return { slow, release: () => release() };
+  };
+
+  it('ends an add that started before the stop, so that the new device joins', async () => {
+    const { relay, ownerStore, record, invites } = await setup();
+    const { slow, release } = slowVault(relay, false);
+    const deleted = vi.spyOn(slow, 'deleteInvite');
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(slow, ownerStore, relay);
+    atNewDevice.accept();
+    atOwner.approve();
+    await vi.waitFor(() => expect(slow.putVault).toHaveBeenCalled());
+    invite.stop();
+    await someChecks();
+    expect(invites()).toHaveLength(1);
+    release();
+    await join.reach('done');
+    expect(await join.keyStore.load()).toMatchObject({ vaultId: record.vaultId });
+    await vi.waitFor(() =>
+      expect(invite.host.log).toHaveBeenCalledExactlyOnceWith({ kind: 'invited', reason: 'Tablet' })
+    );
+    expect(invite.steps.at(-1)?.kind).toBe('adding');
+    // Only the new device deletes the invitation
+    expect(deleted).not.toHaveBeenCalled();
+    expect(invites()).toEqual([]);
+  });
+
+  it('deletes the invitation when an add fails after the stop', async () => {
+    const { relay, ownerStore, invites } = await setup();
+    const { slow, release } = slowVault(relay, true);
+    const deleted = vi.spyOn(slow, 'deleteInvite');
+    const { invite, join, atOwner } = await untilCodes(slow, ownerStore, relay);
+    atOwner.approve();
+    await vi.waitFor(() => expect(slow.putVault).toHaveBeenCalled());
+    invite.stop();
+    invite.stop();
+    expect(deleted).not.toHaveBeenCalled();
+    release();
+    expect(await join.reach('end')).toEqual({ kind: 'end', message: 'expired' });
+    expect(deleted).toHaveBeenCalledOnce();
+    expect(invites()).toEqual([]);
+    expect(invite.host.log).not.toHaveBeenCalled();
+  });
+
+  /** A relay whose first call of a function works, but loses the response. */
+  const losesFirst = <Name extends 'putVault' | 'postInvite'>(
+    relay: RelayClient,
+    name: Name,
+    select: (...args: Parameters<RelayClient[Name]>) => boolean = () => true
+  ): RelayClient => {
+    let lost = false;
+    const call = relay[name] as (...args: unknown[]) => ReturnType<RelayClient[Name]>;
+    return {
+      ...relay,
+      [name]: async (...args: Parameters<RelayClient[Name]>) => {
+        const result = await call(...args);
+        if (lost || !select(...args)) return result;
+        lost = true;
+        return { ok: false, status: 0, error: 'network' };
+      },
+    };
+  };
+
+  it.each([
+    ['of the vault write', (relay: RelayClient) => losesFirst(relay, 'putVault')],
+    [
+      'of the answer',
+      (relay: RelayClient) => losesFirst(relay, 'postInvite', (_, step) => step === 'answer'),
+    ],
+  ])('adds the device one time when the response %s is lost', async (_, lossy) => {
+    const { relay, ownerStore } = await setup();
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(
+      lossy(relay),
+      ownerStore,
+      relay
+    );
+    atOwner.approve();
+    invite.stop();
+    await vi.waitFor(() => expect(invite.host.log).toHaveBeenCalledOnce());
+    atNewDevice.accept();
+    await join.reach('done');
+    const session = await openSession(relay, ownerStore, (await ownerStore.load()) as DeviceRecord);
+    // The owner, its recovery code and the new device
+    expect(session.header.keyring).toHaveLength(3);
+  });
+
+  it('does not add a device after another tab turned the sync off', async () => {
+    const { relay, ownerStore } = await setup();
+    const { invite, atOwner } = await untilCodes(relay, ownerStore);
+    const written = vi.spyOn(relay, 'putVault');
+    await ownerStore.clear();
+    atOwner.approve();
+    await vi.waitFor(() => expect(invite.problems.at(-1)).toBe('failed'));
+    expect(written).not.toHaveBeenCalled();
+    expect(await ownerStore.load()).toBeNull();
+  });
+
+  it('ends a save that started before the stop, also after a lost connection', async () => {
+    const { relay, ownerStore } = await setup();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    let reads = 0;
+    const slow: RelayClient = {
+      ...relay,
+      getVault: async (...args) => {
+        reads += 1;
+        if (reads === 1) return { ok: false, status: 0, error: 'network' };
+        await held;
+        return relay.getVault(...args);
+      },
+    };
+    const deleted = vi.spyOn(slow, 'deleteInvite');
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(relay, ownerStore, slow);
+    atOwner.approve();
+    await invite.reach('done');
+    atNewDevice.accept();
+    await vi.waitFor(() => expect(reads).toBe(2));
+    join.stop();
+    await someChecks();
+    expect(deleted).not.toHaveBeenCalled();
+    release();
+    await vi.waitFor(async () => expect(await join.keyStore.load()).not.toBeNull());
+    await someChecks();
+    expect(deleted).toHaveBeenCalledOnce();
+  });
+
+  it('counts the add as done when the new device used the answer before the next try', async () => {
+    const { relay, ownerStore } = await setup();
+    const lossy = losesFirst(relay, 'postInvite', (_, step) => step === 'answer');
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(lossy, ownerStore, relay);
+    atNewDevice.accept();
+    invitePoll.ms = 100;
+    atOwner.approve();
+    await join.reach('done');
+    await invite.reach('done');
+    expect(invite.problems.at(-1)).toBeNull();
+  });
+
+  it('tries 3 times with a wait, tells the problem meanwhile, then lets the owner decide', async () => {
+    const { relay, ownerStore } = await setup();
+    const answers: number[] = [];
+    let error = { ok: false as const, status: 0, error: 'network' };
+    const down: RelayClient = {
+      ...relay,
+      postInvite: async (id, step, ...rest) => {
+        if (step !== 'answer') return relay.postInvite(id, step, ...rest);
+        answers.push(performance.now());
+        return error;
+      },
+    };
+    const { invite, atOwner } = await untilCodes(down, ownerStore, relay);
+    invitePoll.ms = 40;
+    atOwner.approve();
+    await vi.waitFor(() => expect(invite.problems.at(-1)).toBe('noConnection'));
+    expect(invite.steps.at(-1)?.kind).toBe('adding');
+    const again = await invite.reach('confirm');
+    expect(answers).toHaveLength(3);
+    expect((answers[2] as number) - (answers[0] as number)).toBeGreaterThan(70);
+
+    // Another failure gets one try only
+    error = { ok: false, status: 500, error: 'x' };
+    again.approve();
+    await invite.reach('confirm');
+    expect(invite.problems.at(-1)).toBe('failed');
+    expect(answers).toHaveLength(4);
+  });
+
+  it('does not add a device when another tab joined a different chart', async () => {
+    const { relay, ownerStore, record } = await setup();
+    const { invite, atOwner } = await untilCodes(relay, ownerStore);
+    const other = { ...record, memberId: 'other' };
+    await ownerStore.save(other);
+    atOwner.approve();
+    await vi.waitFor(() => expect(invite.problems.at(-1)).toBe('failed'));
+    expect(await ownerStore.load()).toEqual(other);
   });
 });

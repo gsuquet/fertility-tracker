@@ -90,7 +90,11 @@ export function createRelayClient(
     };
     if (response.status === 304) return result;
     if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
-    return { ...result, text: await response.text() };
+    try {
+      return { ...result, text: await response.text() };
+    } catch {
+      return { ok: false, status: 0, error: 'network' };
+    }
   };
   return {
     getVault: (vaultId, token, etag) =>

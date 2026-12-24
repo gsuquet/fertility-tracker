@@ -9,6 +9,9 @@ import type { RelayClient } from './relayClient';
 /** The time between two checks of an invitation on the relay. Tests make it short. */
 export const invitePoll = { ms: 3_000 };
 
+/** The tries of an add or a save that the connection stops. */
+const TRIES = 3;
+
 interface Services {
   relay: RelayClient;
   keyStore: KeyStore;
@@ -32,7 +35,7 @@ interface View<Step> {
 export interface InvitationRun {
   /**
    * Stops the checks, and deletes an invitation that is not used, so that the other device stops.
-   * An add or a save that started continues.
+   * An add or a save that started continues. The invitation is then deleted only if it fails.
    */
   stop: () => void;
 }
@@ -79,9 +82,24 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const isTemporary = (failure: SyncFailure) =>
   failure === 'noConnection' || failure === 'unavailable';
 
+/** Runs the work again after a temporary failure, and tells the failure before each wait. */
+async function tryAgain(work: () => Promise<unknown>, tell: (failure: SyncFailure) => void) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await work();
+    } catch (error) {
+      const failure = failureOf(error);
+      if (tries === TRIES || !isTemporary(failure)) throw error;
+      tell(failure);
+      await wait(invitePoll.ms);
+    }
+  }
+}
+
 /** The parts that are the same on the two devices. */
 function newRun<Step>({ onStep, onProblem }: View<Step>) {
   let open = true;
+  let finishing = false;
   let deleteInvite: (() => unknown) | null = null;
   const show = (step: Step) => {
     if (open) onStep(step);
@@ -91,6 +109,7 @@ function newRun<Step>({ onStep, onProblem }: View<Step>) {
   };
   const stop = () => {
     open = false;
+    if (finishing) return;
     deleteInvite?.();
     deleteInvite = null;
   };
@@ -109,9 +128,21 @@ function newRun<Step>({ onStep, onProblem }: View<Step>) {
       deleteInvite = remove;
       if (!open) stop();
     },
-    /** The invitation is used: nothing to delete. */
-    used: () => {
-      deleteInvite = null;
+    /**
+     * The add or the save, which uses the invitation. A `stop()` waits for its end: the vault can
+     * have the new device already, and that device still needs the answer on the relay. For the same
+     * reason, a lost connection does not end it at the first try.
+     */
+    finish: async (work: () => Promise<unknown>) => {
+      finishing = true;
+      try {
+        await tryAgain(work, problem);
+        problem(null);
+        deleteInvite = null;
+      } finally {
+        finishing = false;
+        if (!open) stop();
+      }
     },
     end: (step: Step) => {
       show(step);
@@ -168,10 +199,14 @@ export function runInvite(
       run.show({ kind: 'adding', code, name });
       run.problem(null);
       try {
-        await host.withSync(services =>
-          flow.approveInvitation(services.relay, services.keyStore, record, owner)
+        await run.finish(() =>
+          host.withSync(async services => {
+            // Another tab can turn the sync off: the add must not save the record again
+            const current = await services.keyStore.load();
+            if (current?.memberId !== record.memberId) throw new Error('No device record');
+            await flow.approveInvitation(services.relay, services.keyStore, record, owner);
+          })
         );
-        run.used();
         run.show({ kind: 'done' });
         host.log({ kind: 'invited', reason: name });
         void host.syncNow();
@@ -250,10 +285,11 @@ export function runJoin(
     await confirmed;
 
     run.show({ kind: 'joining', code: check.code, finishing: true });
-    await device.enter(ready =>
-      flow.finishJoin(ready.relay, ready.keyStore, join, check.offer, check.content)
+    await run.finish(() =>
+      device.enter(ready =>
+        flow.finishJoin(ready.relay, ready.keyStore, join, check.offer, check.content)
+      )
     );
-    run.used();
     run.show({ kind: 'done' });
   };
 
