@@ -267,7 +267,11 @@ describe('createSync', () => {
     );
     await sync.syncNow();
     flush();
-    expect(sync.activity()[0]).toMatchObject({ kind: 'conflict', n: 1 });
+    expect(sync.activity()).toMatchObject([
+      { kind: 'conflict', n: 1 },
+      { kind: 'received', n: 1 },
+      { kind: 'synced' },
+    ]);
     expect(sync.conflicts()).toHaveLength(1);
     dispose();
   });
@@ -285,10 +289,17 @@ describe('createSync', () => {
     failWhen(null);
     setSaveFailed(true);
     flush();
+    expect(sync.held()).toBeNull();
     await expect(sync.syncNow()).resolves.toEqual({ status: 'skipped', reason: 'saveFailed' });
     flush();
+    expect(sync.held()).toBe('saveFailed');
     expect(sync.lastError()?.reason).toBe('relay');
     expect(sync.activity()).toEqual(noted);
+    setSaveFailed(false);
+    flush();
+    await sync.syncNow();
+    flush();
+    expect(sync.held()).toBeNull();
     dispose();
   });
 
@@ -381,6 +392,7 @@ describe('createSync', () => {
       })
     ).rejects.toThrow('left');
     flush();
+    expect(sync.held()).toBeNull();
     expect(sync.hasRecord()).toBe(false);
     vi.spyOn(keyStore, 'load').mockRejectedValue(new Error('blocked'));
     await sync.withSync(async () => undefined);

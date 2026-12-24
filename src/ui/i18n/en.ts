@@ -734,6 +734,19 @@ export const en = {
     badCode: 'This code is not valid. Check each character.',
     failed: 'The sync failed. Try again later.',
     stale: 'This device did not sync for more than one day.',
+    held: {
+      saveFailed:
+        'Not synced. The browser could not save your last change. Back up your data, free some storage, then save the day again.',
+      recoveryData:
+        'Not synced. Some saved observations could not be read. Download the unreadable data, then delete the copy.',
+      otherTab: 'Not synced. Another tab has different days. Reload this page, then sync again.',
+      cancelled:
+        'Not synced. You kept the days that your other devices deleted. The next sync asks again.',
+      busy: 'Not synced. Another device syncs at the same time. Wait one minute and try again.',
+      notSaved:
+        'The browser could not save the result of the sync. Free some storage, then try again.',
+      notLoaded: 'The sync could not start. Reload the page, then try again.',
+    },
     signIn: 'Your sign-in to this site expired. Select Reload to sign in again.',
     tryAgain: 'Try again',
     reload: 'Reload',

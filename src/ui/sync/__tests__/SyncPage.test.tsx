@@ -10,6 +10,7 @@ import { createMemoryKeyStore, createRelayHarness } from '../../../test/relayHar
 import { signInAgain } from '../../../utils/signIn';
 import {
   STORAGE_LAST_SYNC_AT_KEY,
+  STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_READ_KEY,
   STORAGE_SYNC_ACTIVITY_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
@@ -349,6 +350,32 @@ describe('DevicesPage', () => {
     click(/^1 day changed on two devices/);
     click('Dismiss', dialog('Days to check'));
     await until(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('tells why a sync did nothing, until a sync finishes', async () => {
+    const own = await owner();
+    const { app } = open('devices', own.relay, own.keyStore);
+    await until(() => expect(screen.getByRole('button', { name: 'Sync now' })).toBeEnabled());
+    await until(() => expect(app.sync.lastSyncedAt()).not.toBeNull());
+    const stored = '[{"date":"2026-10-09","bleeding":"H"}]';
+    localStorage.setItem(STORAGE_OBSERVATIONS_KEY, stored);
+    click('Sync now');
+    await until(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Another tab has different days')
+    );
+    localStorage.setItem(STORAGE_OBSERVATIONS_KEY, '[]');
+    await until(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled());
+    click('Try again');
+    await until(() => expect(screen.queryByRole('alert')).toBeNull());
+    // The reason of the last sync, not the error of an earlier one
+    const load = own.keyStore.load;
+    own.keyStore.load = async () => {
+      throw new Error('blocked');
+    };
+    await app.sync.syncNow();
+    flush();
+    expect(screen.getByRole('alert')).toHaveTextContent('The sync could not start');
+    own.keyStore.load = load;
   });
 
   it('tells about a failed sync, and tries again', async () => {

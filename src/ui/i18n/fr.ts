@@ -756,6 +756,20 @@ export const fr: Dictionary = {
     badCode: 'Ce code n’est pas valide. Vérifiez chaque caractère.',
     failed: 'La synchronisation a échoué. Réessayez plus tard.',
     stale: 'Cet appareil ne s’est pas synchronisé depuis plus d’un jour.',
+    held: {
+      saveFailed:
+        'Pas de synchronisation. Le navigateur n’a pas pu enregistrer votre dernière modification. Sauvegardez vos données, libérez de l’espace, puis enregistrez à nouveau le jour.',
+      recoveryData:
+        'Pas de synchronisation. Des observations enregistrées n’ont pas pu être lues. Téléchargez les données illisibles, puis supprimez la copie.',
+      otherTab:
+        'Pas de synchronisation. Un autre onglet a des jours différents. Rechargez cette page, puis synchronisez à nouveau.',
+      cancelled:
+        'Pas de synchronisation. Vous avez gardé les jours que vos autres appareils ont supprimés. La prochaine synchronisation repose la question.',
+      busy: 'Pas de synchronisation. Un autre appareil se synchronise en même temps. Attendez une minute et réessayez.',
+      notSaved:
+        'Le navigateur n’a pas pu enregistrer le résultat de la synchronisation. Libérez de l’espace, puis réessayez.',
+      notLoaded: 'La synchronisation n’a pas pu démarrer. Rechargez la page, puis réessayez.',
+    },
     signIn:
       'Votre connexion à ce site a expiré. Sélectionnez Recharger pour vous connecter à nouveau.',
     tryAgain: 'Réessayer',

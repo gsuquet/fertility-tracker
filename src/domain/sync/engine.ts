@@ -140,6 +140,12 @@ const keyOfDates = (observations: Observation[]): Map<string, string> =>
       .map(o => [o.date, `${dayKey(toSyncDay(o))}|${o.isManualPeak === true}`])
   );
 
+/** True when two lists have the same user days and manual Peak Days. */
+export function sameUserDays(a: Observation[], b: Observation[]): boolean {
+  const [first, second] = [keyOfDates(a), keyOfDates(b)];
+  return first.size === second.size && [...first].every(([date, key]) => second.get(date) === key);
+}
+
 /**
  * Keeps the changes that the user made while the engine waited for the vault store. `sent` is the
  * list that the sync received, and `current` is the list now. Each date that changed between the

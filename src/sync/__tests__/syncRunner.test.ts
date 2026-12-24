@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createLock } from '../../domain/appLock';
 import { serializeObservations } from '../../domain/storageFormat';
 import { writeObservations } from '../../domain/storedObservations';
 import { parseConflicts, parseSyncState, serializeSyncState } from '../../domain/sync/syncStorage';
@@ -11,6 +12,15 @@ import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarnes
 import type { Observation } from '../../types/crms';
 import { getTodayStr } from '../../utils/dateUtils';
 import {
+  closeLockedStorage,
+  flushStorage,
+  openLockedStorage,
+  readStorage,
+  writeStorage,
+} from '../../utils/storage';
+import {
+  STORAGE_LAST_BACKUP_KEY,
+  STORAGE_LOCK_KEY,
   STORAGE_OBSERVATIONS_KEY,
   STORAGE_SHARED_CHART_KEY,
   STORAGE_SHARED_READ_KEY,
@@ -137,6 +147,11 @@ describe('runSync on a device that records', () => {
     expect(await run({ now: 2_000 })).toEqual({ status: 'synced', received: 1, conflicts: 1 });
     expect(store.observations()[0]?.bleeding).toBe('L');
     expect(conflicts()).toMatchObject([{ date: '2026-10-01', day: { bleeding: 'M' } }]);
+    // A second conflict on the date takes the place of the first in the list, and still counts
+    store.save([day('2026-10-01', 'H')]);
+    await change(() => [remote('2026-10-01', 'M', 19_000)]);
+    expect(await run({ now: 12_000 })).toEqual({ status: 'synced', received: 1, conflicts: 1 });
+    expect(conflicts()).toMatchObject([{ date: '2026-10-01', day: { bleeding: 'H' } }]);
   });
 
   it('keeps an edit made during the sync, and the version of the other device', async () => {
@@ -200,6 +215,30 @@ describe('runSync on a device that records', () => {
     localStorage.setItem(STORAGE_OBSERVATIONS_KEY, '[{"date":"2026-10-09"}]');
     expect(await run({ relay })).toEqual(skipped('otherTab'));
     expect(see).not.toHaveBeenCalled();
+  });
+
+  it('syncs when another tab stored the same days in another format', async () => {
+    const { run, store, vaultDays } = await setup();
+    writeObservations(serializeObservations(store.observations(), undefined, 1));
+    expect(await run()).toMatchObject({ status: 'synced' });
+    expect(dates(await vaultDays())).toEqual(['2026-10-01']);
+  });
+
+  it('waits for a tab that stored other days, or records that this version cannot read', async () => {
+    const { run, store } = await setup();
+    const same = serializeObservations(store.observations());
+    for (const text of [
+      serializeObservations([day('2026-10-01', 'M')]),
+      serializeObservations([{ ...day('2026-10-01', 'H'), isManualPeak: true }]),
+      serializeObservations([...store.observations(), day('2026-10-02', 'M')]),
+      '[]',
+      same.replace(/\]$/, ',{"date":"unknown"}]'),
+      '{"schemaVersion":99}',
+    ]) {
+      localStorage.setItem(STORAGE_OBSERVATIONS_KEY, text);
+      expect(await run()).toEqual({ status: 'skipped', reason: 'otherTab' });
+      expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe(text);
+    }
   });
 
   it('forgets its state for a list that a version without the sync wrote', async () => {
@@ -286,6 +325,65 @@ describe('runSync on a device that records', () => {
     refuse(STORAGE_SYNC_CONFLICTS_KEY);
     expect(await run()).toEqual({ status: 'notSaved' });
     expect(syncState()).not.toBeNull();
+  });
+});
+
+describe('runSync with the app lock', () => {
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await closeLockedStorage();
+  });
+
+  const withLock = async () => {
+    const { record, key } = await createLock('482913');
+    localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+    await openLockedStorage(key, record);
+    const made = await setup();
+    await made.run();
+    await made.change(days => [...days, remote('2026-10-02', 'M', 5)]);
+    return made;
+  };
+
+  it('saves the days and the state encrypted before it ends', async () => {
+    const { run } = await withLock();
+    expect(await run({ now: 2_000 })).toEqual({ status: 'synced', received: 1, conflicts: 0 });
+    const setItem = vi.spyOn(localStorage, 'setItem');
+    await flushStorage();
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('is not saved on a full storage, and keeps the days and the state from before', async () => {
+    const { run, store } = await withLock();
+    const before = readStorage(STORAGE_SYNC_STATE_KEY);
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    });
+    expect(await run({ now: 2_000 })).toEqual({ status: 'notSaved' });
+    expect(dates(store.observations())).toEqual(['2026-10-01']);
+    expect(readStorage(STORAGE_SYNC_STATE_KEY)).toBe(before);
+  });
+
+  it('is not saved when an encrypted write fails after the check for room', async () => {
+    const { run } = await withLock();
+    const setItem = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+      if (key === STORAGE_OBSERVATIONS_KEY) {
+        throw new DOMException('Full', 'QuotaExceededError');
+      }
+      setItem(key, value);
+    });
+    expect(await run({ now: 2_000 })).toEqual({ status: 'notSaved' });
+  });
+
+  it('does not count the failed write of a value that is not of the sync', async () => {
+    const { run } = await withLock();
+    const setItem = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+      if (key === STORAGE_LAST_BACKUP_KEY) throw new DOMException('Full', 'QuotaExceededError');
+      setItem(key, value);
+    });
+    writeStorage(STORAGE_LAST_BACKUP_KEY, '2026-10-01');
+    expect(await run({ now: 2_000 })).toMatchObject({ status: 'synced' });
   });
 });
 
