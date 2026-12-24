@@ -108,21 +108,30 @@ export function cycleOn(cycles: Cycle[], date: string): NumberedCycle | null {
 export const cycleDayOf = (cycle: Cycle, date: string) =>
   getDaysDifference(cycle.startDate, date) + 1;
 
+const spanUntil = (cycle: Cycle, end: string): CycleSpan => ({
+  start: cycle.startDate,
+  end,
+  length: cycleDayOf(cycle, end),
+});
+
 /** The span of a cycle in the printout: it ends at the last observation. */
 export function loggedSpan(cycle: Cycle): CycleSpan {
-  const end = getCycleEndDate(cycle);
-  return {
-    start: cycle.startDate,
-    end,
-    length: cycle.observations.length ? cycleDayOf(cycle, end) : 0,
-  };
+  const span = spanUntil(cycle, getCycleEndDate(cycle));
+  return cycle.observations.length ? span : { ...span, length: 0 };
 }
 
-/** The span of a cycle on the screen: the current cycle continues until today. */
-export const shownSpan = ({ cycle, isLatest }: NumberedCycle, today: string): CycleSpan =>
-  isLatest
-    ? { start: cycle.startDate, end: today, length: cycleDayOf(cycle, today) }
-    : loggedSpan(cycle);
+/**
+ * The span of a cycle on the screen: the current cycle continues until today. A later `reach` makes
+ * it longer: a completed cycle can have days without an observation before the next cycle.
+ */
+export function shownSpan(
+  { cycle, isLatest }: NumberedCycle,
+  today: string,
+  reach?: string
+): CycleSpan {
+  const span = isLatest ? spanUntil(cycle, today) : loggedSpan(cycle);
+  return reach && reach > span.end ? spanUntil(cycle, reach) : span;
+}
 
 /** The first `length` days of a cycle. */
 export function firstDays(cycle: Cycle, length: number): CycleDay[] {
@@ -135,8 +144,8 @@ export function firstDays(cycle: Cycle, length: number): CycleDay[] {
 }
 
 /** The days of a cycle, as the chart, the ring and the insights show them. */
-export function daysOfCycle(cycle: NumberedCycle, today: string): CycleDays {
-  const span = shownSpan(cycle, today);
+export function daysOfCycle(cycle: NumberedCycle, today: string, reach?: string): CycleDays {
+  const span = shownSpan(cycle, today, reach);
   const days = firstDays(cycle.cycle, span.length);
   return { ...span, days, peak: days.find(day => day.phase === 'peak') };
 }

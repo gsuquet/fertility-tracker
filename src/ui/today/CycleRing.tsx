@@ -19,9 +19,9 @@ const DROP = 'M0 -8.5c2.8 3.6 5.4 6.7 5.4 9.9a5.4 5.4 0 0 1-10.8 0c0-3.2 2.6-6.3
 export function CycleRing(props: { cycle: NumberedCycle }) {
   const { i18n, nav } = useApp();
   const t = () => i18n.dict().ring;
-  const shown = createMemo(() => daysOfCycle(props.cycle, getTodayStr()));
+  const shown = createMemo(() => daysOfCycle(props.cycle, getTodayStr(), nav.selected()));
   // Not from the memo: after midnight, the keys must reach the new day
-  const length = () => shownSpan(props.cycle, getTodayStr()).length;
+  const length = () => shownSpan(props.cycle, getTodayStr(), nav.selected()).length;
   const total = () => Math.max(28, length() + (props.cycle.isLatest ? 3 : 0));
   const selectedIndex = () => cycleDayOf(props.cycle.cycle, nav.selected()) - 1;
   const days = createMemo(() =>

@@ -91,6 +91,14 @@ describe('daysOfCycle', () => {
     expect(rest).toMatchObject({ end: '2026-10-05', length: 5, peak: { cycleDay: 4 } });
     expect(days).toHaveLength(5);
   });
+
+  it('reaches a day without an observation before the next cycle', () => {
+    expect(daysOfCycle(completed, '2026-10-15', '2026-10-08')).toMatchObject({
+      end: '2026-10-08',
+      length: 8,
+    });
+    expect(daysOfCycle(completed, '2026-10-15', '2026-10-02')).toMatchObject({ length: 5 });
+  });
 });
 
 describe('loggedSpan and firstDays', () => {

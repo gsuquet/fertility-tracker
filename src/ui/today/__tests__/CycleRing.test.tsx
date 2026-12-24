@@ -61,6 +61,26 @@ describe('CycleRing', () => {
   });
 });
 
+describe('CycleRing between two cycles', () => {
+  it('shows a day that is not logged, after the last observation of a completed cycle', () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -30), bleeding: 'H' },
+      { id: 'b', date: addDays(today, -5), stretch: '0' },
+      { id: 'c', date: addDays(today, -1), bleeding: 'H' },
+    ]);
+    const { app, container } = renderWithApp(() => <Today />);
+    app.nav.select(addDays(today, -2));
+    flush();
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveAccessibleName('Cycle 1, day 29 of 29');
+    expect(slider.getAttribute('aria-valuetext')).toMatch(/cycle day 29, Not logged$/);
+    expect(container.querySelectorAll('.ring-selected')).toHaveLength(1);
+    app.nav.select(addDays(today, -5));
+    flush();
+    expect(slider).toHaveAccessibleName('Cycle 1, day 26 of 26');
+  });
+});
+
 describe('CycleRing after midnight', () => {
   afterEach(() => {
     vi.useRealTimers();
