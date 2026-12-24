@@ -4,6 +4,7 @@ import { buildDemoObservations } from '../../../domain/demoData';
 import { randomBytes, toBase64Url } from '../../../domain/vault/bytes';
 import { makeJoinRequest, newInvitation } from '../../../domain/vault/invitation';
 import { createVault } from '../../../sync/deviceVault';
+import { invitePoll } from '../../../sync/invitationRun';
 import type { KeyStore } from '../../../sync/keyStore';
 import type { RelayClient } from '../../../sync/relayClient';
 import * as runner from '../../../sync/syncRunner';
@@ -14,7 +15,6 @@ import { renderWithApp } from '../../test/render';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { STORAGE_SYNC_CONFLICTS_KEY } from '../../../utils/storageKeys';
 import { ConflictsDialog, InviteDialog, JoinDialog, removeDemoDays } from '../flows';
-import { invitePoll } from '../parts';
 
 invitePoll.ms = 10;
 

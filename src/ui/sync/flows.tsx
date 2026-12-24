@@ -2,20 +2,17 @@ import { For, Show, createSignal, onSettled } from 'solid-js';
 import { isUserObservation } from '../../domain/backupReminder';
 import { formatCodeString } from '../../domain/codeParser';
 import { cleanDeviceName } from '../../domain/vault/deviceName';
-import type { AnswerContent, Offer } from '../../domain/vault/invitation';
 import type { SyncConflict } from '../../domain/sync/merge';
-import type { VaultError } from '../../sync/deviceVault';
-import type { JoinState, OwnerInvitation } from '../../sync/invitationFlow';
+import { JoinStop, runInvite, runJoin } from '../../sync/invitationRun';
+import type { InvitationRun, InviteStep, JoinRules, JoinStep } from '../../sync/invitationRun';
 import type { DeviceRecord } from '../../sync/keyStore';
 import type { ObservationInput } from '../../types/crms';
-import { failureOf } from '../../utils/syncFailure';
 import type { SyncFailure } from '../../utils/syncFailure';
 import { useApp } from '../app/context';
 import type { CycleData } from '../state/cycleData';
-import { Field, QrCode, StepDialog, codeText, invitePoll, isTemporary, useCopy } from './parts';
+import { Field, QrCode, StepDialog, codeText, useCopy } from './parts';
 import type { StepAction } from './parts';
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const appUrl = () => `${window.location.origin}${window.location.pathname}`;
 
 /** Removes the demo days before the device joins a chart. Throws when the browser refuses. */
@@ -26,13 +23,6 @@ export function removeDemoDays(data: Pick<CycleData, 'observations' | 'applySync
   if (!data.applySyncedObservations(kept, false)) throw new Error('The browser refused the write');
 }
 
-type InviteStep =
-  | { kind: 'start' }
-  | { kind: 'waiting'; link: string }
-  | { kind: 'confirm' | 'adding'; code: string; name: string }
-  | { kind: 'done' }
-  | { kind: 'end'; message: SyncFailure | 'expired' | 'refused' };
-
 /** Invites a device of the user, or a partner who only reads the chart. */
 export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: () => void }) {
   const { i18n, sync } = useApp();
@@ -40,86 +30,20 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
   const [step, setStep] = createSignal<InviteStep>({ kind: 'start' });
   const [problem, setProblem] = createSignal<SyncFailure | null>(null);
   const { copied, copy } = useCopy();
-  let started: { record: DeviceRecord; owner: OwnerInvitation } | null = null;
-  // True when the invitation is used or deleted: nothing to delete on the relay
-  let finished = false;
-  let open = true;
-
-  /** Deletes the invitation on the relay one time, so that the new device stops. */
-  const stop = () => {
-    const made = started;
-    if (!made || finished) return;
-    finished = true;
-    void sync
-      .services()
-      .then(({ relay }) => relay.deleteInvite(made.owner.invitation.id, made.record.token));
-  };
-  const end = (message: Extract<InviteStep, { kind: 'end' }>['message']) => {
-    stop();
-    setStep({ kind: 'end', message });
-  };
-
-  const run = async () => {
-    const flow = await import('../../sync/invitationFlow');
-    const { inviteLink } = await import('../../domain/vault/invitation');
-    const made = await sync.withSync(async ({ relay, keyStore }) => {
-      const record = await keyStore.load();
-      if (!record) throw new Error('No device record');
-      return { record, owner: await flow.startInvitation(relay, keyStore, record, props.invited) };
-    });
-    started = made;
-    if (!open) return stop();
-    setStep({ kind: 'waiting', link: inviteLink(appUrl(), made.owner.invitation) });
-    const { relay } = await sync.services();
-    for (;;) {
-      await wait(invitePoll.ms);
-      if (!open) return;
-      let check: Awaited<ReturnType<typeof flow.checkAsOwner>>;
-      try {
-        check = await flow.checkAsOwner(relay, made.record, made.owner);
-      } catch (error) {
-        if (!isTemporary(error)) throw error;
-        setProblem(failureOf(error));
-        continue;
-      }
-      setProblem(null);
-      if (check.status === 'confirm') {
-        setStep({ kind: 'confirm', code: check.code, name: check.name });
-        return;
-      }
-      if (check.status !== 'waiting') return end(check.status);
-    }
-  };
+  let run!: InvitationRun;
   onSettled(() => {
-    run().catch(error => end(failureOf(error)));
-    return () => {
-      open = false;
-      stop();
-    };
+    run = runInvite({
+      host: sync,
+      role: props.invited,
+      appUrl: appUrl(),
+      onStep: setStep,
+      onProblem: setProblem,
+    });
+    return run.stop;
   });
-
   const cancel = () => {
-    stop();
+    run.stop();
     props.onClose();
-  };
-  // A failed add keeps the invitation: the owner can try again
-  const approve = async (code: string, name: string) => {
-    const made = started as NonNullable<typeof started>;
-    setStep({ kind: 'adding', code, name });
-    setProblem(null);
-    try {
-      const { approveInvitation } = await import('../../sync/invitationFlow');
-      await sync.withSync(({ relay, keyStore }) =>
-        approveInvitation(relay, keyStore, made.record, made.owner)
-      );
-      finished = true;
-      setStep({ kind: 'done' });
-      sync.log({ kind: 'invited', reason: name });
-      void sync.syncNow();
-    } catch (error) {
-      setProblem(failureOf(error));
-      setStep({ kind: 'confirm', code, name });
-    }
   };
 
   const title = () => (props.invited === 'owner' ? s().inviteTitle : s().invitePartner);
@@ -153,11 +77,7 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
           status: s().inviteConfirm,
           actions: [
             { label: s().codesDiffer, onClick: cancel },
-            {
-              label: s().codesMatch,
-              onClick: () => void approve(now.code, now.name),
-              primary: true,
-            },
+            { label: s().codesMatch, onClick: now.approve, primary: true },
           ],
         };
       case 'done':
@@ -207,23 +127,6 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
   );
 }
 
-type JoinEnd = SyncFailure | 'expired' | 'refused' | 'alreadySynced' | 'undoFirst' | 'badLink';
-type JoinStep =
-  | { kind: 'checking' | 'name' | 'waiting' | 'done' }
-  | { kind: 'confirm'; code: string }
-  /** Finishing is true while the keys of the chart save: the dialog then does not close. */
-  | { kind: 'joining'; code: string; finishing: boolean }
-  | { kind: 'end'; message: JoinEnd };
-
-/** A failure of the join that is not a failure of the relay. */
-class JoinStop extends Error {
-  constructor(readonly reason: JoinEnd) {
-    super(reason);
-  }
-}
-const endOf = (error: unknown): JoinEnd =>
-  error instanceof JoinStop ? error.reason : failureOf(error);
-
 /** Joins the chart of an invitation link: `#invite=<id>.<secret>`. */
 export function JoinDialog(props: { fragment: string; onClose: () => void }) {
   const { i18n, sync, data } = useApp();
@@ -231,110 +134,30 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
   const [step, setStep] = createSignal<JoinStep>({ kind: 'checking' });
   const [problem, setProblem] = createSignal<SyncFailure | null>(null);
   const [nameInvalid, setNameInvalid] = createSignal(false);
-  let named!: (name: string) => void;
-  let join: JoinState | null = null;
-  let answered: { offer: Offer; content: AnswerContent } | null = null;
-  let confirmed = false;
-  let finished = false;
-  let open = true;
+  let run!: InvitationRun;
   const formId = `join-${Math.random().toString(36).slice(2)}`;
 
-  const stop = () => {
-    const state = join;
-    if (!state || finished) return;
-    finished = true;
-    void sync.services().then(({ relay }) => relay.deleteInvite(state.invitation.id, state.token));
-  };
-  const end = (message: JoinEnd) => {
-    stop();
-    setStep({ kind: 'end', message });
-  };
-  const noJoin = async (keyStore: { load: () => Promise<DeviceRecord | null> }) => {
-    if (await keyStore.load()) throw new JoinStop('alreadySynced');
-    // No join while an undo copy exists: the copy could bring back days that the chart lost
-    if (data.undoChange() !== null) throw new JoinStop('undoFirst');
-  };
-
-  /** Reads the chart with the keys of the answer, after the user confirmed the codes. */
-  const finish = async (code: string) => {
-    const reply = answered as NonNullable<typeof answered>;
-    setStep({ kind: 'joining', code, finishing: true });
-    try {
-      const { finishJoin } = await import('../../sync/invitationFlow');
-      await sync.withSync(async ({ relay, keyStore }) => {
-        await noJoin(keyStore);
-        removeDemoDays(data);
-        return finishJoin(relay, keyStore, join as JoinState, reply.offer, reply.content);
-      });
-      finished = true;
-      setStep({ kind: 'done' });
-      sync.log({ kind: 'joined' });
-      void sync.syncNow();
-    } catch (error) {
-      end(endOf(error));
-    }
-  };
-
-  const run = async () => {
-    const { relay, keyStore } = await sync.services();
-    await noJoin(keyStore);
-    const { parseInviteFragment } = await import('../../domain/vault/invitation');
-    const invitation = parseInviteFragment(props.fragment);
-    if (!invitation) throw new JoinStop('badLink');
-    const flow = await import('../../sync/invitationFlow');
-    const typed = await new Promise<string>(resolve => {
-      named = resolve;
-      setStep({ kind: 'name' });
-    });
-    // The relay has no invitation with this id: it expired, or the owner device stopped it
-    const state = await flow.startJoin(relay, invitation, typed).catch((error: unknown) => {
-      throw (error as VaultError).detail?.status === 404 ? new JoinStop('expired') : error;
-    });
-    join = state;
-    if (!open) return stop();
-    for (;;) {
-      await wait(invitePoll.ms);
-      if (!open) return;
-      let check: Awaited<ReturnType<typeof flow.checkAsNewDevice>>;
-      try {
-        check = await flow.checkAsNewDevice(relay, state);
-      } catch (error) {
-        if (!isTemporary(error)) throw error;
-        setProblem(failureOf(error));
-        continue;
-      }
-      // The user cancelled while the check ran
-      if (finished) return;
-      setProblem(null);
-      if (!('code' in check)) {
-        if (check.status === 'waiting') continue;
-        return end(check.status);
-      }
-      const { code } = check;
-      if (step().kind === 'waiting') setStep({ kind: 'confirm', code });
-      if (check.status === 'answered') {
-        answered = { offer: check.offer, content: check.content };
-        if (confirmed) void finish(code);
-        return;
-      }
-    }
+  const rules: JoinRules = {
+    check: async keyStore => {
+      if (await keyStore.load()) throw new JoinStop('alreadySynced');
+      // No join while an undo copy exists: the copy could bring back days that the chart lost
+      if (data.undoChange() !== null) throw new JoinStop('undoFirst');
+    },
+    prepare: () => removeDemoDays(data),
   };
   onSettled(() => {
-    run().catch(error => end(endOf(error)));
-    return () => {
-      open = false;
-      stop();
-    };
+    run = runJoin({
+      host: sync,
+      fragment: props.fragment,
+      rules,
+      onStep: setStep,
+      onProblem: setProblem,
+    });
+    return run.stop;
   });
-
   const cancel = () => {
-    stop();
+    run.stop();
     props.onClose();
-  };
-  const confirm = (code: string) => {
-    confirmed = true;
-    if (answered) void finish(code);
-    else setStep({ kind: 'joining', code, finishing: false });
   };
   const submitName = () => {
     const form = document.getElementById(formId) as HTMLFormElement;
@@ -343,8 +166,8 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
       setNameInvalid(true);
       return;
     }
-    setStep({ kind: 'waiting' });
-    named(name);
+    // The form shows only in this step
+    (step() as Extract<JoinStep, { kind: 'name' }>).submit(name);
   };
 
   const close = (): StepAction => ({
@@ -373,7 +196,7 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
           status: s().joinConfirm,
           actions: [
             { label: s().codesDiffer, onClick: cancel },
-            { label: s().codesMatch, onClick: () => confirm(now.code), primary: true },
+            { label: s().codesMatch, onClick: now.accept, primary: true },
           ],
         };
       case 'joining':

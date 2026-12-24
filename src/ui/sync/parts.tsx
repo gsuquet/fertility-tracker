@@ -1,20 +1,10 @@
 import type { JSX } from '@solidjs/web';
 import { For, Show, createSignal } from 'solid-js';
 import { cleanDeviceName } from '../../domain/vault/deviceName';
-import { failureOf } from '../../utils/syncFailure';
 import { qrMatrix } from '../../utils/qrMatrix';
 import { useApp } from '../app/context';
 import { Dialog } from '../components/Dialog';
 import './sync.css';
-
-/** The time between two checks of an invitation on the relay. Tests make it short. */
-export const invitePoll = { ms: 3_000 };
-
-/** True for a failure that the next check can repair: no connection, or no relay yet. */
-export const isTemporary = (error: unknown) => {
-  const failure = failureOf(error);
-  return failure === 'noConnection' || failure === 'unavailable';
-};
 
 /** The 6-digit code in two groups of 3. */
 export const codeText = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;

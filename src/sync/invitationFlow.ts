@@ -41,7 +41,8 @@ interface Messages {
 }
 
 export type OwnerCheck =
-  | { status: 'waiting' | 'expired' | 'refused' }
+  | { status: 'waiting' }
+  | { status: 'expired' | 'refused' }
   | { status: 'confirm'; code: string; request: JoinRequest; name: string };
 
 export interface JoinState {
@@ -56,7 +57,8 @@ export interface JoinState {
 }
 
 export type JoinCheck =
-  | { status: 'waiting' | 'expired' | 'refused' }
+  | { status: 'waiting' }
+  | { status: 'expired' | 'refused' }
   | { status: 'confirm'; code: string; offer: Offer }
   | { status: 'answered'; code: string; offer: Offer; content: AnswerContent };
 
