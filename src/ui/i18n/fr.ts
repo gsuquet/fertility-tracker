@@ -502,6 +502,7 @@ export const fr: Dictionary = {
     themeNote: 'Les couleurs des tampons gardent le même sens dans tous les thèmes.',
     version: 'Version {version} · {date}',
     whatsNew: 'Nouveautés',
+    goodToKnow: 'Bon à savoir',
     releaseNotes: [
       'Un verrou avec un code, qui chiffre votre tableau dans ce navigateur et se ferme quand personne n’utilise l’application',
       'Déverrouiller avec Face ID ou une empreinte',
@@ -509,7 +510,9 @@ export const fr: Dictionary = {
       'Les analyses en chiffres et en petits graphiques',
       'Annuler après avoir enregistré ou supprimé un jour',
       'Des sauvegardes automatiques gardées dans ce navigateur, et l’activité de synchronisation',
+      'Un message sur chaque écran principal quand une nouvelle version est prête',
       'Aujourd’hui ne se bloque plus quand vous ouvrez un jour non noté juste avant un nouveau cycle',
+      'Un bouton Recharger quand votre connexion expire pendant une invitation',
     ],
     disclaimer:
       'Ce n’est pas un dispositif médical. L’app applique les règles de notation du CrMS à vos observations. Elle ne prédit jamais les jours fertiles d’après le calendrier. À utiliser avec une praticienne FertilityCare certifiée.',
@@ -561,6 +564,8 @@ export const fr: Dictionary = {
       failed: 'La recherche a échoué. Vérifiez votre connexion et réessayez.',
       unavailable: 'Les mises à jour ne sont pas disponibles dans ce navigateur.',
       ready: 'Une nouvelle version est prête.',
+      unsaved:
+        'Une nouvelle version est prête, mais le navigateur n’a pas pu enregistrer vos dernières modifications. Sauvegardez vos données avant de recharger.',
       reload: 'Recharger pour mettre à jour',
     },
     export: {
@@ -856,6 +861,7 @@ export const fr: Dictionary = {
       'Votre dernière sauvegarde date de plus de {days} jours. Téléchargez-en une nouvelle pour garder une copie.',
     backUpNow: 'Sauvegarder maintenant',
     later: 'Plus tard',
+    updateClose: 'Fermer le message de mise à jour',
     updateReady: 'Une nouvelle version est prête.',
     reload: 'Recharger',
   },

@@ -1,7 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { Show, createSignal } from 'solid-js';
 import { BACKUP_REMINDER_DAYS, isBackupDue } from '../../domain/backupReminder';
-import { applyUpdate } from '../../pwa/registerServiceWorker';
 import { getTodayStr } from '../../utils/dateUtils';
 import { downloadBackupFile } from '../../utils/exportUtils';
 import { Confirm } from '../components/Dialog';
@@ -12,7 +11,7 @@ import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_INSTALL_BANNER_CLOSED_KEY } from '../../utils/storageKeys';
 import { useApp } from './context';
 
-function Notice(props: { role: 'alert' | 'note' | 'status'; text: string; children: JSX.Element }) {
+function Notice(props: { role: 'alert' | 'note'; text: string; children: JSX.Element }) {
   return (
     <div class="card notice" role={props.role}>
       <p>{props.text}</p>
@@ -107,7 +106,7 @@ function InstallBanner() {
   );
 }
 
-/** The notices above the pages: unreadable data, a failed save, an old backup, a new version. */
+/** The notices above the pages: unreadable data, a failed save, an old backup, an install offer. */
 export function Notices() {
   const { i18n, data } = useApp();
   const t = () => i18n.dict().notices;
@@ -159,12 +158,8 @@ export function Notices() {
           </button>
         </Notice>
       </Show>
-      <Show when={updateReady()} fallback={<InstallBanner />}>
-        <Notice role="status" text={t().updateReady}>
-          <button type="button" class="button-primary" onClick={() => applyUpdate()}>
-            {t().reload}
-          </button>
-        </Notice>
+      <Show when={!updateReady()}>
+        <InstallBanner />
       </Show>
     </>
   );

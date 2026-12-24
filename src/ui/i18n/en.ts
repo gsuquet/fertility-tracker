@@ -486,6 +486,7 @@ export const en = {
     themeNote: 'Stamp colors keep the same meaning in every theme.',
     version: 'Version {version} · {date}',
     whatsNew: 'What is new',
+    goodToKnow: 'Good to know',
     releaseNotes: [
       'An app lock with a passcode that encrypts your chart in this browser, and locks when nobody uses the app',
       'Unlock with Face ID or a fingerprint',
@@ -493,7 +494,9 @@ export const en = {
       'Insights as numbers and small charts',
       'Undo after you save or delete a day',
       'Automatic backups kept in this browser, and the sync activity',
+      'A message on each main screen when a new version is ready',
       'Today no longer stops when you open a day without a log just before a new cycle',
+      'A Reload button when your sign-in expires during an invitation',
     ],
     disclaimer:
       'Not a medical device. The app applies the CrMS charting rules to your observations. It never predicts fertile days from the calendar. Use it with a certified FertilityCare Practitioner.',
@@ -545,6 +548,8 @@ export const en = {
       failed: 'The check failed. Check your connection and try again.',
       unavailable: 'Updates are not available in this browser.',
       ready: 'A new version is ready.',
+      unsaved:
+        'A new version is ready, but the browser could not save your last changes. Back up your data before you reload.',
       reload: 'Reload to update',
     },
     export: {
@@ -826,6 +831,7 @@ export const en = {
     backupOld: 'Your last backup is more than {days} days old. Download a new one to keep a copy.',
     backUpNow: 'Back up now',
     later: 'Later',
+    updateClose: 'Close the update message',
     updateReady: 'A new version is ready.',
     reload: 'Reload',
   },
