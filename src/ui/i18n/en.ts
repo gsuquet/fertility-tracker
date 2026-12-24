@@ -699,8 +699,6 @@ export const en = {
     joinConfirm: 'Does the other device show the same code?',
     joinDone: 'This device now syncs.',
     alreadySynced: 'This device already syncs. Turn off sync on this device first.',
-    undoFirst: 'Click Undo or Delete the copy first, then open the link again.',
-    undoFirstShort: 'Click Undo or Delete the copy first.',
     expired: 'This invitation expired. Make a new invitation.',
     refused: 'The invitation stopped because a message was not valid. Make a new invitation.',
     close: 'Close',

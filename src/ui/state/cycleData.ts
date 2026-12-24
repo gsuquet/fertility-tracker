@@ -8,12 +8,11 @@ import { parseObservationData, serializeObservations } from '../../domain/storag
 import {
   keepOneManualPeak,
   loadStoredState,
-  loadStoredUndo,
   reprocessObservations,
   toObservation,
   writeObservations,
 } from '../../domain/storedObservations';
-import type { DataChange, UndoState } from '../../domain/storedObservations';
+import { undoChange } from '../../domain/undoChange';
 import type { Observation, ObservationInput } from '../../types/crms';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import {
@@ -52,7 +51,6 @@ export function createCycleData() {
   let current = initial.observations;
   const [observations, setObservations] = createSignal(current);
   const [recoveryData, setRecoveryData] = createSignal(initial.recoveryData);
-  const [undo, setUndo] = createSignal<UndoState | null>(loadStoredUndo());
   const [saveFailed, setSaveFailed] = createSignal(false);
   const [lastBackupDate, setLastBackupDate] = createSignal(readStorage(LAST_BACKUP_KEY));
   const [reminderStart, setReminderStart] = createSignal(startReminder(current));
@@ -91,34 +89,28 @@ export function createCycleData() {
     show(list);
   };
 
-  const dismissUndo = () => {
+  /** Saves a change of this device and returns its undo, which keeps the days that change later. */
+  const change = (list: Observation[]) => {
+    // A copy of the days that an earlier version kept: nothing reads it
     removeStorage(UNDO_KEY);
-    setUndo(null);
-  };
-
-  /** Keeps the oldest copy for Undo, then replaces the observations. */
-  const replace = (change: DataChange, list: Observation[]) => {
-    const kept = undo();
-    if (kept) {
-      setUndo({ ...kept, change });
-    } else {
-      const persisted = writeStorage(UNDO_KEY, serializeObservations(current));
-      setUndo({ change, observations: current, persisted });
-    }
-    setChosenCycle(null);
+    const before = current;
     save(reprocessObservations(list));
+    const after = current;
+    return () => save(reprocessObservations(undoChange(before, after, current)));
+  };
+  const replaceAll = (list: Observation[]) => {
+    setChosenCycle(null);
+    return change(list);
   };
 
   onSettled(() => {
     // Another tab saved observations: this tab shows them, and its next sync starts from them
     const onStorage = (event: StorageEvent) => {
-      if (event.key === UNDO_KEY && event.newValue === null) setUndo(null);
       if (event.key !== STORAGE_KEY || event.newValue === null) return;
       checkStoredMark(event.newValue);
       const parsed = parseObservationData(event.newValue);
       // A list with records that this version cannot read stays only in the storage
       if (!parsed || parsed.droppedCount > 0) return;
-      setUndo(null);
       show(reprocessObservations(parsed.observations));
     };
     window.addEventListener('storage', onStorage);
@@ -146,50 +138,31 @@ export function createCycleData() {
     backupReminderStart: reminderStart,
     backupSnoozedUntil: snoozedUntil,
     lastSyncDate,
-    undoChange: () => undo()?.change ?? null,
-    undoPersisted: () => undo()?.persisted ?? true,
 
     saveObservation(input: ObservationInput) {
-      dismissUndo();
       const day = toObservation(input);
       const list = [...current.filter(o => o.date !== day.date), day];
-      save(reprocessObservations(day.isManualPeak ? keepOneManualPeak(list, day.date) : list));
+      return change(day.isManualPeak ? keepOneManualPeak(list, day.date) : list);
     },
-    /** Puts back the days as they were before a save or a delete: Undo in the toast. */
-    restore(list: Observation[]) {
-      dismissUndo();
-      save(reprocessObservations(list));
-    },
-    deleteObservation(id: string) {
-      dismissUndo();
-      save(reprocessObservations(current.filter(o => o.id !== id)));
-    },
+    /** Replaces the days with a copy of the chart. */
+    restore: (list: Observation[]) => change(list),
+    deleteObservation: (id: string) => change(current.filter(o => o.id !== id)),
     exportDataJson: () => serializeObservations(current, 2),
-    importDataJson(text: string, mode: ImportMode = 'replace'): boolean {
+    /** Undefined when the text is not a backup. */
+    importDataJson(text: string, mode: ImportMode = 'replace') {
       const parsed = parseObservationData(text);
-      if (!parsed) return false;
-      if (mode === 'merge') replace('merge', mergeObservations(current, parsed.observations));
-      else replace('import', parsed.observations);
-      return true;
+      if (!parsed) return undefined;
+      const { observations: imported } = parsed;
+      return replaceAll(mode === 'merge' ? mergeObservations(current, imported) : imported);
     },
-    loadDemoData: () => replace('demo', buildDemoObservations(getTodayStr())),
-    /** Deletes the days and keeps no copy of them. The caller holds the days for Undo. */
+    loadDemoData: () => replaceAll(buildDemoObservations(getTodayStr())),
+    /** Deletes the days. Only the undo that it returns keeps them, in memory. */
     clearAllData() {
-      dismissUndo();
-      setChosenCycle(null);
-      save([]);
       removeStorage(RECOVERY_KEY);
       removeStorage(LOG_DRAFT_KEY);
       setRecoveryData(null);
+      return replaceAll([]);
     },
-    undoLastChange() {
-      const kept = undo();
-      if (!kept) return;
-      setChosenCycle(null);
-      save(reprocessObservations(kept.observations));
-      dismissUndo();
-    },
-    dismissUndo,
     dismissRecovery() {
       if (initial.recoveryKept) removeStorage(RECOVERY_KEY);
       setRecoveryData(null);
@@ -210,7 +183,7 @@ export function createCycleData() {
       setLastSyncDate(today);
     },
     /** Replaces the observations with a sync result. False when the browser refused the write. */
-    applySyncedObservations(inputs: ObservationInput[], changed: boolean): boolean {
+    applySyncedObservations(inputs: ObservationInput[]): boolean {
       // Each date keeps the id of its observation on this device
       const idOf = new Map(current.map(o => [o.date, o.id]));
       const list = reprocessObservations(
@@ -222,8 +195,6 @@ export function createCycleData() {
         setSaveFailed(true);
         return false;
       }
-      // A remote change makes the undo copy old: Undo must not bring it back over the change
-      if (changed) dismissUndo();
       show(list);
       return true;
     },

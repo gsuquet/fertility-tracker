@@ -13,11 +13,7 @@ import {
   STORAGE_OBSERVATIONS_MARK_KEY as MARK_KEY,
   STORAGE_RECOVERY_KEY as RECOVERY_KEY,
   STORAGE_SYNC_STATE_KEY as SYNC_STATE_KEY,
-  STORAGE_UNDO_KEY as UNDO_KEY,
 } from '../utils/storageKeys';
-
-/** A change that replaced the observations and that the saved copy can undo. */
-export type DataChange = 'demo' | 'import' | 'merge' | 'earlier';
 
 export const reprocessObservations = (rawObs: Observation[]): Observation[] => {
   const groupedCycles = groupObservationsIntoCycles(rawObs);
@@ -128,16 +124,4 @@ export const writeObservations = (text: string): boolean => {
   if (!writeStorage(STORAGE_KEY, text)) return false;
   writeStorage(MARK_KEY, markOf(text));
   return true;
-};
-
-export interface UndoState {
-  change: DataChange;
-  observations: Observation[];
-  persisted: boolean;
-}
-
-/** Reads the copy that an earlier session kept before a replacing change. */
-export const loadStoredUndo = (): UndoState | null => {
-  const saved = parseObservationData(readStorage(UNDO_KEY) ?? 'null');
-  return saved ? { change: 'earlier', observations: saved.observations, persisted: true } : null;
 };

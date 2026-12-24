@@ -8,6 +8,7 @@ The application keeps all the data in `localStorage`. It sends no data to a serv
 
 - **Delete all data** removes the observations, the recovery copy and the automatic copies. The Undo of its toast keeps the days in memory only.
 - On a device that syncs and can change the chart, **Delete all data** asks where to delete. Read [Delete all data on a synced device](sync-rules.md#delete-all-data-on-a-synced-device).
+- `fertility_care_observations_undo` is a copy of the observations that versions before 2.3.1 wrote before a restore or the demo. The application no longer reads it, and removes it at the next change of the observations.
 - **Erase this device** removes each key of `storageKeys.ts`, the kept invitation in `sessionStorage` and the IndexedDB database `fertility-tracker-sync`.
 
 ## App lock

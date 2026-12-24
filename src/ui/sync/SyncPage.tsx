@@ -14,7 +14,6 @@ import type { SyncServices } from '../state/sync';
 import { ConflictsDialog, InviteDialog, JoinDialog } from './flows';
 import { EntryDialog, RecoveryCodeDialog } from './parts';
 
-type Failure = SyncFailure | 'undoFirstShort';
 type Dialog =
   | 'name'
   | 'recover'
@@ -58,11 +57,11 @@ export function lastSyncText(
  * page. The record loads when the page opens.
  */
 function useSyncPanel() {
-  const { i18n, sync, sharedChart, data } = useApp();
+  const { i18n, sync, sharedChart } = useApp();
   const [record, setRecord] = createSignal<DeviceRecord | null | undefined>(undefined);
   const [blocked, setBlocked] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
-  const [failure, setFailure] = createSignal<Failure | null>(null);
+  const [failure, setFailure] = createSignal<SyncFailure | null>(null);
   const [failureCode, setFailureCode] = createSignal<string | null>(null);
   const [dialog, setDialog] = createSignal<Dialog | null>(null);
   const [members, setMembers] = createSignal<DeviceEntry[] | null>(null);
@@ -139,10 +138,7 @@ function useSyncPanel() {
       setDialog(next);
     },
     turnOn: (name: string) => run(() => sharedChart.turnOn(name)),
-    recover: (typed: string, name: string) => {
-      if (data.undoChange() !== null) return setFailure('undoFirstShort');
-      return run(() => sharedChart.recover(typed, name), true);
-    },
+    recover: (typed: string, name: string) => run(() => sharedChart.recover(typed, name), true),
     newCode: () =>
       run(async () => {
         const made = await sync.withSync(async ({ relay, keyStore }) => {
@@ -302,7 +298,7 @@ function Dialogs(props: { panel: Panel }) {
           action={s().recoverAction}
           withName
           working={p.busy()}
-          error={p.failure() ? s()[p.failure() as Failure] : null}
+          error={p.failure() ? s()[p.failure() as SyncFailure] : null}
           onSubmit={(code, name) => void p.recover(code, name)}
           onCancel={close}
         />

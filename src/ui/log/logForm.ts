@@ -128,9 +128,7 @@ export function createLogForm(date: () => string, data: CycleData) {
     peak: () => update({ isManualPeak: !fields().isManualPeak }),
     cycleStart: (isCycleStart: boolean) => update({ isCycleStart }),
     notes: (notes: string) => update({ notes }),
-    save() {
-      data.saveObservation(input());
-    },
+    save: () => data.saveObservation(input()),
     /** The day of the form, not saved. */
     draft: () => toObservation(input()),
     /** Puts a day in the form without saving it. */

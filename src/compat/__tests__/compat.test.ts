@@ -79,7 +79,7 @@ describe('data of version 1.70.3', () => {
     name => {
       localStorage.clear();
       const [data, dispose] = createRoot(dispose => [createCycleData(), dispose] as const);
-      expect(data.importDataJson(fixture(name), 'replace')).toBe(true);
+      expect(data.importDataJson(fixture(name), 'replace')).toBeDefined();
       flush();
       expect(localStorage.getItem(STORAGE_OBSERVATIONS_KEY)).toBe(fixture('storage-v0.json'));
       expect(data.exportDataJson()).toBe(fixture('backup.ftbackup'));

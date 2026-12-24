@@ -111,15 +111,15 @@ describe('a day that is typed but not saved', () => {
     app.nav.openLog(yesterday);
     flush();
     await userEvent.type(notes(), 'typing');
-    app.data.applySyncedObservations([{ date: yesterday, bleeding: 'H' }], false);
+    app.data.applySyncedObservations([{ date: yesterday, bleeding: 'H' }]);
     flush();
     expect(notes()).toHaveValue('typing');
     // Another device changed the day: the form shows the new day
-    app.data.applySyncedObservations([{ date: yesterday, bleeding: 'L' }], true);
+    app.data.applySyncedObservations([{ date: yesterday, bleeding: 'L' }]);
     flush();
     expect(notes()).toHaveValue('');
     expect(code()).toHaveValue('L');
-    app.data.applySyncedObservations([], true);
+    app.data.applySyncedObservations([]);
     flush();
     expect(code()).toHaveValue('');
   });

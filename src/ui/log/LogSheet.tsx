@@ -35,18 +35,16 @@ export function LogSheet(props: { date: string }) {
       document.getElementById('cycle-start')?.focus();
       return;
     }
-    const before = data.observations();
-    form.save();
+    const undo = form.save();
     haptic('success');
     nav.closeLog();
     nav.select(props.date);
-    nav.showToast(i18n.format(t().saved, { date: short() }), () => data.restore(before));
+    nav.showToast(i18n.format(t().saved, { date: short() }), undo);
   };
   const remove = () => {
-    const before = data.observations();
-    data.deleteObservation((form.saved() as Observation).id);
+    const undo = data.deleteObservation((form.saved() as Observation).id);
     nav.closeLog();
-    nav.showToast(i18n.format(t().deleted, { date: short() }), () => data.restore(before));
+    nav.showToast(i18n.format(t().deleted, { date: short() }), undo);
   };
 
   onSettled(() => {

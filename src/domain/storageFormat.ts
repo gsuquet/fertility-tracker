@@ -5,7 +5,7 @@ import { validateObservation } from './dataValidator';
 /**
  * The newest stored observation format that the app reads. Version 0 is a bare JSON array.
  * Version 1 is `{ schemaVersion: 1, observations: [...] }`.
- * The browser storage, the undo copy and the backup file use the same format.
+ * The browser storage and the backup file use the same format.
  */
 export const STORAGE_SCHEMA_VERSION = 1;
 
