@@ -1,0 +1,169 @@
+import type { Cycle, Observation, StampType } from '../types/crms';
+import { addDays, getDaysDifference } from '../utils/dateUtils';
+import { getCycleEndDate } from './cycleBoundaryDetector';
+import { showsEmptyStamp } from './stampCalculator';
+
+/** The stamp of a day: a stamp type, `empty` for a day without a code, `none` for no observation. */
+export type StampKind = StampType | 'empty' | 'none';
+
+export type Phase =
+  'none' | 'nocode' | 'bleed' | 'peak' | 'fertile' | 'count' | 'yellow' | 'post' | 'dry';
+
+/** What every view shows of a date. */
+export interface Day {
+  date: string;
+  obs: Observation | undefined;
+  kind: StampKind;
+  phase: Phase;
+  /** 1, 2 or 3 in the count of three. */
+  count: number | null;
+}
+
+export interface CycleDay extends Day {
+  cycleDay: number;
+}
+
+/** A cycle with its place in the chart. */
+export interface NumberedCycle {
+  cycle: Cycle;
+  /** 1 for the oldest cycle. */
+  number: number;
+  isLatest: boolean;
+  /** The first day of the next cycle. The latest cycle has none. */
+  nextStart: string | undefined;
+  peakDate: string | undefined;
+}
+
+export interface CycleSpan {
+  start: string;
+  end: string;
+  /** The days from the start to the end, both included. */
+  length: number;
+}
+
+export interface CycleDays extends CycleSpan {
+  /** One entry for each date of the span, also for the dates without an observation. */
+  days: CycleDay[];
+  peak: CycleDay | undefined;
+}
+
+/** Days in a row with the same key, from one cycle day to another, both included. */
+export interface Run<K> {
+  key: K;
+  from: number;
+  to: number;
+}
+
+export const peakOf = (cycle: Cycle) => cycle.observations.find(o => o.isPeakDay);
+
+const stampKindOf = (obs: Observation | undefined): StampKind =>
+  !obs ? 'none' : showsEmptyStamp(obs) ? 'empty' : obs.stamp;
+
+function phaseOf(
+  obs: Observation | undefined,
+  kind: StampKind,
+  peakDate: string | undefined
+): Phase {
+  if (!obs) return 'none';
+  if (obs.isPeakDay) return 'peak';
+  if (kind === 'empty') return 'nocode';
+  if (kind === 'RED') return 'bleed';
+  if (kind === 'WHITE_BABY') return 'fertile';
+  if (kind === 'YELLOW') return 'yellow';
+  if (kind.startsWith('LIGHT_GREEN')) return 'count';
+  return peakDate && obs.date > peakDate ? 'post' : 'dry';
+}
+
+export function dayOf(
+  date: string,
+  obs: Observation | undefined,
+  peakDate: string | undefined
+): Day {
+  const kind = stampKindOf(obs);
+  return {
+    date,
+    obs,
+    kind,
+    phase: phaseOf(obs, kind, peakDate),
+    count: kind.startsWith('LIGHT_GREEN') ? Number(kind.slice(-1)) : null,
+  };
+}
+
+const numbered = (cycles: Cycle[], cycle: Cycle, index: number): NumberedCycle => ({
+  cycle,
+  number: cycles.length - index,
+  isLatest: index === 0,
+  nextStart: cycles[index - 1]?.startDate,
+  peakDate: peakOf(cycle)?.date,
+});
+
+/** The cycles with their numbers. They come newest first, and stay in that order. */
+export const numberCycles = (cycles: Cycle[]): NumberedCycle[] =>
+  cycles.map((cycle, index) => numbered(cycles, cycle, index));
+
+/** The cycle that holds a date. The cycles come newest first. */
+export function cycleOn(cycles: Cycle[], date: string): NumberedCycle | null {
+  const index = cycles.findIndex(c => c.startDate <= date);
+  const cycle = cycles[index];
+  return cycle ? numbered(cycles, cycle, index) : null;
+}
+
+export const cycleDayOf = (cycle: Cycle, date: string) =>
+  getDaysDifference(cycle.startDate, date) + 1;
+
+const spanUntil = (cycle: Cycle, end: string): CycleSpan => ({
+  start: cycle.startDate,
+  end,
+  length: cycleDayOf(cycle, end),
+});
+
+/** The span of a cycle in the printout: it ends at the last observation. */
+export function loggedSpan(cycle: Cycle): CycleSpan {
+  const span = spanUntil(cycle, getCycleEndDate(cycle));
+  return cycle.observations.length ? span : { ...span, length: 0 };
+}
+
+/**
+ * The span of a cycle on the screen: the current cycle continues until today. A completed cycle can
+ * have days without an observation at its end. When `reach` is one of them, the span has them all.
+ */
+export function shownSpan(
+  { cycle, isLatest, nextStart }: NumberedCycle,
+  today: string,
+  reach?: string
+): CycleSpan {
+  const span = isLatest ? spanUntil(cycle, today) : loggedSpan(cycle);
+  if (!reach || reach <= span.end) return span;
+  return spanUntil(cycle, nextStart ? addDays(nextStart, -1) : reach);
+}
+
+/** The first `length` days of a cycle. */
+export function firstDays(cycle: Cycle, length: number): CycleDay[] {
+  const byDate = new Map(cycle.observations.map(o => [o.date, o]));
+  const peakDate = peakOf(cycle)?.date;
+  return Array.from({ length }, (_, index) => {
+    const date = addDays(cycle.startDate, index);
+    return { ...dayOf(date, byDate.get(date), peakDate), cycleDay: index + 1 };
+  });
+}
+
+/** The days of a cycle, as the chart, the ring and the insights show them. */
+export function daysOfCycle(cycle: NumberedCycle, today: string, reach?: string): CycleDays {
+  const span = shownSpan(cycle, today, reach);
+  const days = firstDays(cycle.cycle, span.length);
+  return { ...span, days, peak: days.find(day => day.phase === 'peak') };
+}
+
+/** Joins the runs that follow each other with the same key. */
+export function joinRuns<K>(runs: Run<K>[]): Run<K>[] {
+  const joined: Run<K>[] = [];
+  for (const run of runs) {
+    const last = joined.at(-1);
+    if (last && last.key === run.key) last.to = run.to;
+    else joined.push({ ...run });
+  }
+  return joined;
+}
+
+export const runsOf = <K>(days: CycleDay[], keyOf: (day: CycleDay) => K): Run<K>[] =>
+  joinRuns(days.map(day => ({ key: keyOf(day), from: day.cycleDay, to: day.cycleDay })));

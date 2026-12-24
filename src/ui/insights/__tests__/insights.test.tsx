@@ -64,9 +64,9 @@ describe('insightsModel', () => {
     const [, second] = summarizeCycles(toCycles(), today);
     const spans = spansOf(second!);
     expect(spans.slice(0, 3)).toEqual([
-      { phase: 'bleed', from: 1, to: 1 },
-      { phase: 'fertile', from: 2, to: 2 },
-      { phase: 'peak', from: 3, to: 3 },
+      { key: 'bleed', from: 1, to: 1 },
+      { key: 'fertile', from: 2, to: 2 },
+      { key: 'peak', from: 3, to: 3 },
     ]);
     const bars = barsOf(second!);
     expect(bars.slice(0, 5).map(b => [b.score, b.labelled, b.peak])).toEqual([

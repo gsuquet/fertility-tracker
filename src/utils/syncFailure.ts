@@ -41,13 +41,17 @@ export const STORAGE_BLOCKED = 'StorageBlocked';
 export const isStorageBlocked = (error: unknown): boolean =>
   error instanceof Error && error.name === STORAGE_BLOCKED;
 
-/** True when the error tells that the device is no longer in the vault: removed, or no vault. */
+/**
+ * True when the error tells that the device is no longer in the vault: removed, or no vault. A 401
+ * of Cloudflare Access (`access`) comes before the vault, and tells nothing about the device.
+ */
 export const isOutOfVault = (error: unknown): boolean => {
   if (!(error instanceof Error) || error.name !== 'VaultError') return false;
   const { reason, detail } = error as VaultError;
   return (
     reason === 'removed' ||
-    (reason === 'relay' && (detail?.status === 401 || detail?.status === 404))
+    (reason === 'relay' &&
+      ((detail?.status === 401 && detail.error !== 'access') || detail?.status === 404))
   );
 };
 

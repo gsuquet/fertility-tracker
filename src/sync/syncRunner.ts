@@ -28,7 +28,7 @@ import {
   STORAGE_SYNC_CONFLICTS_KEY,
   STORAGE_SYNC_STATE_KEY,
 } from '../utils/storageKeys';
-import { checkStoredMark, distrustCount } from '../utils/syncTrust';
+import { distrustCount, trustStoredList } from '../utils/syncTrust';
 import { VaultError, openSession, renewToken, vaultStoreOf } from './deviceVault';
 import type { DeviceRecord, KeyStore } from './keyStore';
 import type { RelayClient } from './relayClient';
@@ -143,7 +143,7 @@ async function syncList(input: RunInput, record: DeviceRecord): Promise<SyncRepo
   const reason = skipReason(store);
   if (reason) return { status: 'skipped', reason };
   // A version without the sync wrote the list: the sync starts again as a first sync
-  checkStoredMark(readStorage(STORAGE_OBSERVATIONS_KEY));
+  trustStoredList();
   const trust = distrustCount();
   const sent = store.observations();
   const stored = parseSyncState(readStorage(STORAGE_SYNC_STATE_KEY));

@@ -2,14 +2,8 @@ import { For, Match, Show, Switch, createSignal, onSettled } from 'solid-js';
 import type { ActivityEntry } from '../../domain/sync/activity';
 import type { DeviceRecord } from '../../sync/keyStore';
 import type { DeviceEntry } from '../../sync/membership';
-import { readStorage, removeStorage } from '../../utils/storage';
-import {
-  STORAGE_LAST_SYNC_AT_KEY,
-  STORAGE_SHARED_CHART_KEY,
-  STORAGE_SHARED_READ_KEY,
-  STORAGE_SYNC_CONFLICTS_KEY,
-  STORAGE_SYNC_STATE_KEY,
-} from '../../utils/storageKeys';
+import { readStorage } from '../../utils/storage';
+import { STORAGE_SHARED_READ_KEY } from '../../utils/storageKeys';
 import { signInAgain } from '../../utils/signIn';
 import { failureCodeOf, failureOf, isStale, isStorageBlocked } from '../../utils/syncFailure';
 import type { SyncFailure } from '../../utils/syncFailure';
@@ -81,21 +75,6 @@ function useSyncPanel() {
       .services()
       .then(({ keyStore }) => keyStore.load())
       .then(setRecord);
-
-  /** Removes the sync values of this device. Its own observations stay. */
-  const forgetSync = () => {
-    for (const key of [
-      STORAGE_SYNC_STATE_KEY,
-      STORAGE_SYNC_CONFLICTS_KEY,
-      STORAGE_SHARED_CHART_KEY,
-      STORAGE_SHARED_READ_KEY,
-      STORAGE_LAST_SYNC_AT_KEY,
-    ]) {
-      removeStorage(key);
-    }
-    sync.log({ kind: 'left' });
-    return { record: null };
-  };
 
   /** Runs an action, then shows the new record and the new recovery code. */
   const run = async (
@@ -194,13 +173,15 @@ function useSyncPanel() {
     turnOff: () =>
       run(async ({ keyStore }) => {
         await keyStore.clear();
-        return forgetSync();
+        sync.forget();
+        return { record: null };
       }),
     deleteShared: () =>
       run(async ({ relay, keyStore }) => {
         const { deleteSharedVault } = await import('../../sync/membership');
         await deleteSharedVault(relay, keyStore, (await keyStore.load()) as DeviceRecord);
-        return forgetSync();
+        sync.forget();
+        return { record: null };
       }),
     remove: (member: DeviceEntry) =>
       loadMembers(async ({ relay, keyStore }, current) => {
