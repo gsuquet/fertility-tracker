@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { takeSnapshot } from '../../../domain/autoBackup';
 import { serializeObservations } from '../../../domain/storageFormat';
 import { writeObservations } from '../../../domain/storedObservations';
 import { createVault, vaultStoreOf } from '../../../sync/deviceVault';
@@ -15,6 +16,7 @@ import {
   STORAGE_LAST_SYNC_AT_KEY,
   STORAGE_LAST_SYNC_KEY,
   STORAGE_OBSERVATIONS_KEY,
+  STORAGE_SNAPSHOTS_KEY,
   STORAGE_SYNC_STATE_KEY,
 } from '../../../utils/storageKeys';
 import { Shell } from '../../app/Shell';
@@ -133,7 +135,7 @@ describe('Delete all data on a synced device', () => {
     const app = await openSynced(relay, keyStore);
     failWhen(() => true);
     click('Delete on this device only');
-    await refusal('Nothing was deleted. No connection.');
+    await refusal('No day was deleted or replaced. No connection.');
     expect(app.data.observations()).toHaveLength(2);
     expect(await keyStore.load()).not.toBeNull();
     failWhen(null);
@@ -335,5 +337,137 @@ describe('Delete all data on a synced device', () => {
     const reader = await joinMember(relay, keyStore, 'reader');
     await openSynced(relay, reader.keyStore);
     expect(within(question()).getByRole('button', { name: 'Delete all' })).toBeInTheDocument();
+  });
+});
+
+describe('Replace on a synced device', () => {
+  const other = { id: 'c', date: addDays(today, -5), bleeding: 'M' as const };
+  const file = serializeObservations([other] as unknown as Observation[]);
+
+  /** Opens the backup file on the restore page, and chooses Replace. */
+  const replaceWithFile = async (app: ReturnType<typeof open>) => {
+    click('Cancel');
+    app.nav.openSettings('restore');
+    flush();
+    fireEvent.change(screen.getByLabelText('Choose a file'), {
+      target: { files: [new File([file], 'b.ftbackup')] },
+    });
+    await until(() => screen.getByRole('radio', { name: /Replace my chart/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Replace my chart/ }));
+    flush();
+    click('Restore');
+    await until(() => expect(question()).toHaveTextContent('Your chart (2 observations)'));
+  };
+  it('replaces on all devices with a backup file', async () => {
+    const { relay, keyStore, shared } = await owner();
+    const app = await openSynced(relay, keyStore);
+    await replaceWithFile(app);
+    click('Cancel');
+    expect(app.data.observations()).toHaveLength(2);
+    click('Restore');
+    await until(() => expect(question()).toBeInTheDocument());
+    click('Replace on all devices');
+    await until(() => expect(app.data.observations().map(o => o.date)).toEqual([other.date]));
+    await app.sync.syncNow();
+    expect(await shared()).toBe(1);
+    expect(await keyStore.load()).not.toBeNull();
+  });
+
+  it('replaces on this device only: the vault keeps its days', async () => {
+    const { relay, keyStore, shared } = await owner();
+    const app = await openSynced(relay, keyStore);
+    await replaceWithFile(app);
+    click('Replace on this device only');
+    await until(() => expect(app.data.observations().map(o => o.date)).toEqual([other.date]));
+    expect(await keyStore.load()).toBeNull();
+    expect(await shared()).toBe(2);
+  });
+
+  it('asks nothing to add the days of a file', async () => {
+    const { relay, keyStore } = await owner();
+    const app = await openSynced(relay, keyStore);
+    click('Cancel');
+    app.nav.openSettings('restore');
+    flush();
+    fireEvent.change(screen.getByLabelText('Choose a file'), {
+      target: { files: [new File([file], 'b.ftbackup')] },
+    });
+    await until(() => screen.getByRole('radio', { name: /Add to my chart/ }));
+    click('Restore');
+    await until(() => expect(app.data.observations()).toHaveLength(3));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  const storeCopy = () =>
+    localStorage.setItem(
+      STORAGE_SNAPSHOTS_KEY,
+      JSON.stringify([takeSnapshot([other] as unknown as Observation[], addDays(today, -1))])
+    );
+  const askCopy = async (app: ReturnType<typeof open>) => {
+    app.nav.openSettings('backup');
+    flush();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Restore the copy from/ }).at(-1) as Element
+    );
+    await until(() => expect(question()).toHaveTextContent('replaced by this copy'));
+  };
+
+  it('asks where to restore an automatic copy', async () => {
+    storeCopy();
+    const { relay, keyStore, shared } = await owner();
+    const app = await openSynced(relay, keyStore);
+    click('Cancel');
+    await askCopy(app);
+    click('Cancel');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await askCopy(app);
+    click('Replace on this device only');
+    await until(() => expect(app.data.observations().map(o => o.date)).toEqual([other.date]));
+    expect(await shared()).toBe(2);
+  });
+
+  it('asks where to restore a copy when another tab turns on the sync during the question', async () => {
+    storeCopy();
+    const harness = createRelayHarness();
+    const keyStore = createMemoryKeyStore();
+    storeObservations(days);
+    const app = open(harness.relay, keyStore);
+    await until(() => expect(app.sync.hasRecord()).toBe(false));
+    await askCopy(app);
+    await createVault(harness.relay, keyStore, 'Phone');
+    click('Restore', question());
+    await until(() => screen.getByRole('button', { name: 'Replace on all devices' }));
+    expect(app.data.observations()).toHaveLength(2);
+  });
+
+  it('restores a copy one time at a double tap, so that Undo brings the days back', async () => {
+    storeCopy();
+    storeObservations(days);
+    const app = open(createRelayHarness().relay, {
+      ...createMemoryKeyStore(),
+      load: () => new Promise(resolve => setTimeout(() => resolve(null), 30)),
+    });
+    await askCopy(app);
+    click('Restore', question());
+    click('Restore', question());
+    await until(() => expect(app.data.observations()).toHaveLength(1));
+    await new Promise(resolve => setTimeout(resolve, 60));
+    click('Undo');
+    expect(app.data.observations()).toHaveLength(2);
+  });
+
+  it('drops the question, also while it works, when another backup file opens', async () => {
+    const { relay, keyStore } = await owner();
+    const app = await openSynced(relay, keyStore);
+    await replaceWithFile(app);
+    localStorage.removeItem(STORAGE_SYNC_STATE_KEY);
+    click('Replace on all devices');
+    fireEvent.change(screen.getByLabelText('Choose another file'), {
+      target: { files: [new File(['[]'], 'c.ftbackup')] },
+    });
+    await until(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await app.sync.syncNow();
+    flush();
+    expect(app.data.observations()).toHaveLength(2);
   });
 });

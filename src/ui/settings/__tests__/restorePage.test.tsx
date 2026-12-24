@@ -30,7 +30,12 @@ const day = (date: string, extra: Partial<Observation> = {}) =>
 const fileText = serializeObservations([day(at(-3)), day(at(-2)), day(at(-1))]);
 
 const openRestore = () => {
-  const view = renderWithApp(() => <Shell />);
+  // Without the sync code, the device counts as a device that does not sync
+  const view = renderWithApp(
+    () => <Shell />,
+    {},
+    () => Promise.reject(new Error('offline'))
+  );
   view.app.nav.openSettings('restore');
   flush();
   return view;
@@ -90,8 +95,10 @@ describe('RestorePage', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Replace my chart/ }));
     flush();
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
-    flush();
-    expect(app.data.observations()).toHaveLength(3);
+    await vi.waitFor(() => {
+      flush();
+      expect(app.data.observations()).toHaveLength(3);
+    });
   });
 
   it('tells about an empty file and the records it could not read', async () => {
