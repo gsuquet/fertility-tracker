@@ -403,9 +403,9 @@ export const fr: Dictionary = {
       on: 'Le verrou est activé. Votre tableau est chiffré dans ce navigateur.',
       after: 'Verrouiller après',
       afterOptions: {
-        1: '1 minute en arrière-plan',
-        5: '5 minutes en arrière-plan',
-        15: '15 minutes en arrière-plan',
+        1: '1 minute sans utilisation',
+        5: '5 minutes sans utilisation',
+        15: '15 minutes sans utilisation',
       },
       lockNow: 'Verrouiller maintenant',
       turnOff: 'Désactiver le verrou',
@@ -490,7 +490,7 @@ export const fr: Dictionary = {
     version: 'Version {version} · {date}',
     whatsNew: 'Nouveautés',
     releaseNotes: [
-      'Un verrou avec un code, qui chiffre votre tableau dans ce navigateur',
+      'Un verrou avec un code, qui chiffre votre tableau dans ce navigateur et se ferme quand personne n’utilise l’application',
       'Déverrouiller avec Face ID ou une empreinte',
       'Un écran Aujourd’hui plus simple, avec le code du jour d’abord et un anneau pour tout le cycle',
       'Les analyses en chiffres et en petits graphiques',
