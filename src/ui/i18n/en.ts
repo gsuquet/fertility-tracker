@@ -489,6 +489,7 @@ export const en = {
       'Insights as numbers and small charts',
       'Undo after you save or delete a day',
       'Automatic backups kept in this browser, and the sync activity',
+      'Today no longer stops when you open a day without a log just before a new cycle',
     ],
     disclaimer:
       'Not a medical device. The app applies the CrMS charting rules to your observations. It never predicts fertile days from the calendar. Use it with a certified FertilityCare Practitioner.',

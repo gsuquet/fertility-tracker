@@ -505,6 +505,7 @@ export const fr: Dictionary = {
       'Les analyses en chiffres et en petits graphiques',
       'Annuler après avoir enregistré ou supprimé un jour',
       'Des sauvegardes automatiques gardées dans ce navigateur, et l’activité de synchronisation',
+      'Aujourd’hui ne se bloque plus quand vous ouvrez un jour non noté juste avant un nouveau cycle',
     ],
     disclaimer:
       'Ce n’est pas un dispositif médical. L’app applique les règles de notation du CrMS à vos observations. Elle ne prédit jamais les jours fertiles d’après le calendrier. À utiliser avec une praticienne FertilityCare certifiée.',
