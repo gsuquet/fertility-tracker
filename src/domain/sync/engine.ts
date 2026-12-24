@@ -7,6 +7,7 @@ import { isUserObservation } from '../backupReminder';
 import { receiveClock, zeroClock } from './clock';
 import type { Clock } from './clock';
 import { dayKey, toSyncDay } from './canonical';
+import { cycleOfDates } from './cycles';
 import { firstSyncDays } from './localChanges';
 import { mergeDays } from './merge';
 import type { SyncConflict } from './merge';
@@ -63,6 +64,8 @@ export type SyncResult =
       conflicts: SyncConflict[];
       /** The dates where the merge changes the day or the manual Peak Day on the device. */
       changedDates: string[];
+      /** The dates where the merge cleared a manual Peak Day, because it lost to another one. */
+      displacedPeaks: string[];
     };
 
 export type SyncedResult = Extract<SyncResult, { status: 'synced' }>;
@@ -125,6 +128,7 @@ export async function syncOnce(input: SyncInput): Promise<SyncResult> {
       observations: toObservationInputs(merged.days),
       conflicts: merged.conflicts,
       changedDates: merged.changedDates,
+      displacedPeaks: merged.displacedPeaks,
     };
   }
   return { status: 'busy', state };
@@ -144,11 +148,26 @@ export function sameUserDays(a: Observation[], b: Observation[]): boolean {
   return first.size === second.size && [...first].every(([date, key]) => second.get(date) === key);
 }
 
+/** Gives the manual Peak Day back to the dates whose cycle has none now, the later date first. */
+function giveBackPeaks(observations: ObservationInput[], dates: string[]): void {
+  const live = observations.map(o => ({ date: o.date as string, day: toSyncDay(o) }));
+  const cycleOf = cycleOfDates(live);
+  const cycleOfDay = (o: ObservationInput) => cycleOf.get(o.date as string);
+  const taken = new Set(observations.filter(o => o.isManualPeak).map(cycleOfDay));
+  for (const [index, o] of [...observations.entries()].reverse()) {
+    if (!dates.includes(o.date as string) || taken.has(cycleOfDay(o))) continue;
+    observations[index] = { ...o, isManualPeak: true };
+    taken.add(cycleOfDay(o));
+  }
+}
+
 /**
  * Keeps the changes that the user made while the engine waited for the vault store. `sent` is the
  * list that the sync received, and `current` is the list now. Each date that changed between the
  * two keeps its current version. When the merge also changed that date, the merged version goes
- * to the conflicts. The application then saves the observations and the state of the result.
+ * to the conflicts. A manual Peak Day that lost to another one of its cycle comes back when the
+ * changes took the other one away or split the cycle. The application then saves the observations
+ * and the state of the result.
  */
 export function keepEditsDuringSync(
   result: SyncedResult,
@@ -172,5 +191,9 @@ export function keepEditsDuringSync(
     ...result.observations.filter(o => !edited.has(o.date as string)),
     ...current.filter(o => isUserObservation(o) && edited.has(o.date)),
   ].sort((a, b) => (a.date as string).localeCompare(b.date as string));
+  giveBackPeaks(
+    observations,
+    result.displacedPeaks.filter(date => !edited.has(date))
+  );
   return { observations, conflicts };
 }

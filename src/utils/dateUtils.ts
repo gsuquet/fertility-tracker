@@ -13,12 +13,6 @@ export const getTodayStr = (): string => {
   return `${year}-${month}-${day}`;
 };
 
-/** The date, or today when the date is after today. */
-export const notAfterToday = (dateStr: string): string => {
-  const today = getTodayStr();
-  return dateStr > today ? today : dateStr;
-};
-
 /**
  * Splits a YYYY-MM-DD string into numeric parts. Returns null when a part is missing or not a number.
  */
@@ -72,21 +66,6 @@ export const formatDateDisplay = (
     return d.toLocaleDateString(locale, options);
   } catch (_e) {
     return dateStr;
-  }
-};
-
-/**
- * Formats short day of week (e.g. Mon, Tue / Lun, Mar) for a YYYY-MM-DD string.
- */
-export const formatDayOfWeek = (dateStr: string, locale: string = 'en-US'): string => {
-  try {
-    const parts = parseDateParts(dateStr);
-    if (!parts) return '';
-    const [year, month, day] = parts;
-    const d = new Date(year, month - 1, day);
-    return d.toLocaleDateString(locale, { weekday: 'short' });
-  } catch (_e) {
-    return '';
   }
 };
 

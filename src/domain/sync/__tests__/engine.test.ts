@@ -236,6 +236,122 @@ describe('syncOnce', () => {
     ]);
   });
 
+  describe('with a manual Peak Day that lost to another one of its cycle', () => {
+    const peak = (date: string, extra = {}) =>
+      makeObservation({ date, isManualPeak: true, ...extra });
+    const start = makeObservation({ date: '2026-10-08', bleeding: 'H', isCycleStart: true });
+    const [first, last] = [peak('2026-10-05'), peak('2026-10-12')];
+
+    /** The phone deletes the start between two Peak Days, and the user makes changes meanwhile. */
+    const keep = async (current: Observation[], remote?: Observation[]) => {
+      const store = createMemoryVaultStore();
+      const phone = device('phone', [first, start, last]);
+      const tablet = device('tablet');
+      await phone.sync(store, 1000);
+      await tablet.sync(store, 1000);
+      if (remote) {
+        tablet.observations = remote;
+        await tablet.sync(store, 2000);
+      }
+      const sent = [first, last];
+      const result = synced(
+        await syncOnce({
+          state: stampedState({ state: phone.state, observations: sent }, 3000),
+          store,
+          confirmDeletions: async () => true,
+        })
+      );
+      return keepEditsDuringSync(result, sent, current)
+        .observations.filter(o => o.isManualPeak)
+        .map(o => o.date);
+    };
+
+    it('gives it back when the user splits the cycle or takes the other one away', async () => {
+      expect(await keep([first, start, last])).toEqual(['2026-10-05', '2026-10-12']);
+      expect(await keep([first])).toEqual(['2026-10-05']);
+    });
+
+    it('leaves it out when its cycle still has the other one', async () => {
+      expect(await keep([first, last])).toEqual(['2026-10-12']);
+      const other = makeObservation({ date: '2026-10-20' });
+      expect(await keep([first, last, other])).toEqual(['2026-10-12']);
+    });
+
+    it('gives back the one of another device, also when that device syncs first', async () => {
+      const store = createMemoryVaultStore();
+      const day10 = makeObservation({ date: '2026-10-10' });
+      const plain = makeObservation({ date: '2026-10-12' });
+      const phone = device('phone', [start, day10, plain]);
+      const tablet = device('tablet');
+      await phone.sync(store, 1000);
+      await tablet.sync(store, 1000);
+      tablet.observations = [start, day10, last];
+      await tablet.sync(store, 2000);
+      const sent = [start, peak('2026-10-10'), plain];
+      const result = synced(
+        await syncOnce({
+          state: stampedState({ state: phone.state, observations: sent }, 3000),
+          store,
+          confirmDeletions: async () => true,
+        })
+      );
+      const kept = keepEditsDuringSync(result, sent, [start, day10, plain]);
+      phone.observations = kept.observations.map(input => toObservation('phone', input));
+      phone.state = result.state;
+      for (const [index, each] of [tablet, phone, tablet].entries()) {
+        await each.sync(store, 4000 + index);
+      }
+      for (const { observations } of [phone, tablet]) {
+        expect(observations.filter(o => o.isManualPeak).map(o => o.date)).toEqual(['2026-10-12']);
+      }
+    });
+
+    it('leaves out one that lost earlier on a device that then removed the other one', async () => {
+      const day13 = makeObservation({ date: '2026-10-13' });
+      const plain = makeObservation({ date: '2026-10-12' });
+      const steps: [Observation[], Observation[], Observation[]][] = [
+        // The other device moved the Peak Day, then removed it
+        [
+          [last, day13],
+          [plain, peak('2026-10-13')],
+          [plain, day13],
+        ],
+        // The other device joined two cycles, then removed the Peak Day that won
+        [
+          [first, start, last],
+          [first, last],
+          [makeObservation({ date: '2026-10-05' }), plain],
+        ],
+      ];
+      for (const [list, changed, removed] of steps) {
+        const store = createMemoryVaultStore();
+        const phone = device('phone', list);
+        const tablet = device('tablet');
+        await phone.sync(store, 1000);
+        await tablet.sync(store, 1000);
+        tablet.observations = changed;
+        await tablet.sync(store, 2000);
+        tablet.observations = removed;
+        await tablet.sync(store, 3000);
+        const result = synced(
+          await syncOnce({
+            state: stampedState(phone, 4000),
+            store,
+            confirmDeletions: async () => true,
+          })
+        );
+        const kept = keepEditsDuringSync(result, phone.observations, phone.observations);
+        expect(kept.observations.filter(o => o.isManualPeak)).toEqual([]);
+      }
+    });
+
+    it('leaves it out when the user or another device removed it', async () => {
+      const plain = makeObservation({ date: '2026-10-05' });
+      expect(await keep([plain, start, last])).toEqual(['2026-10-12']);
+      expect(await keep([first, start, last], [plain, start, last])).toEqual(['2026-10-12']);
+    });
+  });
+
   it('stops after the last attempt with the status busy', async () => {
     const store = createMemoryVaultStore();
     const phone = device('phone', [makeObservation({ date: '2026-10-01', stretch: '0' })]);
