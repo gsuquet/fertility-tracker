@@ -205,10 +205,15 @@ function Home() {
     nav.showToast(t().deleted, () => data.restore(before));
   };
   const askDelete = async () => setAsking((await sync.isShared()) ? 'deleteShared' : 'delete');
+  let confirming = false;
   const confirmDelete = async () => {
+    // After a second tap, Undo would bring back the empty chart
+    if (confirming) return;
+    confirming = true;
     // Another tab can turn on the sync while the question shows
     if (await sync.isShared()) setAsking('deleteShared');
     else removeAll();
+    confirming = false;
   };
   const erase = async () => {
     setAsking(null);

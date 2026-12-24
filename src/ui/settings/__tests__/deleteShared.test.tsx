@@ -264,6 +264,38 @@ describe('Delete all data on a synced device', () => {
     expect(app.data.observations()).toHaveLength(2);
   });
 
+  it('deletes one time at a double tap, so that Undo brings the days back', async () => {
+    const keyStore = createMemoryKeyStore();
+    storeObservations(days);
+    const app = open(createRelayHarness().relay, {
+      ...keyStore,
+      load: () => new Promise(resolve => setTimeout(() => resolve(null), 30)),
+    });
+    await ask();
+    click('Delete all');
+    click('Delete all');
+    await until(() => expect(app.data.observations()).toHaveLength(0));
+    await new Promise(resolve => setTimeout(resolve, 60));
+    click('Undo');
+    expect(app.data.observations()).toHaveLength(2);
+  });
+
+  it('syncs first when the first sync did not finish', async () => {
+    const { relay, keyStore, shared, failWhen } = await owner();
+    const app = await openSynced(relay, keyStore);
+    // A first sync that fails keeps the local clocks, without the content of the vault
+    localStorage.removeItem(STORAGE_SYNC_STATE_KEY);
+    failWhen(() => true);
+    await app.sync.syncNow();
+    expect(localStorage.getItem(STORAGE_SYNC_STATE_KEY)).not.toBeNull();
+    failWhen(null);
+    click('Delete on all devices');
+    await until(() => expect(app.data.observations()).toHaveLength(0));
+    await app.sync.syncNow();
+    expect(app.data.observations()).toHaveLength(0);
+    expect(await shared()).toBe(0);
+  });
+
   it('gives a way to sign in again', async () => {
     const { relay, keyStore } = await owner();
     const signedOut = { on: false };

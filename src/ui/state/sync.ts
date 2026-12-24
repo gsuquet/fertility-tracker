@@ -324,11 +324,11 @@ export function createSync(data: SyncData, load: () => Promise<SyncServices> = l
       );
 
   /**
-   * Null when the next sync deletes in the vault the days that this device deletes. Without a sync
-   * state, that sync would be a first sync, and the days of the vault would come back.
+   * Null when the next sync deletes in the vault the days that this device deletes. Without the
+   * vault content of an earlier sync, it would be a first sync, and those days would come back.
    */
   const prepareSharedDelete = async (): Promise<DeleteRefusal | null> =>
-    storedState() ? null : refusalOf(await syncNow());
+    storedState()?.base ? null : refusalOf(await syncNow());
 
   /** True when the last vault content that this device knows has the days of this device. */
   const vaultHasDays = () => {

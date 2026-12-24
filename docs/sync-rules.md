@@ -190,7 +190,7 @@ On an owner device in a vault, **Delete all data** gives two actions. A reader d
 | Another tab saves a day while the device leaves                                       | The device leaves, and no day is deleted. The dialog tells that some days are only here.            |
 | **Else**                                                                              | The device stays in the vault, and no day is deleted. The dialog gives the cause.                   |
 
-- **Delete on all devices** needs a stored sync state. Without it, the next sync is a first sync, and the days of the vault come back. Thus, `prepareSharedDelete()` syncs first. When that sync does not finish, no day is deleted.
+- **Delete on all devices** needs the vault content of an earlier sync, which is the base in the sync state. Without it, the next sync is a first sync, and the days of the vault come back. Thus, `prepareSharedDelete()` syncs first. When that sync does not finish, no day is deleted.
 - A `401` with the error `access` comes from Cloudflare Access, not from the vault. It does not tell that the device is out.
 - The device that leaves makes no new recovery code, because it knows each key that it writes.
 - **Undo** after **Delete on this device only** puts the days back on this device. It does not turn the sync on.
