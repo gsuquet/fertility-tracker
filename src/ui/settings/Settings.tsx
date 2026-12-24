@@ -1,10 +1,9 @@
 import { Match, Show, Switch, createSignal } from 'solid-js';
 import { isBackupDue } from '../../domain/backupReminder';
 import { getTodayStr } from '../../utils/dateUtils';
-import { signInAgain } from '../../utils/signIn';
 import { eraseDevice } from '../../utils/eraseDevice';
 import { useApp } from '../app/context';
-import { Confirm, Dialog } from '../components/Dialog';
+import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { AboutPage, LanguagePage, ThemePage } from './appPages';
 import { BackupPage } from './backupPage';
@@ -16,9 +15,9 @@ import { ExportPage } from './exportPage';
 import { LockPage } from './lockPage';
 import { RestorePage } from './restorePage';
 import { DevicesPage, PartnerPage } from '../sync/SyncPage';
+import { ScopeDialog } from './scopeDialog';
 import { Group, Row, Toggle, useAgo } from './rows';
 import { useLayer } from '../state/history';
-import type { DeleteRefusal } from '../state/sharedChart';
 import './settings.css';
 
 export type SettingsPage =
@@ -100,92 +99,6 @@ function Status() {
         </button>
       </Show>
     </div>
-  );
-}
-
-/** Delete all data on a synced device: on this device only, which leaves the sync, or on all. */
-function DeleteShared(props: { onDelete: () => void; onCancel: () => void }) {
-  const { i18n, data, sharedChart } = useApp();
-  const t = () => i18n.dict().settings;
-  const [working, setWorking] = createSignal(false);
-  const [refusal, setRefusal] = createSignal<DeleteRefusal | null>(null);
-  const cancel = () => {
-    if (!working()) props.onCancel();
-  };
-  const run = async (prepare: () => Promise<DeleteRefusal | null>) => {
-    if (working()) return;
-    setWorking(true);
-    setRefusal(null);
-    const refused = await prepare();
-    setWorking(false);
-    if (refused) setRefusal(refused);
-    else props.onDelete();
-  };
-  const reason = (refused: DeleteRefusal) => {
-    const s = i18n.dict().sync;
-    if ('unsent' in refused) return t().deleteUnsent;
-    return 'held' in refused ? s.held[refused.held] : s[refused.failure];
-  };
-  const signIn = () => {
-    const refused = refusal();
-    return refused !== null && 'failure' in refused && refused.failure === 'signIn';
-  };
-  // The buttons stay enabled for the browser while an action runs, so that the focus stays
-  return (
-    <Dialog
-      labelledBy="delete-shared"
-      describedBy="delete-shared-body"
-      onClose={cancel}
-      class="confirm"
-      role="alertdialog"
-    >
-      <h2 id="delete-shared">{t().deleteAllTitle}</h2>
-      <div id="delete-shared-body">
-        <p>{i18n.format(t().deleteAllBody, { n: data.observations().length })}</p>
-        <p>{t().deleteThisNote}</p>
-        <p>{t().deleteEveryNote}</p>
-      </div>
-      <Show when={refusal()}>
-        {refused => (
-          <p class="settings-delete-refused" role="alert">
-            {`${t().deleteRefused} ${reason(refused())}`}
-          </p>
-        )}
-      </Show>
-      <div class="confirm-actions settings-delete-actions">
-        <Show when={signIn()}>
-          <button type="button" class="button-secondary" onClick={() => signInAgain()}>
-            {i18n.dict().sync.reload}
-          </button>
-        </Show>
-        <button
-          type="button"
-          class="button-danger"
-          aria-disabled={working() ? 'true' : 'false'}
-          onClick={() => void run(sharedChart.leave)}
-        >
-          {working() ? i18n.dict().sync.working : t().deleteThis}
-        </button>
-        <button
-          type="button"
-          class="button-danger"
-          aria-disabled={working() ? 'true' : 'false'}
-          onClick={() => void run(sharedChart.prepareDelete)}
-        >
-          {t().deleteEvery}
-        </button>
-        <button
-          // The dialog opens with the focus on the safe button
-          ref={el => el.setAttribute('autofocus', '')}
-          type="button"
-          class="button-secondary"
-          aria-disabled={working() ? 'true' : 'false'}
-          onClick={cancel}
-        >
-          {i18n.dict().app.cancel}
-        </button>
-      </div>
-    </Dialog>
   );
 }
 
@@ -301,7 +214,13 @@ function Home() {
         />
       </Show>
       <Show when={asking() === 'deleteShared'}>
-        <DeleteShared onDelete={removeAll} onCancel={() => setAsking(null)} />
+        <ScopeDialog
+          title={t().deleteAllTitle}
+          body={i18n.format(t().deleteAllBody, { n: data.observations().length })}
+          texts={t().deleteScope}
+          onOk={removeAll}
+          onCancel={() => setAsking(null)}
+        />
       </Show>
       <Show when={asking() === 'erase'}>
         <Confirm

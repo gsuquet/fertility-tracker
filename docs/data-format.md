@@ -7,7 +7,7 @@ This page gives the format of the data that the application keeps in the browser
 The application keeps all the data in `localStorage`. It sends no data to a server. The storage keys are in `src/utils/storageKeys.ts`.
 
 - **Delete all data** removes the observations, the recovery copy and the automatic copies. The Undo of its toast keeps the days in memory only.
-- On a device that syncs and can change the chart, **Delete all data** asks where to delete. Read [Delete all data on a synced device](sync-rules.md#delete-all-data-on-a-synced-device).
+- On a device that syncs and can change the chart, **Delete all data** asks where to delete. Read [Delete or replace all the days on a synced device](sync-rules.md#delete-or-replace-all-the-days-on-a-synced-device).
 - **Erase this device** removes each key of `storageKeys.ts`, the kept invitation in `sessionStorage` and the IndexedDB database `fertility-tracker-sync`.
 
 ## App lock
@@ -202,7 +202,7 @@ When you restore a file, the application does these checks:
 
 If you have observations, you select **Replace** or **Merge**:
 
-- **Replace** deletes the current observations and keeps only the file.
+- **Replace** deletes the current observations and keeps only the file. On a synced device, the application first asks where, as for **Delete all data**.
 - **Merge** keeps the current observations. A day of the file replaces the current day with the same date.
 - If a day of the file is a manual Peak Day, **Merge** removes the other manual Peak Days of that cycle.
 

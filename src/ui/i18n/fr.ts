@@ -474,15 +474,19 @@ export const fr: Dictionary = {
     deleteAllBody:
       'Les {n} observations et les copies automatiques de cet appareil sont supprimées. Vous pouvez annuler juste après, ou restaurer un fichier de sauvegarde plus tard.',
     deleteAllOk: 'Tout supprimer',
-    deleteThis: 'Sur cet appareil uniquement',
-    deleteThisNote:
-      'Sur cet appareil uniquement : il arrête aussi de se synchroniser. Vos autres appareils et votre partenaire gardent le tableau. Si vous n’avez pas d’autre appareil, seul le code de récupération permet de le rouvrir.',
-    deleteEvery: 'Sur tous les appareils',
-    deleteEveryNote:
-      'Sur tous les appareils : les jours disparaissent aussi du tableau synchronisé, et de chaque appareil à sa prochaine synchronisation. Ces appareils peuvent d’abord vous demander confirmation.',
-    deleteUnsent:
-      'Cet appareil ne se synchronise plus, et certains de ses jours n’existent qu’ici. Sauvegardez d’abord vos données, ou supprimez à nouveau.',
-    deleteRefused: 'Rien n’a été supprimé.',
+    deleteScope: {
+      here: 'Sur cet appareil uniquement',
+      everywhere: 'Sur tous les appareils',
+      everywhereNote:
+        'Sur tous les appareils : les jours disparaissent aussi du tableau synchronisé, et de chaque appareil à sa prochaine synchronisation. Ces appareils peuvent d’abord vous demander confirmation.',
+    },
+    scope: {
+      hereNote:
+        'Sur cet appareil uniquement : il arrête aussi de se synchroniser. Vos autres appareils et votre partenaire gardent le tableau. Si vous n’avez pas d’autre appareil, seul le code de récupération permet de le rouvrir.',
+      refused: 'Aucun jour n’a été supprimé ni remplacé.',
+      unsent:
+        'Cet appareil ne se synchronise plus, et certains de ses jours n’existent qu’ici. Sauvegardez d’abord vos données, ou réessayez.',
+    },
     deleted: 'Toutes les données sont supprimées',
     erase: 'Effacer cet appareil',
     eraseTitle: 'Effacer cet appareil ?',
@@ -594,6 +598,14 @@ export const fr: Dictionary = {
       replaceHint: 'Votre tableau ({count}) est remplacé par le fichier.',
       ok: 'Restaurer',
       other: 'Choisir un autre fichier',
+      replaceTitle: 'Remplacer votre tableau ?',
+      replaceBody: 'Votre tableau ({count}) est remplacé. Vous pourrez annuler juste après.',
+      scope: {
+        here: 'Sur cet appareil uniquement',
+        everywhere: 'Sur tous les appareils',
+        everywhereNote:
+          'Sur tous les appareils : le tableau synchronisé est aussi remplacé, et chaque appareil change à sa prochaine synchronisation. Ces appareils peuvent d’abord vous demander confirmation.',
+      },
       done: 'Sauvegarde restaurée',
     },
     backup: {

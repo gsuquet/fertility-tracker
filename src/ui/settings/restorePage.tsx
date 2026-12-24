@@ -7,6 +7,7 @@ import { parseObservationData } from '../../domain/storageFormat';
 import { BACKUP_EXTENSION } from '../../utils/exportUtils';
 import { useApp } from '../app/context';
 import { Choices } from './rows';
+import { ScopeDialog } from './scopeDialog';
 
 const LONG_DATE = { day: 'numeric', month: 'long', year: 'numeric' } as const;
 
@@ -17,13 +18,16 @@ type Step =
 
 /** Reads a backup file, asks for its password if it has one, and shows what the restore changes. */
 export function RestorePage() {
-  const { i18n, data, nav } = useApp();
+  const { i18n, data, nav, sharedChart } = useApp();
   const t = () => i18n.dict().settings.restore;
+  const [asking, setAsking] = createSignal<string | null>(null);
   const [step, setStep] = createSignal<Step>({ kind: 'pick' });
   const [mode, setMode] = createSignal<ImportMode>('merge');
 
   // The contents decide, not the extension: a .ftbackup file and an old .json file both work
   const read = (text: string) => {
+    // The question was about the file before this one
+    setAsking(null);
     const backup = parseEncryptedBackup(text);
     if (backup) setStep({ kind: 'locked', backup });
     else if (parseObservationData(text)) setStep({ kind: 'preview', text });
@@ -57,6 +61,12 @@ export function RestorePage() {
     data.importDataJson(text, data.observations().length ? mode() : 'replace');
     nav.go('today');
     nav.showToast(t().done, () => data.undoLastChange());
+  };
+  // Replace deletes days, and a synced device can delete them on all its devices
+  const check = async (text: string) => {
+    const replaces = data.observations().length > 0 && mode() === 'replace';
+    if (replaces && (await sharedChart.isShared())) setAsking(text);
+    else restore(text);
   };
 
   const picker = () => (
@@ -107,11 +117,29 @@ export function RestorePage() {
         </Match>
         <Match when={step().kind === 'preview' && (step() as Extract<Step, { kind: 'preview' }>)}>
           {preview => (
-            <Preview text={preview().text} mode={mode()} onMode={setMode} onOk={restore} />
+            <Preview
+              text={preview().text}
+              mode={mode()}
+              onMode={setMode}
+              onOk={text => void check(text)}
+            />
           )}
         </Match>
       </Switch>
       <Show when={step().kind === 'preview'}>{picker()}</Show>
+      <Show when={asking()}>
+        {text => (
+          <ScopeDialog
+            title={t().replaceTitle}
+            body={i18n.format(t().replaceBody, {
+              count: i18n.plural(i18n.dict().settings.backup.count, data.observations().length),
+            })}
+            texts={t().scope}
+            onOk={() => restore(text())}
+            onCancel={() => setAsking(null)}
+          />
+        )}
+      </Show>
     </>
   );
 }
