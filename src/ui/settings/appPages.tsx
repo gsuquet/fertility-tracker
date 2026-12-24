@@ -53,11 +53,11 @@ export function AboutPage() {
   const t = () => i18n.dict().settings;
   return (
     <>
-      <section class="card settings-about">
-        <span class="brand" aria-hidden="true">
-          <Icon name="sprout" size={18} stroke={2} />
-        </span>
-        <span>
+      <section class="card about-app">
+        <div class="about-name">
+          <span class="about-logo" aria-hidden="true">
+            <Icon name="sprout" size={34} stroke={1.8} />
+          </span>
           <strong>{i18n.dict().app.name}</strong>
           <span>
             {i18n.format(t().version, {
@@ -69,17 +69,40 @@ export function AboutPage() {
               }),
             })}
           </span>
-        </span>
+        </div>
+        <UpdateCheck />
       </section>
-      <UpdateCheck />
-      <h2 class="settings-heading">{t().whatsNew}</h2>
-      <ul class="card settings-notes-list">
-        <For each={t().releaseNotes}>{note => <li>{note}</li>}</For>
-      </ul>
-      <p class="card settings-disclaimer">{t().disclaimer}</p>
-      <a class="settings-link" href="https://github.com/gsuquet/fertility-tracker">
-        {t().source}
-      </a>
+      <section class="settings-group">
+        <h2>{t().whatsNew}</h2>
+        <ul class="card about-notes">
+          <For each={t().releaseNotes}>
+            {note => (
+              <li>
+                <Icon name="check" size={18} stroke={2.2} />
+                <span>{note}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+      </section>
+      <section class="settings-group">
+        <h2>{t().goodToKnow}</h2>
+        <div class="card settings-box">
+          <p class="about-limits">
+            <span class="settings-row-icon" aria-hidden="true">
+              <Icon name="info" size={18} stroke={1.8} />
+            </span>
+            <span>{t().disclaimer}</span>
+          </p>
+          <a class="settings-row about-source" href="https://github.com/gsuquet/fertility-tracker">
+            <span class="settings-row-icon" aria-hidden="true">
+              <Icon name="code" size={18} stroke={1.8} />
+            </span>
+            <span class="settings-row-label">{t().source}</span>
+            <Icon name="external" size={16} />
+          </a>
+        </div>
+      </section>
     </>
   );
 }

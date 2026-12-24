@@ -170,13 +170,35 @@ describe('update of a new version', () => {
     register.mockResolvedValue(makeRegistration(worker));
     setServiceWorker({});
     await registerServiceWorker();
-    applyUpdate();
+    await applyUpdate();
     expect(worker.postMessage).toHaveBeenCalledWith(SKIP_WAITING);
     expect(SKIP_WAITING_MESSAGE).toBe(SKIP_WAITING);
     expect(reload).not.toHaveBeenCalled();
     for (const listener of controllerListeners) listener();
     for (const listener of controllerListeners) listener();
     expect(reload).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
+
+  it('ends the encrypted writes of the app lock before it applies the update', async () => {
+    const { applyUpdate, registerServiceWorker } = await load();
+    const storage = await import('../../utils/storage');
+    let end: (saved: boolean) => void = () => undefined;
+    vi.spyOn(storage, 'flushStorage').mockReturnValue(
+      new Promise(resolve => {
+        end = resolve;
+      })
+    );
+    const worker = makeWorker('installed');
+    register.mockResolvedValue(makeRegistration(worker));
+    setServiceWorker({});
+    await registerServiceWorker();
+    const applied = applyUpdate();
+    await Promise.resolve();
+    expect(worker.postMessage).not.toHaveBeenCalled();
+    end(true);
+    await applied;
+    expect(worker.postMessage).toHaveBeenCalledWith(SKIP_WAITING);
     vi.restoreAllMocks();
   });
 
@@ -195,7 +217,7 @@ describe('update of a new version', () => {
     expect(reload).not.toHaveBeenCalled();
     expect(result.current).toBe(true);
     // Reload in this window now only reloads, because no worker waits for the message
-    applyUpdate();
+    await applyUpdate();
     expect(worker.postMessage).not.toHaveBeenCalled();
     expect(reload).toHaveBeenCalledOnce();
     for (const listener of controllerListeners) listener();
@@ -222,7 +244,7 @@ describe('update of a new version', () => {
     expect(result.current).toBe(false);
   });
 
-  it('checks for a new version at most once a day when the page becomes visible', async () => {
+  it('checks for a new version at most once an hour when the page becomes visible', async () => {
     const { registerServiceWorker, UPDATE_CHECK_INTERVAL_MS } = await load();
     vi.useFakeTimers();
     const registration = makeRegistration();
@@ -260,7 +282,7 @@ describe('update of a new version', () => {
     const reload = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
     setServiceWorker({});
-    applyUpdate();
+    await applyUpdate();
     expect(reload).not.toHaveBeenCalled();
     vi.restoreAllMocks();
   });
@@ -372,7 +394,7 @@ describe('checkForUpdate', () => {
     expect(result.current).toBe(true);
   });
 
-  it('counts as the daily check, so a return to the app does not check again', async () => {
+  it('counts as the hourly check, so a return to the app does not check again', async () => {
     const { checkForUpdate, registration, UPDATE_CHECK_INTERVAL_MS } = await setUp();
     vi.useFakeTimers();
     vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS);

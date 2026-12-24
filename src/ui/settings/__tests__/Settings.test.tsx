@@ -131,7 +131,7 @@ describe('Settings', () => {
   it('shows the version and the notes of this release', () => {
     openSettings('about');
     expect(screen.getByText(/^Version \d/)).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+    expect(screen.getAllByRole('listitem')).toHaveLength(8);
     expect(screen.getByRole('link', { name: 'Source code' })).toHaveAttribute(
       'href',
       'https://github.com/gsuquet/fertility-tracker'

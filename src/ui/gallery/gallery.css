@@ -43,6 +43,22 @@
     background: var(--surface);
     border: 1px solid var(--line);
   }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .gallery-state {
+    margin: 0;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+  }
+  .gallery-state figcaption {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
   .gallery .notice {
     margin: 0;
   }

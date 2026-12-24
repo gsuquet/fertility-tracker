@@ -18,7 +18,9 @@ function takeKeptFragment(): string | null {
  */
 export function takeInviteFragment(): string | null {
   const { hash, pathname, search } = window.location;
-  if (!hash.startsWith('#invite=')) return takeKeptFragment();
+  // A new link replaces the kept one, which must not open later
+  const kept = takeKeptFragment();
+  if (!hash.startsWith('#invite=')) return kept;
   window.history.replaceState(window.history.state, '', `${pathname}${search}`);
   return hash;
 }

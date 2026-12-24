@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { STORAGE_OBSERVATIONS_KEY, STORAGE_THEME_KEY } from '../src/utils/storageKeys';
-import { compatFixture, en, openApp, openSettings, openTab } from './fixtures';
+import { compatFixture, en, openApp, openSettings, openSettingsPage, openTab } from './fixtures';
 
 /** Every WCAG 2 A and AA violation on the page, as "rule target" pairs. */
 const violations = async (page: Page) => {
@@ -28,6 +28,11 @@ for (const theme of ['light', 'dark']) {
 
     test('Settings has no violation', async ({ page }) => {
       await openSettings(page);
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test('About has no violation', async ({ page }) => {
+      await openSettingsPage(page, en.settings.pages.about);
       expect(await violations(page)).toEqual([]);
     });
   });
