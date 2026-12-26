@@ -191,6 +191,9 @@ export const en = {
     incomplete: 'Code not complete',
     stretchNeeded:
       'Add how it stretched or felt, for example 6C. The appearance alone does not give the stamp.',
+    dryConflict: '0 means dry, but {codes} describes mucus. Check the code.',
+    lubricationConflict:
+      '{stretch} means without lubrication, but L means lubricative. Did you mean {instead}?',
     logTitle: 'Log {date}',
     editTitle: 'Edit {date}',
     cycleDay: 'Cycle {n} · Day {day}',
@@ -619,6 +622,7 @@ export const en = {
     whatsNew: 'What is new',
     goodToKnow: 'Good to know',
     releaseNotes: [
+      'A warning when the parts of a code contradict each other, for example 0KX1. You can still save the code',
       'When your sign-in for the sync expires, a banner tells you, with a button to sign in again',
       'A reminder to record mucus, or that there was none, on light and very light days',
       'Clearer rules in the guide, and a clearer title and legend in the printed chart',

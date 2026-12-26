@@ -127,6 +127,11 @@
     font-weight: 600;
     color: var(--warning);
   }
+  .log-warning {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--warning);
+  }
   .log-help span {
     display: block;
   }

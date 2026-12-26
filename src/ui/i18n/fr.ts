@@ -193,6 +193,9 @@ export const fr: Dictionary = {
     incomplete: 'Code incomplet',
     stretchNeeded:
       'Ajoutez l’étirement ou la sensation, par exemple 6C. L’aspect seul ne donne pas le tampon.',
+    dryConflict: '0 veut dire sec, mais {codes} décrit de la glaire. Vérifiez le code.',
+    lubricationConflict:
+      '{stretch} veut dire sans lubrification, mais L veut dire lubrifiant. Vouliez-vous dire {instead} ?',
     logTitle: 'Noter le {date}',
     editTitle: 'Modifier le {date}',
     cycleDay: 'Cycle {n} · Jour {day}',
@@ -634,6 +637,7 @@ export const fr: Dictionary = {
     whatsNew: 'Nouveautés',
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
+      'Un avertissement quand les parties d’un code se contredisent, par exemple 0KX1. Vous pouvez quand même enregistrer le code',
       'Quand votre connexion pour la synchronisation expire, une bannière vous prévient, avec un bouton pour vous reconnecter',
       'Un rappel pour noter la glaire, ou son absence, les jours de flux léger et très léger',
       'Des règles plus claires dans le guide, et un titre et une légende plus clairs sur le tableau imprimé',
