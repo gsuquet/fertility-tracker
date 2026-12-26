@@ -582,6 +582,7 @@ export const en = {
     whatsNew: 'What is new',
     goodToKnow: 'Good to know',
     releaseNotes: [
+      'When your sign-in for the sync expires, a banner tells you, with a button to sign in again',
       'Brown bleeding, and brown or red mucus, show the red stamp, also with damp, wet or shiny mucus. Some earlier green days turn red',
       'The code R for red mucus. Update the app on all your synced devices before you use it',
       'The form asks for the stretch when a code has only the appearance, such as C',
@@ -972,6 +973,9 @@ export const en = {
     backupOld: 'Your last backup is more than {days} days old. Download a new one to keep a copy.',
     backUpNow: 'Back up now',
     later: 'Later',
+    signIn: 'Sign in again to sync.',
+    signInAgain: 'Sign in',
+    signInClose: 'Close the sign-in message',
     updateClose: 'Close the update message',
     updateReady: 'A new version is ready.',
     reload: 'Reload',
