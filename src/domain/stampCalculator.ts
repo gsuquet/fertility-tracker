@@ -1,4 +1,5 @@
 import {
+  FERTILE_STRETCH_CODES,
   MENSES_BLEEDING_CODES,
   PEAK_TYPE_MODIFIERS,
   PEAK_TYPE_STRETCH_CODES,
@@ -13,19 +14,18 @@ import type {
   StampType,
 } from '../types/crms';
 
+const isClearOrLubricative = (modifiers: MucusModifier[]) =>
+  modifiers.some(m => isCodeIn(PEAK_TYPE_MODIFIERS, m));
+
 /**
- * Determines if a set of mucus characteristics has Peak-type fertile qualities:
- * - Stretch 6, 8, 10 (or 10DL, 10SL, 10WL)
- * - Clear (K) or Lubricative (L) or Cloudy/Clear (C/K)
+ * True for Peak-type mucus: clear, stretchy (10) or lubricative. Only this mucus sets the Peak Day.
  */
-export function isPeakTypeMucus(stretch?: MucusStretch, modifiers: MucusModifier[] = []): boolean {
-  if (!stretch && modifiers.length === 0) return false;
+export const isPeakTypeMucus = (stretch?: MucusStretch, modifiers: MucusModifier[] = []): boolean =>
+  isCodeIn(PEAK_TYPE_STRETCH_CODES, stretch) || isClearOrLubricative(modifiers);
 
-  const isStretchy = isCodeIn(PEAK_TYPE_STRETCH_CODES, stretch);
-  const isClearOrLubricative = modifiers.some(m => isCodeIn(PEAK_TYPE_MODIFIERS, m));
-
-  return isStretchy || isClearOrLubricative;
-}
+/** True for mucus that gets the white stamp: Peak-type, sticky (6) or tacky (8). */
+export const isFertileMucus = (stretch?: MucusStretch, modifiers: MucusModifier[] = []): boolean =>
+  isCodeIn(FERTILE_STRETCH_CODES, stretch) || isClearOrLubricative(modifiers);
 
 /**
  * Calculates the Creighton Stamp Type for a single day observation.
@@ -36,7 +36,7 @@ export function calculateStamp(
   modifiers: MucusModifier[] = []
 ): StampType {
   // 1. Fertile Mucus (White Stamp with Baby)
-  if (isPeakTypeMucus(stretch, modifiers)) {
+  if (isFertileMucus(stretch, modifiers)) {
     return 'WHITE_BABY';
   }
 

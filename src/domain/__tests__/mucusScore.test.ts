@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getMucusScore } from '../mucusScore';
+import { parseCodeString } from '../codeParser';
 
 describe('getMucusScore', () => {
   it('returns 0 when there is no stretch and no modifier', () => {
@@ -10,27 +11,27 @@ describe('getMucusScore', () => {
     ['0', 0],
     ['2', 2],
     ['2W', 2],
-    ['4', 4],
-    ['6', 6],
-    ['8', 8],
-    ['10', 10],
-    ['10DL', 10],
-    ['10SL', 10],
-    ['10WL', 10],
-  ] as const)('returns the score of stretch %s', (stretch, expected) => {
-    expect(getMucusScore({ stretch })).toBe(expected);
+    ['4', 2],
+    ['6', 4],
+    ['6C', 6],
+    ['8C', 6],
+    ['8Y', 6],
+    ['6GP', 4],
+    ['10C', 8],
+    ['10K', 10],
+    ['10C/K', 10],
+    ['10CK', 10],
+    ['10DL', 8],
+    ['10SL', 8],
+    ['10WL', 8],
+    ['2L', 8],
+    ['10CL', 14],
+    ['10KL', 16],
+  ])('scores %s as %i of 16', (code, expected) => {
+    expect(getMucusScore(parseCodeString(code))).toBe(expected);
   });
 
-  it.each(['K', 'L'] as const)('returns 10 for modifier %s with a low stretch', modifier => {
-    expect(getMucusScore({ stretch: '2', modifiers: [modifier] })).toBe(10);
-  });
-
-  it('returns 10 for modifier K without a stretch', () => {
-    expect(getMucusScore({ modifiers: ['K'] })).toBe(10);
-  });
-
-  it('does not give modifier C/K the score 10', () => {
-    expect(getMucusScore({ stretch: '4', modifiers: ['C/K'] })).toBe(4);
-    expect(getMucusScore({ modifiers: ['C/K'] })).toBe(0);
+  it('scores an appearance without a stretch', () => {
+    expect(getMucusScore({ modifiers: ['K'] })).toBe(6);
   });
 });

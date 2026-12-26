@@ -110,7 +110,7 @@ export const en = {
     allDone: 'All caught up',
     done: 'Done',
     peakConfirmed: 'Peak Day {date} is now confirmed',
-    peakWhy: 'Three logged days in a row without fertile-type mucus now follow it.',
+    peakWhy: 'Three logged days in a row without Peak-type mucus now follow it.',
     leftNote:
       'The app does not ask about the days you left empty again. You can still log them from the chart.',
     reminder: 'Set a daily reminder',
@@ -195,7 +195,7 @@ export const en = {
       },
       modifiers: {
         title: 'Appearance',
-        hint: 'Colour and texture. K (clear) and L (lubricative) are fertile-type signs.',
+        hint: 'Colour and texture. K (clear) and L (lubricative) are Peak-type signs.',
       },
       frequency: {
         title: 'How often',
@@ -275,7 +275,8 @@ export const en = {
     intercourse: 'Intercourse (I)',
     intercourseHelp: 'Shown as I on the chart.',
     peak: 'Mark as Peak Day (P)',
-    peakHelp: 'Only if you are sure. Otherwise the app uses the last day of fertile-type mucus.',
+    peakHelp:
+      'Only if you are sure. Otherwise the app uses the last day of Peak-type mucus: clear, stretchy (10) or lubricative.',
     notes: 'Notes',
     notesPlaceholder: 'Anything your practitioner should know',
     delete: 'Delete this observation',
@@ -329,9 +330,9 @@ export const en = {
       },
       P: {
         title: 'Peak Day (P)',
-        short: 'Last day of fertile-type mucus',
-        text: 'The last day of fertile-type mucus before it dries up. It carries a P.',
-        rule: 'It can only be known afterwards: a new fertile-type day moves it. Until three logged days in a row without fertile-type mucus follow, the app shows it as possible. You can also mark it yourself.',
+        short: 'Last day of Peak-type mucus',
+        text: 'The last day of mucus that is clear (K, C/K), stretchy (10) or lubricative (L, 10DL, 10SL, 10WL). It carries a P. Sticky (6) or tacky (8) mucus alone is fertile, but does not set it.',
+        rule: 'It can only be known afterwards: a new day of Peak-type mucus moves it. Until three logged days in a row without Peak-type mucus follow, the app shows it as possible. You can also mark it yourself.',
         ex: '10KLAD (the last such day)',
       },
       L: {
@@ -423,16 +424,22 @@ export const en = {
     tapRing: 'Tap a ring to see that cycle.',
     ringLabel: 'Cycle {n}: {days}, {peak}',
     mucusTitle: 'Mucus score',
-    mucusScale: '0 – 10 per day',
+    mucusScale: '0 – 16 per day',
     mucusLabel: 'Mucus score by day for cycle {n}',
     mucusPeak: ', highest around Peak Day on day {n}',
-    under6: 'Score under 6',
-    fertileScore: 'Score 6 to 10 (fertile-type)',
+    otherDays: 'Other days',
+    fertileDays: 'Fertile-type mucus',
     peakKey: 'Peak Day',
     stampsTitle: 'Days per stamp',
     stampNames: { R: 'Bleeding', G: 'Dry', W: 'Fertile-type mucus', L: 'Count of three' },
-    averageMucus: 'Average mucus score',
-    outOf10: '{n} / 10',
+    scoreTitle: 'Mucus cycle score',
+    scoreScale: '0 – 16',
+    scoreHelp:
+      'The average of Peak Day and the five days before it. Ask your practitioner what it means for you.',
+    scoreOpen: 'Waits until the Peak Day is confirmed',
+    scoreMissing: 'Needs six logged days up to Peak Day, {n} found',
+    scoreSum: 'Peak Day and the five days before it: {points} = {sum}, divided by 6',
+    outOf16: '{n} / 16',
     afterPeakNormal: 'Days after Peak (normal 9–17)',
     disclaimer:
       'For personal records and education only. Not a medical device. Use it with a certified FertilityCare Practitioner.',
@@ -570,6 +577,8 @@ export const en = {
     whatsNew: 'What is new',
     goodToKnow: 'Good to know',
     releaseNotes: [
+      'The Peak Day is the last day of clear, stretchy (10) or lubricative mucus. A 6 or 8 alone no longer moves it, so the Peak Day of some earlier cycles can change',
+      'The mucus cycle score, from 0 to 16, over Peak Day and the five days before it',
       'Catch up on the days you did not log, one at a time, from Today',
       'Add each sighting during the day, and get a suggested code to save at the end of the day',
       'A daily reminder in your own calendar, with a neutral title',
@@ -971,7 +980,7 @@ export const en = {
       'You note what you observe each day: bleeding, mucus and sensation. The app turns each day into the stamp of the paper chart.',
     stampsTitle: 'The stamps',
     stampsNote:
-      'The last day of fertile-type mucus is Peak Day. The guide explains every stamp and code.',
+      'The last day of clear, stretchy or lubricative mucus is Peak Day. The guide explains every stamp and code.',
     startTitle: 'Start charting',
     start:
       'Log your first day from Today. You can try the app with demo cycles first, or bring back a backup.',

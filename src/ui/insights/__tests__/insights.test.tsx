@@ -1,6 +1,7 @@
 import { screen, within } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { flush } from 'solid-js';
+import { parseCodeString } from '../../../domain/codeParser';
 import { groupObservationsIntoCycles } from '../../../domain/cycleBoundaryDetector';
 import { reprocessObservations } from '../../../domain/storedObservations';
 import type { Observation } from '../../../types/crms';
@@ -8,7 +9,14 @@ import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import { Shell } from '../../app/Shell';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
-import { barsOf, gaugesOf, spansOf, stampsOf, summarizeCycles } from '../insightsModel';
+import {
+  barsOf,
+  cycleScoreOf,
+  gaugesOf,
+  spansOf,
+  stampsOf,
+  summarizeCycles,
+} from '../insightsModel';
 
 const today = getTodayStr();
 const at = (n: number) => addDays(today, n);
@@ -21,7 +29,7 @@ const days: Partial<Observation>[] = [
   { id: 'a4', date: at(-31), stretch: '0' },
   { id: 'b1', date: at(-30), bleeding: 'H' },
   { id: 'b2', date: at(-29), stretch: '6', modifiers: ['C'] },
-  { id: 'b3', date: at(-28), stretch: '8', modifiers: ['C'] },
+  { id: 'b3', date: at(-28), stretch: '10', modifiers: ['C'] },
   { id: 'b4', date: at(-27), stretch: '2', intercourse: true },
   { id: 'b5', date: at(-6), stretch: '0' },
   { id: 'c1', date: at(-5), bleeding: 'M' },
@@ -52,11 +60,9 @@ describe('insightsModel', () => {
     });
     expect(gaugesOf(cycles, 3)).toMatchObject({ length: 6, peakDay: null });
     expect(stampsOf(cycles, 2).totals).toEqual({ R: 1, G: 1, W: 2, L: 1 });
-    expect(stampsOf(cycles, 'all').mucus).toBe(2.4);
     expect(stampsOf([], 'all')).toEqual({
       totals: { R: 0, G: 0, W: 0, L: 0 },
       total: 0,
-      mucus: null,
     });
   });
 
@@ -69,12 +75,12 @@ describe('insightsModel', () => {
       { key: 'peak', from: 3, to: 3 },
     ]);
     const bars = barsOf(second!);
-    expect(bars.slice(0, 5).map(b => [b.score, b.labelled, b.peak])).toEqual([
-      [0, false, false],
-      [6, true, false],
-      [8, true, true],
-      [2, false, false],
-      [null, false, false],
+    expect(bars.slice(0, 5).map(b => [b.score, b.labelled, b.peak, b.fertile])).toEqual([
+      [0, false, false, false],
+      [6, true, false, true],
+      [8, true, true, true],
+      [2, false, false, false],
+      [null, false, false, false],
     ]);
   });
 
@@ -83,6 +89,51 @@ describe('insightsModel', () => {
     expect(gaugesOf(one, 'all')).toMatchObject({ length: null, afterPeak: null, peakDay: null });
     const noPeak = { ...(one[0] as (typeof one)[number]), isLatest: false };
     expect(gaugesOf([...one, noPeak], 'all')).toMatchObject({ length: 6, afterPeak: null });
+  });
+});
+
+/** A cycle of 13 logged days that started 12 days ago, with its Peak Day on day 10. */
+const scored = (codes = ['H', 'H', 'M', 'L', '0', '6C', '8C', '10CK', '10KL', '10KL']) =>
+  [...codes, '0', '0', '0'].map((code, i): Partial<Observation> => {
+    const { bleeding, stretch, modifiers } = parseCodeString(code);
+    return { id: `s${i}`, date: at(i - 12), bleeding, stretch, modifiers };
+  });
+
+describe('cycleScoreOf', () => {
+  const scoreOf = (list: Partial<Observation>[]) => {
+    const observations = list.map(
+      d => ({ modifiers: [], symptoms: [], cycleDay: 1, ...d }) as Observation
+    );
+    const cycles = groupObservationsIntoCycles(reprocessObservations(observations));
+    return cycleScoreOf(summarizeCycles(cycles, today)[0]!);
+  };
+
+  it('averages the Peak Day and the five days before it', () => {
+    expect(scoreOf(scored())).toEqual({
+      status: 'ready',
+      value: 9,
+      points: [0, 6, 6, 10, 16, 16],
+      sum: 54,
+    });
+  });
+
+  it('has no score with a day that is not logged, or that has only a note', () => {
+    const missing = scored().filter((_, i) => i !== 6);
+    expect(scoreOf(missing)).toEqual({ status: 'missing', logged: 5 });
+    expect(scoreOf([...missing, { id: 'n', date: at(-6), notes: 'n' }])).toEqual({
+      status: 'missing',
+      logged: 5,
+    });
+  });
+
+  it('has no score when the cycle has fewer than six days up to the Peak Day', () => {
+    expect(scoreOf(scored(['H', '6C', '10KL']))).toEqual({ status: 'missing', logged: 3 });
+  });
+
+  it('waits for the Peak Day and its confirmation', () => {
+    expect(scoreOf(scored().slice(0, 12))).toEqual({ status: 'open' });
+    expect(scoreOf(scored().slice(0, 8))).toMatchObject({ status: 'open' });
+    expect(scoreOf(scored().slice(0, 7))).toEqual({ status: 'noPeak' });
   });
 });
 
@@ -108,7 +159,8 @@ describe('Insights', () => {
       screen.getByRole('button', { name: 'Cycle 3: 6 days, ongoing, No Peak Day yet' })
     ).toBeInTheDocument();
     expect(screen.queryByText('Mucus score')).toBeNull();
-    expect(screen.getByText('2.4 / 10')).toBeInTheDocument();
+    expect(screen.getByText('Mucus cycle score')).toBeInTheDocument();
+    expect(screen.queryByText(/divided by 6/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Newer' })).toBeDisabled();
   });
 
@@ -150,6 +202,32 @@ describe('Insights', () => {
     expect(screen.getByText('Day 5')).toBeInTheDocument();
     expect(screen.getByText(/, not confirmed yet$/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Mucus score by day for cycle 3' })).toBeInTheDocument();
+  });
+
+  it('shows the mucus cycle score and how it is calculated', async () => {
+    storeObservations(scored());
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('insights');
+    flush();
+    await userEvent.click(screen.getByRole('button', { name: /Peak Day 10.*9\.0/ }));
+    expect(screen.getByRole('heading', { name: 'Cycle 1 (now)' })).toBeInTheDocument();
+    expect(screen.getByText('9.0 / 16')).toBeInTheDocument();
+    expect(
+      screen.getByText(/: 0 \+ 6 \+ 6 \+ 10 \+ 16 \+ 16 = 54, divided by 6$/)
+    ).toBeInTheDocument();
+  });
+
+  it('says why a cycle has no score', async () => {
+    storeObservations([...days, { id: 'c3', date: at(-1), stretch: '10', modifiers: ['K'] }]);
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('insights');
+    flush();
+    expect(screen.getByText('Waits until the Peak Day is confirmed')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/^Needs six logged days up to Peak Day, [23] found$/).length
+    ).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: /Waits until/ }));
+    expect(screen.getByText('Waits until the Peak Day is confirmed')).toBeInTheDocument();
   });
 
   it('goes back to all cycles when the chosen one is gone', async () => {

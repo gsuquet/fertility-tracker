@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   calculateStamp,
   hasObservationCode,
+  isFertileMucus,
   isPeakTypeMucus,
   showsEmptyStamp,
 } from '../stampCalculator';
@@ -12,12 +13,34 @@ describe('isPeakTypeMucus', () => {
     expect(isPeakTypeMucus()).toBe(false);
   });
 
-  it.each(['6', '8', '10', '10DL', '10SL', '10WL'] as const)('returns true for stretch %s', s => {
+  it.each(['10', '10DL', '10SL', '10WL'] as const)('returns true for stretch %s', s => {
     expect(isPeakTypeMucus(s)).toBe(true);
   });
 
+  it.each(['0', '2', '2W', '4', '6', '8'] as const)(
+    'returns false for stretch %s without clear or lubricative mucus',
+    s => {
+      expect(isPeakTypeMucus(s, ['C', 'P', 'Y'])).toBe(false);
+    }
+  );
+
+  it.each(['K', 'L', 'C/K'] as const)('returns true for sticky mucus with %s', modifier => {
+    expect(isPeakTypeMucus('6', [modifier])).toBe(true);
+  });
+});
+
+describe('isFertileMucus', () => {
+  it('returns false when there is no stretch and no modifier', () => {
+    expect(isFertileMucus()).toBe(false);
+  });
+
+  it.each(['6', '8', '10', '10DL', '10SL', '10WL'] as const)('returns true for stretch %s', s => {
+    expect(isFertileMucus(s)).toBe(true);
+    expect(calculateStamp(undefined, s)).toBe('WHITE_BABY');
+  });
+
   it.each(['0', '2', '2W', '4'] as const)('returns false for stretch %s without K or L', s => {
-    expect(isPeakTypeMucus(s, ['C', 'P', 'Y'])).toBe(false);
+    expect(isFertileMucus(s, ['C', 'P', 'Y'])).toBe(false);
   });
 });
 

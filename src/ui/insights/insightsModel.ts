@@ -1,6 +1,7 @@
-import { getMucusScore } from '../../domain/mucusScore';
+import { getMucusScore, SCORE_DAYS } from '../../domain/mucusScore';
 import type { CycleDay, NumberedCycle, Phase, Run } from '../../domain/cycleDays';
 import { daysOfCycle, numberCycles, runsOf } from '../../domain/cycleDays';
+import { hasObservationCode } from '../../domain/stampCalculator';
 import type { Cycle } from '../../types/crms';
 
 export type Scope = 'all' | number;
@@ -95,21 +96,44 @@ export function gaugesOf(cycles: CycleSummary[], scope: Scope): Gauges {
   };
 }
 
-/** The days per stamp and the average mucus score of the cycles in scope. */
+/** The days per stamp of the cycles in scope. */
 export function stampsOf(cycles: CycleSummary[], scope: Scope) {
   const chosen = scope === 'all' ? cycles : cycles.filter(c => c.number === scope);
   const totals = { R: 0, G: 0, W: 0, L: 0 };
   for (const cycle of chosen) {
     for (const key of ['R', 'G', 'W', 'L'] as const) totals[key] += cycle.stamps[key];
   }
-  const scores = chosen.flatMap(c => c.days.flatMap(d => (d.obs ? [getMucusScore(d.obs)] : [])));
-  return { totals, total: totals.R + totals.G + totals.W + totals.L, mucus: average(scores) };
+  return { totals, total: totals.R + totals.G + totals.W + totals.L };
+}
+
+/** The mucus cycle score, or the reason why a cycle has none. */
+export type CycleScore =
+  | { status: 'noPeak' }
+  | { status: 'open' }
+  | { status: 'missing'; logged: number }
+  | { status: 'ready'; value: number; points: number[]; sum: number };
+
+/**
+ * The average mucus score of the Peak Day and the five days before it, from 0 to 16. It waits for a
+ * confirmed Peak Day and needs a code on each of the six days: a missing day is never a dry day.
+ */
+export function cycleScoreOf({ days, peakDay, peakOpen }: CycleSummary): CycleScore {
+  if (peakDay === null) return { status: 'noPeak' };
+  if (peakOpen) return { status: 'open' };
+  const points = days
+    .slice(Math.max(0, peakDay - SCORE_DAYS), peakDay)
+    .flatMap(({ obs }) => (obs && hasObservationCode(obs) ? [getMucusScore(obs)] : []));
+  if (points.length < SCORE_DAYS) return { status: 'missing', logged: points.length };
+  const sum = points.reduce((a, b) => a + b, 0);
+  return { status: 'ready', value: Math.round((sum / SCORE_DAYS) * 10) / 10, points, sum };
 }
 
 export interface Bar {
   cycleDay: number;
   score: number | null;
   peak: boolean;
+  /** The day has fertile-type mucus. */
+  fertile: boolean;
   /** The score is written over the Peak Day and over the first day of each fertile run. */
   labelled: boolean;
   cell: CycleDay;
@@ -119,9 +143,9 @@ export interface Bar {
 export function barsOf(cycle: CycleSummary): Bar[] {
   return cycle.days.map((cell, index) => {
     const score = cell.obs ? getMucusScore(cell.obs) : null;
-    const before = cycle.days[index - 1]?.obs;
     const peak = !!cell.obs?.isPeakDay;
-    const startsRun = score !== null && score >= 6 && !(before && getMucusScore(before) >= 6);
-    return { cycleDay: cell.cycleDay, score, peak, labelled: peak || startsRun, cell };
+    const fertile = cell.kind === 'WHITE_BABY';
+    const startsRun = fertile && cycle.days[index - 1]?.kind !== 'WHITE_BABY';
+    return { cycleDay: cell.cycleDay, score, peak, fertile, labelled: peak || startsRun, cell };
   });
 }
