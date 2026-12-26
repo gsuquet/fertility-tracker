@@ -3,12 +3,13 @@ import { For, Show, createMemo } from 'solid-js';
 import { peakMark } from '../../domain/cycleDays';
 import { copyableCode } from '../../domain/observationForm';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
+import { toObservation } from '../../domain/storedObservations';
 import type { Observation } from '../../types/crms';
 import { useApp } from '../app/context';
 import { Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
 import { stampName } from '../components/stamp';
-import { hasObservationCode } from '../../domain/stampCalculator';
+import { hasObservationCode, needsStretch } from '../../domain/stampCalculator';
 import { guideKeyOf } from '../model/day';
 import type { DayView } from '../model/day';
 import { SightingsNote, SoFar } from './DaySightings';
@@ -66,13 +67,18 @@ export function DayCard(props: { day: DayView }) {
 
   const copyPrevious = () => {
     const obs = yesterday() as Observation;
-    const undo = data.saveObservation({
+    const copy = {
       date: props.day.date,
       bleeding: obs.bleeding,
       stretch: obs.stretch,
       modifiers: obs.modifiers,
       frequency: obs.frequency,
-    });
+    };
+    if (needsStretch(copy)) {
+      nav.openLog(props.day.date, toObservation(copy));
+      return;
+    }
+    const undo = data.saveObservation(copy);
     haptic('success');
     nav.showToast(
       i18n.format(t().savedAs, { date: short(props.day.date), code: previous() as string }),

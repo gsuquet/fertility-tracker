@@ -183,6 +183,9 @@ export const en = {
     phaseArcs: { bleed: 'Bleeding', dry: 'Dry', fertile: 'Fertile', count: 'Count' },
   },
   log: {
+    incomplete: 'Code not complete',
+    stretchNeeded:
+      'Add how it stretched or felt, for example 6C. The appearance alone does not give the stamp.',
     logTitle: 'Log {date}',
     editTitle: 'Edit {date}',
     cycleDay: 'Cycle {n} · Day {day}',
@@ -240,6 +243,7 @@ export const en = {
         P: 'Pasty',
         Y: 'Yellow',
         B: 'Brown',
+        R: 'Red',
       },
       frequency: { X1: 'Once', X2: 'Twice', X3: '3 times', AD: 'All day' },
       symptoms: { AP: 'Pain', RAP: 'Right pain', LAP: 'Left pain' },
@@ -273,6 +277,7 @@ export const en = {
         P: 'pasty',
         Y: 'yellow',
         B: 'brown',
+        R: 'red',
       },
       frequency: { X1: 'seen once', X2: 'seen twice', X3: 'seen 3 times', AD: 'seen all day' },
       symptoms: { AP: 'abdominal pain', RAP: 'right-side pain', LAP: 'left-side pain' },
@@ -340,7 +345,7 @@ export const en = {
       R: {
         title: 'Red stamp',
         short: 'Bleeding',
-        text: 'A day with bleeding: heavy (H), moderate (M), light (L), very light (VL), or brown bleeding (B) without mucus.',
+        text: 'A day with bleeding: heavy (H), moderate (M), light (L), very light (VL), or brown (B), and brown or red mucus (R). Fertile-type mucus on the same day gives the white stamp.',
         rule: 'Record the flow every day. On the first day of a bleeding, the app asks if it is your period. If it is not, the bleeding is unusual: it counts as fertile, and a count of three follows it.',
         ex: 'H · M · L · VL · B',
       },
@@ -610,6 +615,11 @@ export const en = {
     goodToKnow: 'Good to know',
     releaseNotes: [
       'The app asks if a bleeding is your period. If it is not, or you are not sure, the three days after it count as fertile. Some earlier days can turn light green',
+      'Brown bleeding, and brown or red mucus, show the red stamp, also with damp, wet or shiny mucus. Some earlier green days turn red',
+      'The code R for red mucus. Update the app on all your synced devices before you use it',
+      'The form asks for the stretch when a code has only the appearance, such as C',
+      'A period that starts with brown bleeding stays one cycle, and a new period is found after days that you did not log',
+      'A completed cycle counts all its days until the next one, also those you did not log',
       'The Peak Day is the last day of clear, stretchy (10) or lubricative mucus. A 6 or 8 alone no longer moves it, so the Peak Day of some earlier cycles can change',
       'The count of three follows the CrMS rule: before Peak Day, a 6 or 8 starts it only from the third such day in the cycle, and after Peak Day a 6 or 8 no longer restarts it. Some earlier days can turn green',
       'The mucus cycle score, from 0 to 16, over Peak Day and the five days before it',

@@ -58,6 +58,18 @@ describe('CatchUpSheet', () => {
     expect(app.data.observations()).toHaveLength(3);
   });
 
+  it('asks for the stretch when a typed code has only the appearance', () => {
+    const { sheet } = open([ago(1)]);
+    const input = sheet.getByRole('textbox', { name: 'Or type the code' });
+    fireEvent.input(input, { target: { value: 'cx1' } });
+    flush();
+    expect(sheet.getByText(/^Add how it stretched or felt/)).toBeInTheDocument();
+    expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.input(input, { target: { value: '6cx1' } });
+    flush();
+    expect(sheet.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it('leaves a day empty, and comes back to a day from the week', () => {
     const { app, sheet } = open([ago(3), ago(2)]);
     const weekday = (n: number) =>

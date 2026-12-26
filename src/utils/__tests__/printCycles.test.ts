@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeObservation } from '../../test/factories';
+import type { NumberedCycle } from '../../domain/cycleDays';
+import { numberCycles } from '../../domain/cycleDays';
 import type { Cycle } from '../../types/crms';
 import { printCode, printRows, selectPrintCycles, shortDate } from '../printCycles';
 
@@ -13,6 +15,8 @@ const cycle = (id: string, startDate: string, days = 1): Cycle => ({
     })
   ),
 });
+
+const only = (one: Cycle) => (numberCycles([one]) as [NumberedCycle])[0];
 
 // Newest first, as in the app
 const cycles = [cycle('c3', '2026-09-21'), cycle('c2', '2026-09-11'), cycle('c1', '2026-09-01')];
@@ -54,7 +58,7 @@ describe('selectPrintCycles', () => {
 
 describe('printRows', () => {
   it('gives one row of 35 days, with the dates of the empty days', () => {
-    const rows = printRows(cycle('c', '2026-09-01', 2));
+    const rows = printRows(only(cycle('c', '2026-09-01', 2)));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveLength(35);
     expect(rows[0]?.[1]?.obs?.cycleDay).toBe(2);
@@ -67,13 +71,13 @@ describe('printRows', () => {
       startDate: '2026-09-01',
       observations: [makeObservation({ date: '2026-10-06', cycleDay: 36 })],
     };
-    const rows = printRows(long);
+    const rows = printRows(only(long));
     expect(rows.map(r => r.length)).toEqual([35, 35]);
     expect(rows[1]?.[0]?.obs?.cycleDay).toBe(36);
   });
 
   it('starts an empty cycle on its start date', () => {
-    const rows = printRows({ id: 'e', startDate: '2026-10-01', observations: [] });
+    const rows = printRows(only({ id: 'e', startDate: '2026-10-01', observations: [] }));
     expect(rows[0]?.[0]).toMatchObject({ cycleDay: 1, obs: undefined, date: '2026-10-01' });
   });
 });

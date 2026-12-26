@@ -57,7 +57,7 @@ describe('CycleRing', () => {
     app.nav.select(addDays(today, -38));
     flush();
     expect(screen.getByText('None this cycle')).toBeInTheDocument();
-    expect(screen.getByRole('slider')).toHaveAccessibleName('Cycle 1, day 3 of 4');
+    expect(screen.getByRole('slider')).toHaveAccessibleName('Cycle 1, day 3 of 37');
   });
 });
 
@@ -107,7 +107,7 @@ describe('CycleRing between two cycles', () => {
     expect(app.nav.selected()).toBe(addDays(today, -2));
     app.nav.select(addDays(today, -5));
     flush();
-    expect(slider).toHaveAccessibleName('Cycle 1, day 26 of 26');
+    expect(slider).toHaveAccessibleName('Cycle 1, day 26 of 29');
   });
 });
 

@@ -1,6 +1,6 @@
 import { Show, createSignal, untrack } from 'solid-js';
 import { hasUserObservations } from '../../domain/backupReminder';
-import { numberCycles, firstDays, loggedSpan } from '../../domain/cycleDays';
+import { numberCycles, firstDays, printedSpan } from '../../domain/cycleDays';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_UNUSUAL_NEWS_SEEN_KEY } from '../../utils/storageKeys';
 import { useApp } from '../app/context';
@@ -21,8 +21,10 @@ export function UnusualBleedingNews() {
     untrack(() => {
       if (readStorage(STORAGE_UNUSUAL_NEWS_SEEN_KEY) === 'true') return [];
       const own = hasUserObservations(data.observations()) ? data.cycles() : [];
-      const dates = numberCycles(own).flatMap(({ cycle }) =>
-        firstDays(cycle, loggedSpan(cycle).length).flatMap(day => (day.countsFrom ? day.date : []))
+      const dates = numberCycles(own).flatMap(cycle =>
+        firstDays(cycle.cycle, printedSpan(cycle).length).flatMap(day =>
+          day.countsFrom ? day.date : []
+        )
       );
       if (!dates.length) writeStorage(STORAGE_UNUSUAL_NEWS_SEEN_KEY, 'true');
       return dates;

@@ -8,9 +8,9 @@ import {
   daysOfCycle,
   firstDays,
   isPeakOpen,
-  loggedSpan,
   numberCycles,
   peakMark,
+  printedSpan,
   runsOf,
 } from '../cycleDays';
 
@@ -89,33 +89,47 @@ describe('daysOfCycle', () => {
     ]);
   });
 
-  it('ends a completed cycle at its last observation, with its Peak Day', () => {
+  it('ends a completed cycle the day before the next one, with its Peak Day', () => {
     const { days, ...rest } = daysOfCycle(completed, '2026-10-15');
-    expect(rest).toMatchObject({ end: '2026-10-05', length: 5, peak: { cycleDay: 4 } });
-    expect(days).toHaveLength(5);
+    expect(rest).toMatchObject({ end: '2026-10-09', length: 9, peak: { cycleDay: 4 } });
+    expect(days).toHaveLength(9);
+    expect(days.at(-1)?.phase).toBe('none');
   });
 
-  it('has all the days before the next cycle when it must reach one of them', () => {
-    expect(daysOfCycle(completed, '2026-10-15', '2026-10-08')).toMatchObject({
-      end: '2026-10-09',
-      length: 9,
-    });
+  it('continues the current cycle until a later day that it must reach', () => {
     expect(daysOfCycle(current, '2026-10-15', '2026-10-16')).toMatchObject({ length: 7 });
-    expect(daysOfCycle(completed, '2026-10-15', '2026-10-02')).toMatchObject({ length: 5 });
+    expect(daysOfCycle(current, '2026-10-15', '2026-10-12')).toMatchObject({ length: 6 });
+  });
+
+  it('ends at the last observation when a whole cycle can be missing after it', () => {
+    const cycleBefore = (next: string) =>
+      numberCycles(
+        groupObservationsIntoCycles([
+          makeObservation({ date: '2026-01-01', bleeding: 'H' }),
+          makeObservation({ date: '2026-01-10', stretch: '0' }),
+          makeObservation({ date: next, bleeding: 'H' }),
+        ])
+      )[1] as NumberedCycle;
+    // 45 days without an observation, then 46
+    expect(daysOfCycle(cycleBefore('2026-02-25'), '2026-03-01').length).toBe(55);
+    expect(daysOfCycle(cycleBefore('2026-02-26'), '2026-03-01').length).toBe(10);
+    expect(daysOfCycle(cycleBefore('2026-02-26'), '2026-03-01', '2026-01-20').length).toBe(56);
   });
 });
 
-describe('loggedSpan and firstDays', () => {
-  it('ends at the last observation, also in the current cycle', () => {
-    expect(loggedSpan(current.cycle)).toEqual({
+describe('printedSpan and firstDays', () => {
+  it('ends the current cycle at its last observation, and a completed one before the next', () => {
+    expect(printedSpan(current)).toEqual({
       start: '2026-10-10',
       end: '2026-10-12',
       length: 3,
     });
+    expect(printedSpan(completed)).toMatchObject({ end: '2026-10-09', length: 9 });
   });
 
   it('has no days in an empty cycle', () => {
-    expect(loggedSpan(empty)).toEqual({ start: '2026-10-01', end: '2026-10-01', length: 0 });
+    const [numbered] = numberCycles([empty]) as [NumberedCycle];
+    expect(printedSpan(numbered)).toEqual({ start: '2026-10-01', end: '2026-10-01', length: 0 });
   });
 
   it('gives days after the last observation', () => {

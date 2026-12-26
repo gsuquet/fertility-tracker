@@ -1,5 +1,5 @@
 import { makeObservation } from '../../test/factories';
-import type { BleedingCode, Observation } from '../../types/crms';
+import type { BleedingCode, MucusModifier, Observation } from '../../types/crms';
 import { bleedingKinds } from '../bleeding';
 import { groupObservationsIntoCycles } from '../cycleBoundaryDetector';
 import { bleedingQuestion } from '../observationForm';
@@ -69,6 +69,24 @@ describe('the count of three after unusual bleeding', () => {
   it('follows a marked day inside a period, and not the other days of the period', () => {
     expect(stamps('H', ['H', false], '0', '0')[2]).toBe('LIGHT_GREEN_BABY_1');
     expect(stamps('H', 'H', '0', '0')[2]).toBe('DARK_GREEN');
+  });
+
+  it('follows brown or red mucus outside a period, also without a bleeding code', () => {
+    const last = (modifiers: MucusModifier[], start: Entry) =>
+      reprocessObservations([
+        ...days(start),
+        makeObservation({ date: '2026-10-02', stretch: '2', modifiers }),
+        makeObservation({ date: '2026-10-03', stretch: '0' }),
+      ]).at(-1)?.stamp;
+    expect(last(['B'], '0')).toBe('LIGHT_GREEN_BABY_1');
+    expect(last(['R'], '0')).toBe('LIGHT_GREEN_BABY_1');
+    expect(last(['C'], '0')).toBe('DARK_GREEN');
+    expect(last(['B'], 'H')).toBe('DARK_GREEN');
+  });
+
+  it('takes brown mucus on the first day of a chart as unusual', () => {
+    const day = makeObservation({ date: '2026-10-01', stretch: '2', modifiers: ['B'] });
+    expect([...bleedingKinds([day]).values()]).toEqual(['unusual']);
   });
 
   it('follows it also after the Peak Day', () => {

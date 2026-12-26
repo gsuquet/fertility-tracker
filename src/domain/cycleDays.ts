@@ -169,22 +169,34 @@ const spanUntil = (cycle: Cycle, end: string): CycleSpan => ({
   length: cycleDayOf(cycle, end),
 });
 
-/** The span of a cycle in the printout: it ends at the last observation. */
-export function loggedSpan(cycle: Cycle): CycleSpan {
-  const span = spanUntil(cycle, getCycleEndDate(cycle));
+/**
+ * The most days without an observation at the end of a completed cycle. After more days, a whole
+ * cycle can be missing, so the length of the cycle is not known.
+ */
+const MAX_UNLOGGED_END = 45;
+
+/** The last day of a completed cycle: the day before the next cycle. */
+function completedEnd({ cycle, nextStart }: NumberedCycle): string | undefined {
+  if (!nextStart) return undefined;
+  const end = addDays(nextStart, -1);
+  const lastLogged = getCycleEndDate(cycle);
+  return getDaysDifference(lastLogged, end) > MAX_UNLOGGED_END ? lastLogged : end;
+}
+
+/** The span of a cycle in the printout: the current cycle ends at its last observation. */
+export function printedSpan(numbered: NumberedCycle): CycleSpan {
+  const { cycle } = numbered;
+  const span = spanUntil(cycle, completedEnd(numbered) ?? getCycleEndDate(cycle));
   return cycle.observations.length ? span : { ...span, length: 0 };
 }
 
 /**
- * The span of a cycle on the screen: the current cycle continues until today. A completed cycle can
- * have days without an observation at its end. When `reach` is one of them, the span has them all.
+ * The span of a cycle on the screen: the current cycle continues until today. When `reach` is a
+ * later day of the cycle, the span has it too.
  */
-export function shownSpan(
-  { cycle, isLatest, nextStart }: NumberedCycle,
-  today: string,
-  reach?: string
-): CycleSpan {
-  const span = isLatest ? spanUntil(cycle, today) : loggedSpan(cycle);
+export function shownSpan(numbered: NumberedCycle, today: string, reach?: string): CycleSpan {
+  const { cycle, nextStart } = numbered;
+  const span = spanUntil(cycle, completedEnd(numbered) ?? today);
   if (!reach || reach <= span.end) return span;
   return spanUntil(cycle, nextStart ? addDays(nextStart, -1) : reach);
 }

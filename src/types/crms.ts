@@ -28,8 +28,11 @@ export const FERTILE_STRETCH_CODES = [
   ...PEAK_TYPE_STRETCH_CODES,
 ] as const satisfies readonly MucusStretch[];
 
-export const MODIFIER_CODES = ['B', 'C', 'C/K', 'G', 'K', 'L', 'P', 'Y'] as const;
+export const MODIFIER_CODES = ['B', 'C', 'C/K', 'G', 'K', 'L', 'P', 'R', 'Y'] as const;
 export type MucusModifier = (typeof MODIFIER_CODES)[number];
+
+/** Appearance codes that show blood in the mucus: brown and red. */
+export const BLOOD_MODIFIERS = ['B', 'R'] as const satisfies readonly MucusModifier[];
 
 /** Modifiers of Peak-type mucus: clear, lubricative and cloudy/clear. */
 export const PEAK_TYPE_MODIFIERS = ['K', 'L', 'C/K'] as const satisfies readonly MucusModifier[];

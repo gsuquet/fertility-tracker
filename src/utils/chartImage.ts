@@ -1,7 +1,7 @@
 import { formatMessage } from '../i18n/format';
 import type { StampType } from '../types/crms';
 import type { NumberedCycle } from '../domain/cycleDays';
-import { loggedSpan, peakOf } from '../domain/cycleDays';
+import { peakOf, printedSpan } from '../domain/cycleDays';
 import type { SaveResult } from './exportUtils';
 import { getExportFilename, saveFile } from './exportUtils';
 import { makeImagePdf } from './pdfFile';
@@ -224,12 +224,13 @@ export function layoutChartImage(
   );
   y += 64;
 
-  for (const { cycle, number, peakOpen } of cycles) {
+  for (const numbered of cycles) {
+    const { cycle, number, peakOpen } = numbered;
     // The cycle line: the number, the dates, the length and the Peak Day
     const title = `${t.chartStrip.cycleBadge} ${number}`;
     const titleFont = font(15, 800);
     text(PAD, y + 16, title, titleFont);
-    const { start, end, length } = loggedSpan(cycle);
+    const { start, end, length } = printedSpan(numbered);
     const details = `${shortDate(start, t.locale)} – ${shortDate(end, t.locale)} · ${formatMessage(t.chartStrip.cycleDays, { count: length })}`;
     const detailsX = PAD + measure(title, titleFont) + 10;
     text(detailsX, y + 16, details, font(13), IMAGE_COLORS.muted);
@@ -248,7 +249,7 @@ export function layoutChartImage(
     }
     y += 26;
 
-    for (const row of printRows(cycle)) {
+    for (const row of printRows(numbered)) {
       row.forEach(({ cycleDay, obs, kind, date }, i) => {
         const x = PAD + i * COL;
         const center = x + COL / 2;

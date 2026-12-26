@@ -301,6 +301,7 @@
     gap: 4px;
   }
   .log-error {
+    font-size: 0.875rem;
     font-weight: 700;
     color: var(--danger);
   }

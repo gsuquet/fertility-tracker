@@ -1,5 +1,5 @@
 import type { Observation } from '../../../types/crms';
-import { screen } from '@solidjs/testing-library';
+import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { flush } from 'solid-js';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
@@ -41,6 +41,16 @@ describe('DayCard', () => {
     app.nav.toast()?.undo?.();
     flush();
     expect(app.data.observations().map(o => o.date)).toEqual([yesterday]);
+  });
+
+  it('opens the form when the code of yesterday has no stretch', () => {
+    storeObservations([{ id: 'y', date: addDays(today, -1), modifiers: ['C'], frequency: 'X1' }]);
+    const { app } = renderDay();
+    fireEvent.click(screen.getByRole('button', { name: 'Same as yesterday · CX1' }));
+    flush();
+    expect(app.nav.logDate()).toBe(today);
+    expect(app.nav.logDraft()).toMatchObject({ date: today, modifiers: ['C'], frequency: 'X1' });
+    expect(app.data.observations()).toHaveLength(1);
   });
 
   it('offers to pick a code when yesterday has none, and logs another day', async () => {
