@@ -45,6 +45,7 @@ describe('selectPrintCycles', () => {
         number: 1,
         isLatest: true,
         peakDate: undefined,
+        peakOpen: false,
       },
     ]);
   });

@@ -156,6 +156,7 @@ describe('parseCodeString', () => {
       frequency: undefined,
       symptoms: [],
       intercourse: false,
+      unread: [],
       formattedCode: '',
     });
   });
@@ -205,5 +206,50 @@ describe('parseCodeString stretch codes', () => {
     const result = parseCodeString(`${code}K`);
     expect(result.stretch).toBe(code);
     expect(result.modifiers).toEqual(['K']);
+  });
+});
+
+describe('parseCodeString codes without a space', () => {
+  it.each([
+    ['VL0AD', 'VL 0AD'],
+    ['H10KL', 'H 10KL'],
+    ['M10KLAD', 'M 10KLAD'],
+    ['L0AD', 'L 0AD'],
+    ['B0AD', 'B 0AD'],
+    ['M2X1', 'M 2X1'],
+    ['VL2WX1', 'VL 2WX1'],
+    ['HKL', 'H KL'],
+    ['VLAD', 'VL AD'],
+    ['10KLADI', '10KLAD I'],
+    ['LI', 'L I'],
+    ['VL0ADI RAP', 'VL 0AD I RAP'],
+    ['10 K L AD', '10KLAD'],
+    ['K L', 'KL'],
+  ])('reads %s as %s', (typed, code) => {
+    expect(parseCodeString(typed)).toMatchObject({ formattedCode: code, unread: [] });
+  });
+
+  it('keeps L and B as appearance codes when no stretch follows', () => {
+    expect(parseCodeString('LAD')).toMatchObject({ bleeding: undefined, modifiers: ['L'] });
+    expect(parseCodeString('BX1')).toMatchObject({ bleeding: undefined, modifiers: ['B'] });
+  });
+
+  it('keeps L as light bleeding after a dry or a finished mucus code', () => {
+    expect(parseCodeString('0 L')).toMatchObject({ bleeding: 'L', modifiers: [] });
+    expect(parseCodeString('10KAD L')).toMatchObject({ bleeding: 'L', modifiers: ['K'] });
+  });
+
+  it.each([
+    ['PC8', ['8']],
+    ['12KL', ['12']],
+    ['10X4', ['X4']],
+    ['10KLZQ X1', ['ZQ']],
+    ['10KL2X', ['2X']],
+    ['H M', ['M']],
+    ['6 8K', ['6']],
+    ['0X1 X2', ['X1']],
+    ['10KKL, X1 X1', []],
+  ])('gives the parts of %s that it does not read', (typed, unread) => {
+    expect(parseCodeString(typed).unread).toEqual(unread);
   });
 });

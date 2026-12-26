@@ -98,6 +98,11 @@
     right: calc(var(--badge) / -2);
     background: var(--peak);
   }
+  .stamp-badge-open {
+    border-color: var(--peak);
+    background: #ffffff;
+    color: var(--peak);
+  }
   .stamp-badge-i {
     left: calc(var(--badge) / -2);
     background: var(--intercourse);

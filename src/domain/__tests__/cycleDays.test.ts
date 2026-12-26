@@ -7,8 +7,10 @@ import {
   dayOf,
   daysOfCycle,
   firstDays,
+  isPeakOpen,
   loggedSpan,
   numberCycles,
+  peakMark,
   runsOf,
 } from '../cycleDays';
 
@@ -130,6 +132,55 @@ describe('runsOf', () => {
       { key: 'none', from: 2, to: 3 },
       { key: 'peak', from: 4, to: 4 },
       { key: 'count', from: 5, to: 5 },
+    ]);
+  });
+});
+
+describe('isPeakOpen', () => {
+  const dry = { stretch: '0' } as const;
+  const cycle = (after: number[], fields: Partial<Observation> = dry, manual = false) => {
+    const days = groupObservationsIntoCycles([
+      makeObservation({ date: '2026-10-01', bleeding: 'H' }),
+      makeObservation({ date: '2026-10-10', stretch: '10', isManualPeak: manual }),
+      ...after.map(n => makeObservation({ date: `2026-10-${10 + n}`, ...fields })),
+    ]);
+    return (numberCycles(days) as [NumberedCycle])[0];
+  };
+
+  it('stays open until three days in a row have a code', () => {
+    expect(isPeakOpen(cycle([]).cycle)).toBe(true);
+    expect(isPeakOpen(cycle([1, 2]).cycle)).toBe(true);
+    expect(isPeakOpen(cycle([1, 2, 3]).cycle)).toBe(false);
+  });
+
+  it('starts the three days again after a day without a code', () => {
+    expect(isPeakOpen(cycle([1, 2, 4, 5]).cycle)).toBe(true);
+    expect(isPeakOpen(cycle([1, 2, 4, 5, 6]).cycle)).toBe(false);
+    expect(isPeakOpen(cycle([1, 2, 3], { notes: 'only' }).cycle)).toBe(true);
+  });
+
+  it('is never open for a Peak Day set by the person, or without one', () => {
+    expect(isPeakOpen(cycle([], dry, true).cycle)).toBe(false);
+    expect(isPeakOpen(empty)).toBe(false);
+  });
+
+  it('gives open days no After Peak, and closes with the next cycle', () => {
+    const open = cycle([4]);
+    expect(open.peakOpen).toBe(true);
+    const { days, peak } = daysOfCycle(open, '2026-10-14');
+    expect(peak).toMatchObject({ cycleDay: 10, phase: 'peakOpen' });
+    expect(days.at(-1)?.phase).toBe('dry');
+    expect(completed.peakOpen).toBe(false);
+    expect(daysOfCycle(completed, '2026-10-15').peak?.phase).toBe('peak');
+  });
+});
+
+describe('peakMark', () => {
+  it('tells an open Peak Day from a confirmed one', () => {
+    expect(['peakOpen', 'peak', 'dry'].map(p => peakMark({ phase: p as 'dry' }))).toEqual([
+      'open',
+      true,
+      false,
     ]);
   });
 });

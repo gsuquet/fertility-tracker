@@ -12,7 +12,7 @@ export function dayView(observations: Observation[], cycles: Cycle[], date: stri
   const obs = observations.find(o => o.date === date);
   const cycle = cycleOn(cycles, date);
   return {
-    ...dayOf(date, obs, cycle?.peakDate),
+    ...dayOf(date, obs, cycle?.peakDate, cycle?.peakOpen),
     cycle,
     cycleDay: cycle ? cycleDayOf(cycle.cycle, date) : undefined,
   };

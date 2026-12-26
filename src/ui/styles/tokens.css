@@ -189,6 +189,7 @@
     --phase-ink: var(--phase-count-ink);
   }
   [data-phase='peak'],
+  [data-phase='peakOpen'],
   [data-phase='yellow'] {
     --phase-bg: var(--phase-peak-bg);
     --phase-ink: var(--phase-peak-ink);

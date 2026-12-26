@@ -101,6 +101,13 @@
     font-weight: 800;
     fill: #ffffff;
   }
+  .ring-p-open circle {
+    fill: #ffffff;
+    stroke: var(--peak);
+  }
+  .ring-p-open text {
+    fill: var(--peak);
+  }
   .ring-center {
     position: absolute;
     inset: 29%;

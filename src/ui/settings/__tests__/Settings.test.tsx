@@ -11,6 +11,7 @@ import {
 } from '../../../utils/storageKeys';
 import { Shell } from '../../app/Shell';
 import { storeObservations } from '../../test/data';
+import { en } from '../../i18n/en';
 import { renderWithApp } from '../../test/render';
 import { Choices, Toggle } from '../rows';
 
@@ -131,7 +132,7 @@ describe('Settings', () => {
   it('shows the version and the notes of this release', () => {
     openSettings('about');
     expect(screen.getByText(/^Version \d/)).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(8);
+    expect(screen.getAllByRole('listitem')).toHaveLength(en.settings.releaseNotes.length);
     expect(screen.getByRole('link', { name: 'Source code' })).toHaveAttribute(
       'href',
       'https://github.com/gsuquet/fertility-tracker'

@@ -61,6 +61,29 @@ describe('CycleRing', () => {
   });
 });
 
+describe('CycleRing with a Peak Day that is not confirmed', () => {
+  it('shows it as possible until three logged days follow', () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -12), bleeding: 'H' },
+      { id: 'b', date: addDays(today, -3), stretch: '10', modifiers: ['K'] },
+      { id: 'c', date: addDays(today, -2), stretch: '0' },
+      { id: 'd', date: addDays(today, -1), stretch: '0' },
+    ]);
+    const { app, container } = renderWithApp(() => <Today />);
+    expect(screen.getByText('Since possible Peak')).toBeInTheDocument();
+    expect(screen.getByText(/, not confirmed$/)).toBeInTheDocument();
+    expect(container.querySelector('.ring-p-open')).not.toBeNull();
+    app.nav.select(addDays(today, -4));
+    flush();
+    expect(screen.getByText('Before possible Peak')).toBeInTheDocument();
+    app.data.saveObservation({ date: today, stretch: '0' });
+    app.nav.select(today);
+    flush();
+    expect(screen.getByText('Since Peak')).toBeInTheDocument();
+    expect(container.querySelector('.ring-p-open')).toBeNull();
+  });
+});
+
 describe('CycleRing between two cycles', () => {
   it('shows a day that is not logged, after the last observation of a completed cycle', () => {
     storeObservations([

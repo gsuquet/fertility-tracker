@@ -29,7 +29,18 @@ const KINDS: StampKind[] = [
   'empty',
   'none',
 ];
-const PHASES = ['none', 'nocode', 'bleed', 'peak', 'fertile', 'count', 'yellow', 'post', 'dry'];
+const PHASES = [
+  'none',
+  'nocode',
+  'bleed',
+  'peak',
+  'peakOpen',
+  'fertile',
+  'count',
+  'yellow',
+  'post',
+  'dry',
+];
 
 /** Every part of the interface on one page, in both themes. Development only: `/#gallery`. */
 export function Gallery() {
@@ -63,6 +74,7 @@ export function Gallery() {
             <div class="gallery-row">
               <For each={KINDS}>{kind => <Stamp kind={kind} size={size} />}</For>
               <Stamp kind="WHITE_BABY" size={size} peak />
+              <Stamp kind="WHITE_BABY" size={size} peak="open" />
               <Stamp kind="DARK_GREEN" size={size} intercourse />
             </div>
           )}

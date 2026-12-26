@@ -1,5 +1,6 @@
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 import type { CycleDay } from '../../domain/cycleDays';
+import { peakMark } from '../../domain/cycleDays';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_CHART_HINT_SEEN_KEY } from '../../utils/storageKeys';
 import { getTodayStr } from '../../utils/dateUtils';
@@ -125,7 +126,7 @@ export function Chart() {
 
   const cellView = (row: ChartRow, cell: CycleDay) => {
     const isToday = cell.date === today;
-    const peak = !!cell.obs?.isPeakDay;
+    const peak = peakMark(cell);
     const selected = () => open() && nav.selected() === cell.date;
     return (
       <button
@@ -162,7 +163,7 @@ export function Chart() {
         </Show>
         <Show when={isToday || peak}>
           <span class={['chart-tag', { 'chart-tag-peak': !isToday }]}>
-            {isToday ? t().tagToday : t().tagPeak}
+            {isToday ? t().tagToday : peak === 'open' ? t().tagPeakOpen : t().tagPeak}
           </span>
         </Show>
       </button>

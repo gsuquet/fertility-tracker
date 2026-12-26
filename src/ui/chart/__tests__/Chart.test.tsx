@@ -37,12 +37,24 @@ describe('Chart', () => {
     openChart();
     expect(screen.getByRole('heading', { name: 'Cycle 1 (now)' })).toBeInTheDocument();
     expect(cells()).toHaveLength(5);
-    expect(cells()[1]).toHaveAccessibleName(/cycle 1 day 2, Peak Day$/);
+    expect(cells()[1]).toHaveAccessibleName(/cycle 1 day 2, Possible Peak Day$/);
     expect(cells()[2]).toHaveAccessibleName(/day 3, Count 1$/);
-    expect(within(cells()[1] as HTMLElement).getByText('Peak')).toBeInTheDocument();
+    expect(within(cells()[1] as HTMLElement).getByText('Peak?')).toBeInTheDocument();
     expect(within(cells()[3] as HTMLElement).getByText('–')).toBeInTheDocument();
     expect(within(cells()[4] as HTMLElement).getByText('Today')).toBeInTheDocument();
     expect(screen.queryByText(/not logged/)).toBeNull();
+  });
+
+  it('tags a confirmed Peak Day', () => {
+    storeObservations([
+      { id: 'p', date: addDays(today, -4), stretch: '10' },
+      ...[3, 2, 1].map(n => ({ id: `d${n}`, date: addDays(today, -n), stretch: '0' as const })),
+    ]);
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    expect(cells()[0]).toHaveAccessibleName(/day 1, Peak Day$/);
+    expect(cells()[0]).toHaveTextContent(/Peak$/);
   });
 
   it('shows the last six cycles, then the earlier ones on demand', async () => {

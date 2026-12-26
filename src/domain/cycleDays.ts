@@ -1,13 +1,22 @@
 import type { Cycle, Observation, StampType } from '../types/crms';
 import { addDays, getDaysDifference } from '../utils/dateUtils';
 import { getCycleEndDate } from './cycleBoundaryDetector';
-import { showsEmptyStamp } from './stampCalculator';
+import { hasObservationCode, showsEmptyStamp } from './stampCalculator';
 
 /** The stamp of a day: a stamp type, `empty` for a day without a code, `none` for no observation. */
 export type StampKind = StampType | 'empty' | 'none';
 
 export type Phase =
-  'none' | 'nocode' | 'bleed' | 'peak' | 'fertile' | 'count' | 'yellow' | 'post' | 'dry';
+  | 'none'
+  | 'nocode'
+  | 'bleed'
+  | 'peak'
+  | 'peakOpen'
+  | 'fertile'
+  | 'count'
+  | 'yellow'
+  | 'post'
+  | 'dry';
 
 /** What every view shows of a date. */
 export interface Day {
@@ -32,6 +41,8 @@ export interface NumberedCycle {
   /** The first day of the next cycle. The latest cycle has none. */
   nextStart: string | undefined;
   peakDate: string | undefined;
+  /** The Peak Day is not confirmed yet: a new fertile day can still move it. */
+  peakOpen: boolean;
 }
 
 export interface CycleSpan {
@@ -56,35 +67,64 @@ export interface Run<K> {
 
 export const peakOf = (cycle: Cycle) => cycle.observations.find(o => o.isPeakDay);
 
+/** The logged days in a row, without fertile-type mucus, that confirm a Peak Day. */
+const CONFIRMING_DAYS = 3;
+
+/**
+ * True while the Peak Day that the app found is not confirmed. No day after it has fertile-type
+ * mucus, else that day would be the Peak Day, so only the days without a code matter.
+ */
+export function isPeakOpen(cycle: Cycle): boolean {
+  const peak = peakOf(cycle);
+  if (!peak || peak.isManualPeak) return false;
+  let inARow = 0;
+  let last = peak.date;
+  for (const obs of cycle.observations) {
+    if (obs.date <= peak.date || !hasObservationCode(obs)) continue;
+    inARow = obs.date === addDays(last, 1) ? inARow + 1 : 1;
+    if (inARow === CONFIRMING_DAYS) return false;
+    last = obs.date;
+  }
+  return true;
+}
+
+/** How a stamp shows the Peak Day: `open` while it is not confirmed. */
+export type PeakMark = boolean | 'open';
+
+export const peakMark = ({ phase }: Pick<Day, 'phase'>): PeakMark =>
+  phase === 'peakOpen' ? 'open' : phase === 'peak';
+
 const stampKindOf = (obs: Observation | undefined): StampKind =>
   !obs ? 'none' : showsEmptyStamp(obs) ? 'empty' : obs.stamp;
 
 function phaseOf(
   obs: Observation | undefined,
   kind: StampKind,
-  peakDate: string | undefined
+  peakDate: string | undefined,
+  peakOpen: boolean
 ): Phase {
   if (!obs) return 'none';
-  if (obs.isPeakDay) return 'peak';
+  if (obs.isPeakDay) return peakOpen ? 'peakOpen' : 'peak';
   if (kind === 'empty') return 'nocode';
   if (kind === 'RED') return 'bleed';
   if (kind === 'WHITE_BABY') return 'fertile';
   if (kind === 'YELLOW') return 'yellow';
   if (kind.startsWith('LIGHT_GREEN')) return 'count';
-  return peakDate && obs.date > peakDate ? 'post' : 'dry';
+  return !peakOpen && peakDate && obs.date > peakDate ? 'post' : 'dry';
 }
 
 export function dayOf(
   date: string,
   obs: Observation | undefined,
-  peakDate: string | undefined
+  peakDate: string | undefined,
+  peakOpen = false
 ): Day {
   const kind = stampKindOf(obs);
   return {
     date,
     obs,
     kind,
-    phase: phaseOf(obs, kind, peakDate),
+    phase: phaseOf(obs, kind, peakDate, peakOpen),
     count: kind.startsWith('LIGHT_GREEN') ? Number(kind.slice(-1)) : null,
   };
 }
@@ -95,6 +135,7 @@ const numbered = (cycles: Cycle[], cycle: Cycle, index: number): NumberedCycle =
   isLatest: index === 0,
   nextStart: cycles[index - 1]?.startDate,
   peakDate: peakOf(cycle)?.date,
+  peakOpen: index === 0 && isPeakOpen(cycle),
 });
 
 /** The cycles with their numbers. They come newest first, and stay in that order. */
@@ -138,20 +179,20 @@ export function shownSpan(
 }
 
 /** The first `length` days of a cycle. */
-export function firstDays(cycle: Cycle, length: number): CycleDay[] {
+export function firstDays(cycle: Cycle, length: number, peakOpen = false): CycleDay[] {
   const byDate = new Map(cycle.observations.map(o => [o.date, o]));
   const peakDate = peakOf(cycle)?.date;
   return Array.from({ length }, (_, index) => {
     const date = addDays(cycle.startDate, index);
-    return { ...dayOf(date, byDate.get(date), peakDate), cycleDay: index + 1 };
+    return { ...dayOf(date, byDate.get(date), peakDate, peakOpen), cycleDay: index + 1 };
   });
 }
 
 /** The days of a cycle, as the chart, the ring and the insights show them. */
 export function daysOfCycle(cycle: NumberedCycle, today: string, reach?: string): CycleDays {
   const span = shownSpan(cycle, today, reach);
-  const days = firstDays(cycle.cycle, span.length);
-  return { ...span, days, peak: days.find(day => day.phase === 'peak') };
+  const days = firstDays(cycle.cycle, span.length, cycle.peakOpen);
+  return { ...span, days, peak: days.find(day => peakMark(day)) };
 }
 
 /** Joins the runs that follow each other with the same key. */

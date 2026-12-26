@@ -1,5 +1,6 @@
 import { haptic } from '../../utils/haptics';
 import { For, Show, createSignal, onSettled } from 'solid-js';
+import { peakMark } from '../../domain/cycleDays';
 import { BLEEDING_CODES, FREQUENCY_CODES, STRETCH_CODES, SYMPTOM_CODES } from '../../types/crms';
 import type { Observation } from '../../types/crms';
 import { useApp } from '../app/context';
@@ -161,7 +162,7 @@ export function LogSheet(props: { date: string }) {
                 class="log-learn"
                 aria-label={i18n.format(i18n.dict().dayCard.learn, {
                   name: stampName(i18n.dict(), preview().kind, {
-                    peak: preview().obs?.isPeakDay,
+                    peak: peakMark(preview()),
                     intercourse: preview().obs?.intercourse,
                   }),
                 })}
@@ -170,7 +171,7 @@ export function LogSheet(props: { date: string }) {
                 <Stamp
                   kind={preview().kind}
                   size={46}
-                  peak={preview().obs?.isPeakDay}
+                  peak={peakMark(preview())}
                   intercourse={preview().obs?.intercourse}
                   decorative
                 />
@@ -182,7 +183,7 @@ export function LogSheet(props: { date: string }) {
                 <span class="mono log-code">{form.code() || t().noCode}</span>
                 <span class="log-line">
                   {form.code()
-                    ? stampName(i18n.dict(), preview().kind, { peak: preview().obs?.isPeakDay })
+                    ? stampName(i18n.dict(), preview().kind, { peak: peakMark(preview()) })
                     : t().choose}
                 </span>
               </div>
@@ -212,9 +213,14 @@ export function LogSheet(props: { date: string }) {
                 aria-describedby="log-code-help"
               />
             </label>
-            <p id="log-code-help" class="log-help">
+            <p id="log-code-help" class="log-help" aria-live="polite">
               <Show when={form.readAs() !== null}>
-                {form.code() ? i18n.format(t().readAs, { code: form.code() }) : t().notRecognised}
+                <span>
+                  {form.code() ? i18n.format(t().readAs, { code: form.code() }) : t().notRecognised}
+                </span>
+              </Show>
+              <Show when={form.code() && form.unread().length}>
+                <span>{i18n.format(t().unread, { parts: form.unread().join(', ') })}</span>
               </Show>
             </p>
             <Show when={form.picks().length}>

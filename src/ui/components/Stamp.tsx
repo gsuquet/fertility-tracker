@@ -1,4 +1,5 @@
 import { Show } from 'solid-js';
+import type { PeakMark } from '../../domain/cycleDays';
 import { useApp } from '../app/context';
 import { stampLook, stampName } from './stamp';
 import type { StampKind } from './stamp';
@@ -7,7 +8,8 @@ import './stamp.css';
 interface StampProps {
   kind: StampKind;
   size: number;
-  peak?: boolean | undefined;
+  /** The P mark, with an outline while the Peak Day is `open`. */
+  peak?: PeakMark | undefined;
   intercourse?: boolean | undefined;
   /** Hidden from screen readers, when the text next to it says the same. */
   decorative?: boolean;
@@ -59,7 +61,11 @@ export function Stamp(props: StampProps) {
         <span class="stamp-count" aria-hidden="true" data-t={String(look().count)} />
       </Show>
       <Show when={props.peak}>
-        <span class="stamp-badge stamp-badge-p" aria-hidden="true" data-t="P" />
+        <span
+          class={['stamp-badge stamp-badge-p', { 'stamp-badge-open': props.peak === 'open' }]}
+          aria-hidden="true"
+          data-t="P"
+        />
       </Show>
       <Show when={props.intercourse}>
         <span class="stamp-badge stamp-badge-i" aria-hidden="true" data-t="I" />
