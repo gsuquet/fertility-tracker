@@ -1,6 +1,7 @@
 import {
   BLOOD_MODIFIERS,
   FERTILE_STRETCH_CODES,
+  LIGHT_BLEEDING_CODES,
   PEAK_TYPE_MODIFIERS,
   PEAK_TYPE_STRETCH_CODES,
   isCodeIn,
@@ -74,6 +75,14 @@ export const needsStretch = (day: {
   stretch?: MucusStretch | undefined;
   modifiers?: readonly MucusModifier[] | undefined;
 }): boolean => !day.stretch && Boolean(day.modifiers?.length);
+
+/** True when a light or very light day does not tell if there was mucus. */
+export const lacksMucusRecord = (day: {
+  bleeding?: BleedingCode | undefined;
+  stretch?: MucusStretch | undefined;
+  modifiers?: readonly MucusModifier[] | undefined;
+}): boolean =>
+  isCodeIn(LIGHT_BLEEDING_CODES, day.bleeding) && !day.stretch && !day.modifiers?.length;
 
 /**
  * True when a saved day shows the empty stamp: no code, and the dry fallback stamp. A day of the

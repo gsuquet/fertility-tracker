@@ -64,6 +64,11 @@ describe('the sightings before the code', () => {
     expect(app.data.observations()).toEqual([]);
   });
 
+  it('reminds to record the mucus when a light day has only bleeding', () => {
+    open([{ bleeding: 'VL' }]);
+    expect(screen.getByText(/^Bleeding only\. On light and very light days/)).toBeInTheDocument();
+  });
+
   it('asks how often from three sightings', () => {
     open([clear, clear, clear]);
     expect(screen.getByText('Most fertile sign: 10K, seen 3 times.')).toBeInTheDocument();

@@ -159,7 +159,7 @@ describe('layoutChartImage', () => {
       selectPrintCycles([cycle], ['all'], '2026-10-01'),
       en,
       '10/1/2026',
-      text => text.length * 60
+      text => text.length * 90
     );
     const labelY = (label: string) =>
       ofKind(narrow, 'text').find(op => op.text === label)?.y as number;

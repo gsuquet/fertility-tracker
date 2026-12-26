@@ -9,6 +9,7 @@ import { stampName } from '../components/stamp';
 import { guideKeyOf } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
+import { MucusReminder } from './MucusReminder';
 import { ChipGroup, StretchNeeded, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
@@ -232,6 +233,7 @@ export function LogSheet(props: { date: string }) {
           </div>
           <ChipGroup group="bleeding" isOn={c => form.fields().bleeding === c} pick={form.bleeding}>
             <BleedingQuestion form={form} error={startError()} />
+            <MucusReminder form={form} />
           </ChipGroup>
           <ChipGroup group="stretch" isOn={c => form.fields().stretch === c} pick={form.stretch}>
             <StretchNeeded when={form.missingStretch()} />

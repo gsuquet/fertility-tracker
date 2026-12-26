@@ -10,6 +10,9 @@ export const MENSES_BLEEDING_CODES = [
   'VL',
 ] as const satisfies readonly BleedingCode[];
 
+/** Light flow. The chart asks to always record the mucus, or that there was none, on these days. */
+export const LIGHT_BLEEDING_CODES = ['L', 'VL'] as const satisfies readonly BleedingCode[];
+
 export const STRETCH_CODES = ['0', '2', '2W', '4', '6', '8', '10', '10DL', '10SL', '10WL'] as const;
 export type MucusStretch = (typeof STRETCH_CODES)[number];
 

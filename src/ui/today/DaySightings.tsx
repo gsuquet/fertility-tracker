@@ -4,7 +4,7 @@ import { fieldsFromObservation, needsCycleStartChoice } from '../../domain/obser
 import { sightingCode, suggestCode } from '../../domain/sightings';
 import type { OftenChoice, Suggestion } from '../../domain/sightings';
 import { toObservation } from '../../domain/storedObservations';
-import { needsStretch } from '../../domain/stampCalculator';
+import { lacksMucusRecord, needsStretch } from '../../domain/stampCalculator';
 import { getTodayStr } from '../../utils/dateUtils';
 import { haptic } from '../../utils/haptics';
 import { useApp } from '../app/context';
@@ -83,8 +83,11 @@ function SightingList(props: { date: string; counted: number[] }) {
 /** Why the app suggests a code. */
 function useReason() {
   const { i18n } = useApp();
-  return ({ kind, stretch, modifiers, ids }: Suggestion) => {
+  return (suggestion: Suggestion) => {
+    const { kind, stretch, modifiers, ids } = suggestion;
     const t = i18n.dict().sightings;
+    if (lacksMucusRecord(suggestion))
+      return `${t.whyBleeding} ${i18n.dict().log.mucusReminder.text}`;
     if (kind !== 'mucus') return kind === 'dry' ? t.whyDry : t.whyBleeding;
     const sign = sightingCode({ bleeding: undefined, stretch, modifiers });
     if (ids.length > 2) return i18n.format(t.whyTimes, { sign, n: ids.length });

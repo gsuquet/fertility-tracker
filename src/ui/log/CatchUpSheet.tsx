@@ -14,6 +14,7 @@ import type { DayView } from '../model/day';
 import { dayView } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
+import { MucusReminder } from './MucusReminder';
 import { ChipGroup, codeWords, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
@@ -206,6 +207,7 @@ function Step(props: {
           </div>
         </fieldset>
         <BleedingQuestion form={form} error={startError()} />
+        <MucusReminder form={form} />
         <label class="log-code-field">
           {t().type}
           <input

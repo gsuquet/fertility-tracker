@@ -4,6 +4,7 @@ import {
   hasObservationCode,
   isFertileMucus,
   isPeakTypeMucus,
+  lacksMucusRecord,
   needsStretch,
   showsEmptyStamp,
 } from '../stampCalculator';
@@ -79,6 +80,17 @@ describe('needsStretch', () => {
     expect(needsStretch({ stretch: '6', modifiers: ['C'] })).toBe(false);
     expect(needsStretch({ modifiers: [] })).toBe(false);
     expect(needsStretch({})).toBe(false);
+  });
+});
+
+describe('lacksMucusRecord', () => {
+  it('is true for light flow without a word on the mucus', () => {
+    expect(lacksMucusRecord({ bleeding: 'L' })).toBe(true);
+    expect(lacksMucusRecord({ bleeding: 'VL', modifiers: [] })).toBe(true);
+    expect(lacksMucusRecord({ bleeding: 'VL', stretch: '0' })).toBe(false);
+    expect(lacksMucusRecord({ bleeding: 'L', modifiers: ['C'] })).toBe(false);
+    expect(lacksMucusRecord({ bleeding: 'H' })).toBe(false);
+    expect(lacksMucusRecord({})).toBe(false);
   });
 });
 
