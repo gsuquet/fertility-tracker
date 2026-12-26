@@ -634,6 +634,7 @@ export const fr: Dictionary = {
     whatsNew: 'Nouveautés',
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
+      'Quand votre connexion pour la synchronisation expire, une bannière vous prévient, avec un bouton pour vous reconnecter',
       'Un rappel pour noter la glaire, ou son absence, les jours de flux léger et très léger',
       'Des règles plus claires dans le guide, et un titre et une légende plus clairs sur le tableau imprimé',
       'L’app demande si un saignement est vos règles. Si ce n’est pas le cas, ou si vous ne savez pas, les trois jours suivants comptent comme fertiles. Certains jours passés peuvent devenir vert clair',
@@ -1043,6 +1044,9 @@ export const fr: Dictionary = {
       'Votre dernière sauvegarde date de plus de {days} jours. Téléchargez-en une nouvelle pour garder une copie.',
     backUpNow: 'Sauvegarder maintenant',
     later: 'Plus tard',
+    signIn: 'Votre connexion a expiré.',
+    signInAgain: 'Se connecter',
+    signInClose: 'Fermer le message de connexion',
     updateClose: 'Fermer le message de mise à jour',
     updateReady: 'Une nouvelle version est prête.',
     reload: 'Recharger',

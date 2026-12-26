@@ -619,6 +619,7 @@ export const en = {
     whatsNew: 'What is new',
     goodToKnow: 'Good to know',
     releaseNotes: [
+      'When your sign-in for the sync expires, a banner tells you, with a button to sign in again',
       'A reminder to record mucus, or that there was none, on light and very light days',
       'Clearer rules in the guide, and a clearer title and legend in the printed chart',
       'The app asks if a bleeding is your period. If it is not, or you are not sure, the three days after it count as fertile. Some earlier days can turn light green',
@@ -1012,6 +1013,9 @@ export const en = {
     backupOld: 'Your last backup is more than {days} days old. Download a new one to keep a copy.',
     backUpNow: 'Back up now',
     later: 'Later',
+    signIn: 'Sign in again to sync.',
+    signInAgain: 'Sign in',
+    signInClose: 'Close the sign-in message',
     updateClose: 'Close the update message',
     updateReady: 'A new version is ready.',
     reload: 'Reload',

@@ -64,6 +64,10 @@ export const WARNING_AGE_MS = 24 * 60 * 60 * 1000;
 export const isStale = (lastSyncedAt: number | null, now: number): boolean =>
   lastSyncedAt !== null && now - lastSyncedAt > WARNING_AGE_MS;
 
+/** True when the sync of this device waits for a new sign-in. */
+export const needsSignIn = (hasRecord: boolean | null, lastError: VaultError | null): boolean =>
+  hasRecord === true && lastError !== null && failureOf(lastError) === 'signIn';
+
 /** True when the sync needs the user. */
 export const needsAttention = (
   control: {
@@ -76,7 +80,7 @@ export const needsAttention = (
 ): boolean => {
   const { hasRecord, lastError, failures, lastSyncedAt } = control;
   if (hasRecord !== true) return false;
-  if (lastError && failureOf(lastError) === 'signIn') return true;
+  if (needsSignIn(hasRecord, lastError)) return true;
   if (failures >= WARNING_FAILURES) return true;
   return isStale(lastSyncedAt, now);
 };

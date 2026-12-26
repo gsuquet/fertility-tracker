@@ -143,10 +143,10 @@
   }
 }
 @layer components {
-  .update-banner-area {
+  .top-banner-area {
     flex: none;
   }
-  .update-banner {
+  .top-banner {
     min-height: 56px;
     display: flex;
     align-items: center;
@@ -158,15 +158,15 @@
     font-weight: 600;
     line-height: 1.35;
   }
-  .update-banner > span {
+  .top-banner > span {
     flex: 1;
     min-width: 0;
   }
-  .update-banner > .icon {
+  .top-banner > .icon {
     flex: none;
     color: var(--accent-ink);
   }
-  .update-banner .button-primary {
+  .top-banner .button-primary {
     flex: none;
     font-size: 0.9375rem;
   }
@@ -215,13 +215,13 @@
       display: grid;
       grid-template-columns: 216px minmax(0, 1fr);
       grid-template-rows: 56px auto minmax(0, 1fr);
-      grid-template-areas: 'header header' 'rail update' 'rail page';
+      grid-template-areas: 'header header' 'rail banner' 'rail page';
     }
     .app-header {
       grid-area: header;
     }
-    .update-banner-area {
-      grid-area: update;
+    .top-banner-area {
+      grid-area: banner;
     }
     .page {
       grid-area: page;
