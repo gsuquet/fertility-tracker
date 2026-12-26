@@ -4,8 +4,7 @@ import { buildDemoObservations } from '../../domain/demoData';
 import { reprocessObservations } from '../../domain/storedObservations';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
-import { LogMessage } from '../app/LogBanner';
-import { UpdateMessage } from '../app/TopBanner';
+import { SignInMessage, UpdateMessage } from '../app/TopBanner';
 import { ICON_NAMES, Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
 import type { StampKind } from '../components/stamp';
@@ -148,13 +147,13 @@ export function Gallery() {
       </section>
 
       <section>
-        <h2>Update banner</h2>
-        <UpdateMessage onReload={nothing} onClose={nothing} />
+        <h2>Sign-in banner</h2>
+        <SignInMessage onAct={nothing} onClose={nothing} />
       </section>
 
       <section>
-        <h2>Log banner</h2>
-        <LogMessage onLog={nothing} onClose={nothing} />
+        <h2>Update banner</h2>
+        <UpdateMessage onAct={nothing} onClose={nothing} />
       </section>
 
       <section>

@@ -42,7 +42,7 @@ describe('Chart', () => {
     expect(within(cells()[1] as HTMLElement).getByText('Peak?')).toBeInTheDocument();
     expect(within(cells()[3] as HTMLElement).getByText('–')).toBeInTheDocument();
     expect(within(cells()[4] as HTMLElement).getByText('Today')).toBeInTheDocument();
-    expect(within(screen.getByRole('main')).queryByText(/not logged/)).toBeNull();
+    expect(screen.queryByText(/not logged/)).toBeNull();
   });
 
   it('tags a confirmed Peak Day', () => {

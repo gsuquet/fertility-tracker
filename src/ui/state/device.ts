@@ -52,11 +52,12 @@ export function useShortcuts(actions: Record<ShortcutId, () => void>) {
   });
 }
 
-/** How often the app looks for a new date: a timer to midnight stops while the device sleeps. */
+/** How often the badge looks for a new date: a timer to midnight stops while the device sleeps. */
 const DATE_CHECK_MS = 60_000;
 
-/** The date of today, also after midnight in an open app. */
-export function useToday() {
+/** Keeps the dot on the app icon while the badge is on and today has no observation. */
+export function useAppBadge(observations: () => readonly Observation[]) {
+  const on = useBadgeOn();
   const [day, setDay] = createSignal(getTodayStr());
   onSettled(() => {
     const check = () => setDay(getTodayStr());
@@ -70,13 +71,6 @@ export function useToday() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   });
-  return day;
-}
-
-/** Keeps the dot on the app icon while the badge is on and today has no observation. */
-export function useAppBadge(observations: () => readonly Observation[]) {
-  const on = useBadgeOn();
-  const day = useToday();
   createEffect(
     () => on() && showsBadge(observations(), day()),
     show => updateAppBadge(show)
