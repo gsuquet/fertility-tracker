@@ -462,6 +462,25 @@ describe('a running invitation', () => {
     expect(invite.problems.at(-1)).toBeNull();
   });
 
+  it('counts the add as done when the new device uses the answer during the next try', async () => {
+    const { relay, ownerStore, objects, invites } = await setup();
+    const lossy = losesFirst(relay, 'postInvite', (_, step) => step === 'answer');
+    let answers = 0;
+    const late: RelayClient = {
+      ...lossy,
+      postInvite: async (id, step, ...rest) => {
+        if (step === 'answer') answers += 1;
+        if (answers === 2) for (const key of invites()) objects.delete(key);
+        return lossy.postInvite(id, step, ...rest);
+      },
+    };
+    const { invite, atOwner } = await untilCodes(late, ownerStore, relay);
+    atOwner.approve();
+    await vi.waitFor(() => expect(answers).toBe(2));
+    await invite.reach('done');
+    expect(invite.problems.at(-1)).toBeNull();
+  });
+
   it('tries 3 times with a wait, tells the problem meanwhile, then lets the owner decide', async () => {
     const { relay, ownerStore } = await setup();
     const answers: number[] = [];
