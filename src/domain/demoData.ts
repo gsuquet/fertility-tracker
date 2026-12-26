@@ -38,7 +38,6 @@ export function buildDemoObservations(todayStr: string): Observation[] {
       frequency = 'AD';
     } else if (cd === 9 || cd === 10) {
       stretch = '2';
-      modifiers = ['C'];
       frequency = 'X2';
     } else if (cd === 11) {
       stretch = '6';

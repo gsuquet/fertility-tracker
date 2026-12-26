@@ -185,6 +185,11 @@ export const fr: Dictionary = {
     phaseArcs: { bleed: 'Saignement', dry: 'Sec', fertile: 'Fertile', count: 'Compte' },
   },
   log: {
+    mucusReminder: {
+      title: 'Avez-vous aussi vu de la glaire ?',
+      text: 'Les jours de flux léger et très léger, notez toujours la glaire, ou son absence.',
+      none: 'Pas de glaire, ajouter 0AD',
+    },
     incomplete: 'Code incomplet',
     stretchNeeded:
       'Ajoutez l’étirement ou la sensation, par exemple 6C. L’aspect seul ne donne pas le tampon.',
@@ -348,13 +353,13 @@ export const fr: Dictionary = {
       '= 10 s’étire de 2,5 cm ou plus, K claire, L lubrifiante, AD vue toute la journée.',
     marks: { title: 'Autres marques', hint: 'Interrupteurs du formulaire.' },
     footer:
-      'Les tampons viennent seulement de vos observations, jamais du calendrier. Pour l’interprétation clinique, demandez à votre praticienne FertilityCare.',
+      'En cas de doute, comptez le jour comme fertile, ainsi que les trois jours suivants. Les tampons viennent seulement de vos observations, jamais du calendrier. Pour l’interprétation clinique, demandez à votre praticienne FertilityCare.',
     stamps: {
       R: {
         title: 'Tampon rouge',
         short: 'Saignement',
         text: 'Un jour de saignement : abondant (H), modéré (M), léger (L), très léger (VL), ou brun (B), et de la glaire brune ou rouge (R). Une glaire de type fertile le même jour donne le tampon blanc.',
-        rule: 'Notez le flux chaque jour. Le premier jour d’un saignement, l’app demande si ce sont vos règles. Sinon, le saignement est inhabituel : il compte comme fertile, et un compte de trois le suit.',
+        rule: 'Notez le flux chaque jour, et les jours de flux léger et très léger, notez aussi si vous avez vu de la glaire. Les jours de vos règles comptent comme fertiles, sauf un jour sec de flux léger, très léger ou brun à la fin des règles, à partir de la fin de ce jour. Le premier jour d’un saignement, l’app demande si ce sont vos règles. Sinon, le saignement est inhabituel : il compte comme fertile, et un compte de trois le suit.',
         ex: 'H · M · L · VL · B',
       },
       G: {
@@ -382,7 +387,7 @@ export const fr: Dictionary = {
         title: 'Tampon vert clair avec bébé, 1 2 3',
         short: 'Compte de trois',
         text: 'Les trois jours après le jour Sommet, après tout jour de glaire de type Sommet, ou après un saignement inhabituel, numérotés 1, 2 et 3. Avant le jour Sommet, les jours de 6 ou de 8 seulement lancent aussi le compte à partir du troisième du cycle, de suite ou non.',
-        rule: 'Ces jours comptent encore comme fertiles. Dès le jour 4, les jours secs redeviennent verts. Un nouveau jour de glaire de type Sommet relance le compte.',
+        rule: 'Ces jours comptent encore comme fertiles. Dès le jour 4, les jours secs redeviennent verts. Après le jour Sommet, le jour 4 n’est infertile qu’à partir de la fin de ce jour. Un nouveau jour de glaire de type Sommet relance le compte.',
         ex: '0AD · 2X1 (juste après le Sommet)',
       },
       Y: {
@@ -629,6 +634,8 @@ export const fr: Dictionary = {
     whatsNew: 'Nouveautés',
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
+      'Un rappel pour noter la glaire, ou son absence, les jours de flux léger et très léger',
+      'Des règles plus claires dans le guide, et un titre et une légende plus clairs sur le tableau imprimé',
       'L’app demande si un saignement est vos règles. Si ce n’est pas le cas, ou si vous ne savez pas, les trois jours suivants comptent comme fertiles. Certains jours passés peuvent devenir vert clair',
       'Un saignement brun, et une glaire brune ou rouge, donnent le tampon rouge, même avec une glaire humide, mouillée ou brillante. Certains jours verts deviennent rouges',
       'Le code R pour la glaire rouge. Mettez l’app à jour sur tous vos appareils synchronisés avant de l’utiliser',
@@ -822,8 +829,8 @@ export const fr: Dictionary = {
   },
   chartFile: {
     printExport: {
-      title: 'Rapport de graphique du Modèle Creighton FertilityCare System',
-      subtitle: 'Export clinique du graphique • Grille de 35 jours en paysage',
+      title: 'Tableau de fertilité',
+      subtitle: 'Noté avec les codes du Modèle Creighton (CrMS) • 35 jours par ligne',
       exportDate: 'Date d’export : {date}',
       cyclesIncluded: 'Cycles inclus : {count}',
     },
@@ -834,11 +841,11 @@ export const fr: Dictionary = {
       peakShortOpen: 'P jour {day} (non confirmé)',
       notes: 'Notes',
       note: 'Jour {day} · {date} : {text}',
-      legendTitle: 'Légende des timbres du Modèle Creighton :',
-      legendMenses: 'Règles (saignement)',
-      legendDry: 'Sec / infertile',
-      legendFertile: 'Pré-Sommet (glaire fertile)',
-      legendPostPeak: 'Compte Post-Sommet (1, 2, 3)',
+      legendTitle: 'Tampons :',
+      legendMenses: 'Saignement',
+      legendDry: 'Pas de glaire fertile',
+      legendFertile: 'Glaire fertile',
+      legendPostPeak: 'Compte de trois (1, 2, 3)',
       legendPeakDay: 'Jour Sommet (P)',
       legendPain: 'AP, RAP, LAP : douleur abdominale, côté droit, côté gauche',
     },

@@ -92,6 +92,25 @@ describe('LogSheet', () => {
     expect(day(app)?.codeString).toBe('2RX1');
   });
 
+  it('reminds to record the mucus on a light day, and still saves without it', async () => {
+    storeObservations([{ id: 'h', date: yesterday, bleeding: 'H', isCycleStart: true }]);
+    const { app, sheet } = openLog();
+    const input = sheet.getByRole('textbox', { name: 'Type the code' });
+    await userEvent.type(input, 'h');
+    expect(sheet.queryByText('Did you see mucus too?')).toBeNull();
+    await userEvent.clear(input);
+    await userEvent.type(input, 'vl');
+    expect(sheet.getByText('Did you see mucus too?')).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'No mucus, add 0AD' }));
+    expect(input).toHaveValue('VL 0AD');
+    expect(sheet.queryByText('Did you see mucus too?')).toBeNull();
+    await userEvent.clear(input);
+    await userEvent.type(input, 'l');
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app)?.codeString).toBe('L');
+  });
+
   it('tells which part of a typed code it cannot read', async () => {
     const { sheet } = openLog();
     const input = sheet.getByRole('textbox', { name: 'Type the code' });
