@@ -318,7 +318,7 @@ export const en = {
         title: 'Green stamp',
         short: 'Dry: no fertile-type mucus',
         text: 'No bleeding and no fertile-type mucus. For example dry (0), damp (2), wet (2W) or shiny (4) without lubrication.',
-        rule: 'Green days come before the fertile-type mucus starts, and again after the count of three.',
+        rule: 'Green days come before the fertile-type mucus starts, again after the count of three, and after one or two days of only 6 or 8 before Peak Day.',
         ex: '0AD · 2X1 · 4X2',
       },
       W: {
@@ -338,8 +338,8 @@ export const en = {
       L: {
         title: 'Light green stamp with baby, 1 2 3',
         short: 'Count of three',
-        text: 'The three days after Peak Day, or after any fertile-type mucus, numbered 1, 2 and 3.',
-        rule: 'These days still count as fertile. From day 4, dry days turn green again. Fertile-type mucus restarts the count.',
+        text: 'The three days after Peak Day, or after any day of Peak-type mucus, numbered 1, 2 and 3. Before Peak Day, three or more days in a row of only 6 or 8 also start the count.',
+        rule: 'These days still count as fertile. From day 4, dry days turn green again. A new day of Peak-type mucus restarts the count.',
         ex: '0AD · 2X1 (just after Peak)',
       },
       Y: {
@@ -578,6 +578,7 @@ export const en = {
     goodToKnow: 'Good to know',
     releaseNotes: [
       'The Peak Day is the last day of clear, stretchy (10) or lubricative mucus. A 6 or 8 alone no longer moves it, so the Peak Day of some earlier cycles can change',
+      'The count of three follows the CrMS rule: before Peak Day, a 6 or 8 starts it only after three days in a row, and after Peak Day a 6 or 8 no longer restarts it. Some earlier days can turn green',
       'The mucus cycle score, from 0 to 16, over Peak Day and the five days before it',
       'Catch up on the days you did not log, one at a time, from Today',
       'Add each sighting during the day, and get a suggested code to save at the end of the day',

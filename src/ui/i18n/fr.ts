@@ -326,7 +326,7 @@ export const fr: Dictionary = {
         title: 'Tampon vert',
         short: 'Sec : pas de glaire de type fertile',
         text: 'Pas de saignement et pas de glaire de type fertile. Par exemple sec (0), humide (2), mouillé (2W) ou brillant (4) sans lubrification.',
-        rule: 'Les jours verts viennent avant la glaire de type fertile, puis de nouveau après le compte de trois.',
+        rule: 'Les jours verts viennent avant la glaire de type fertile, de nouveau après le compte de trois, et après un ou deux jours de 6 ou de 8 seulement avant le jour Sommet.',
         ex: '0AD · 2X1 · 4X2',
       },
       W: {
@@ -346,8 +346,8 @@ export const fr: Dictionary = {
       L: {
         title: 'Tampon vert clair avec bébé, 1 2 3',
         short: 'Compte de trois',
-        text: 'Les trois jours après le jour Sommet, ou après toute glaire de type fertile, numérotés 1, 2 et 3.',
-        rule: 'Ces jours comptent encore comme fertiles. Dès le jour 4, les jours secs redeviennent verts. Une glaire de type fertile relance le compte.',
+        text: 'Les trois jours après le jour Sommet, ou après tout jour de glaire de type Sommet, numérotés 1, 2 et 3. Avant le jour Sommet, trois jours de suite ou plus de 6 ou de 8 seulement lancent aussi le compte.',
+        rule: 'Ces jours comptent encore comme fertiles. Dès le jour 4, les jours secs redeviennent verts. Un nouveau jour de glaire de type Sommet relance le compte.',
         ex: '0AD · 2X1 (juste après le Sommet)',
       },
       Y: {
@@ -593,6 +593,7 @@ export const fr: Dictionary = {
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
       'Le jour Sommet est le dernier jour de glaire claire, élastique (10) ou lubrifiante. Un 6 ou un 8 seul ne le déplace plus : le jour Sommet de certains cycles passés peut donc changer',
+      'Le compte de trois suit la règle du CrMS : avant le jour Sommet, un 6 ou un 8 ne le lance qu’après trois jours de suite, et après le jour Sommet, il ne le relance plus. Certains jours passés peuvent devenir verts',
       'Le score de glaire du cycle, de 0 à 16, sur le jour Sommet et les cinq jours qui le précèdent',
       'Rattrapez les jours non notés, un par un, depuis Aujourd’hui',
       'Ajoutez chaque relevé de la journée, et recevez un code suggéré à enregistrer le soir',

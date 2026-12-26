@@ -24,9 +24,9 @@ describe('processCycleObservations', () => {
       'RED',
       'WHITE_BABY',
       'WHITE_BABY',
-      'LIGHT_GREEN_BABY_1',
       'LIGHT_GREEN_BABY_2',
       'LIGHT_GREEN_BABY_3',
+      'DARK_GREEN',
       'DARK_GREEN',
     ]);
   });
@@ -38,16 +38,16 @@ describe('processCycleObservations', () => {
       makeObservation({ date: '2026-07-03', stretch: '0' }),
     ]);
     expect(result.map(o => o.isPeakDay)).toEqual([false, false, false]);
-    expect(result.map(o => o.stamp)).toEqual(['WHITE_BABY', 'WHITE_BABY', 'LIGHT_GREEN_BABY_1']);
+    expect(result.map(o => o.stamp)).toEqual(['WHITE_BABY', 'WHITE_BABY', 'DARK_GREEN']);
   });
 
   it('uses an observation flagged isManualPeak before the automatic Peak Day', () => {
     const flagged = cycle.map(o => (o.date === '2026-07-01' ? { ...o, isManualPeak: true } : o));
     const result = processCycleObservations(flagged);
     expect(result.find(o => o.isPeakDay)?.date).toBe('2026-07-01');
-    // A fertile day after the manual peak keeps its white stamp
+    // A fertile day after the manual peak keeps its white stamp, and Peak-type mucus its count
     expect(result[2]?.stamp).toBe('WHITE_BABY');
-    expect(result[3]?.stamp).toBe('LIGHT_GREEN_BABY_1');
+    expect(result[3]?.stamp).toBe('LIGHT_GREEN_BABY_2');
   });
 
   it('has no Peak Day and no post-peak stamps when there is no peak-type mucus', () => {
@@ -129,6 +129,74 @@ describe('processCycleObservations', () => {
           makeObservation({ date: '2026-07-02', stretch: '0' }),
         ]).map(o => o.stamp)
       ).toEqual(['DARK_GREEN', 'LIGHT_GREEN_BABY_1']);
+    });
+
+    describe('after mucus that is only sticky (6) or tacky (8)', () => {
+      /** One code for each day from July 1. An empty code is a day without an observation. */
+      const stampsOf = (...codes: ('' | 'B' | '0' | '6' | '8' | '10')[]) =>
+        stamps(
+          codes.flatMap((code, index) => {
+            const date = `2026-07-0${index + 1}`;
+            if (!code) return [];
+            return [
+              makeObservation(code === 'B' ? { date, bleeding: code } : { date, stretch: code }),
+            ];
+          })
+        );
+
+      it('has no count after one or two days', () => {
+        expect(stampsOf('6', '0')).toEqual(['WHITE_BABY', 'DARK_GREEN']);
+        expect(stampsOf('6', '8', '0')).toEqual(['WHITE_BABY', 'WHITE_BABY', 'DARK_GREEN']);
+      });
+
+      it('counts three after three days in a row', () => {
+        expect(stampsOf('6', '8', '6', '0', '0', '0', '0').slice(3)).toEqual([
+          'LIGHT_GREEN_BABY_1',
+          'LIGHT_GREEN_BABY_2',
+          'LIGHT_GREEN_BABY_3',
+          'DARK_GREEN',
+        ]);
+      });
+
+      it.each(['0', 'B'] as const)('starts again from one after a day of %s', code => {
+        expect(stampsOf('6', '6', code, '6', '0').at(-1)).toBe('DARK_GREEN');
+      });
+
+      it('counts a day that is not logged between two days of mucus', () => {
+        expect(stampsOf('6', '', '6', '0').at(-1)).toBe('LIGHT_GREEN_BABY_1');
+      });
+
+      it('counts a day without a code between two days of mucus', () => {
+        expect(
+          stamps([
+            makeObservation({ date: '2026-07-01', stretch: '6' }),
+            makeObservation({ date: '2026-07-02', notes: 'Travel' }),
+            makeObservation({ date: '2026-07-03', stretch: '6' }),
+            makeObservation({ date: '2026-07-04', stretch: '0' }),
+          ]).at(-1)
+        ).toBe('LIGHT_GREEN_BABY_1');
+      });
+
+      it('keeps the count from a day of Peak-type mucus before the Peak Day', () => {
+        expect(stampsOf('10', '6', '0', '0', '0', '10')).toEqual([
+          'WHITE_BABY',
+          'WHITE_BABY',
+          'LIGHT_GREEN_BABY_2',
+          'LIGHT_GREEN_BABY_3',
+          'DARK_GREEN',
+          'WHITE_BABY',
+        ]);
+      });
+
+      it('keeps the count from the Peak Day, also after three days or more', () => {
+        expect(stampsOf('10', '6', '0', '0')).toEqual([
+          'WHITE_BABY',
+          'WHITE_BABY',
+          'LIGHT_GREEN_BABY_2',
+          'LIGHT_GREEN_BABY_3',
+        ]);
+        expect(stampsOf('10', '0', '0', '0', '6', '6', '6', '0').at(-1)).toBe('DARK_GREEN');
+      });
     });
   });
 });
