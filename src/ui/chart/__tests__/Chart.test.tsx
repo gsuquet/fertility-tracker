@@ -186,7 +186,7 @@ describe('Chart', () => {
     app.nav.go('chart');
     flush();
     await frame();
-    expect(document.querySelectorAll('.chart-blank')).toHaveLength(15);
+    expect(document.querySelectorAll('.chart-blank')).toHaveLength(19);
     expect(scrolls().map(row => row.scrollLeft)).toEqual([216, 216]);
     const [first, second] = scrolls();
     first!.scrollLeft = 120;

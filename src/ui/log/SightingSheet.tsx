@@ -1,12 +1,12 @@
 import { Show, createSignal, untrack } from 'solid-js';
 import { sightingCode } from '../../domain/sightings';
 import type { Sighting } from '../../domain/sightings';
-import { hasObservationCode } from '../../domain/stampCalculator';
+import { hasObservationCode, needsStretch } from '../../domain/stampCalculator';
 import { haptic } from '../../utils/haptics';
 import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { Dialog } from '../components/Dialog';
-import { ChipGroup, MODIFIERS, codeWords } from './chips';
+import { ChipGroup, MODIFIERS, StretchNeeded, codeWords } from './chips';
 import './logSheet.css';
 import './sightingSheet.css';
 
@@ -33,7 +33,7 @@ export function SightingSheet(props: { date: string; id: number | null }) {
   });
   const [time, setTime] = createSignal(start);
   const [sign, setSign] = createSignal<Sign>(saved ?? { modifiers: [] });
-  const ready = () => hasObservationCode(sign());
+  const ready = () => hasObservationCode(sign()) && !needsStretch(sign());
   const change = (patch: Partial<Sign>) => setSign(current => ({ ...current, ...patch }));
 
   const save = () => {
@@ -106,7 +106,9 @@ export function SightingSheet(props: { date: string; id: number | null }) {
           hint={t().stretchHint}
           isOn={code => sign().stretch === code}
           pick={code => change({ stretch: sign().stretch === code ? undefined : code })}
-        />
+        >
+          <StretchNeeded when={needsStretch(sign())} />
+        </ChipGroup>
         <ChipGroup
           group="modifiers"
           isOn={code => sign().modifiers.includes(code)}

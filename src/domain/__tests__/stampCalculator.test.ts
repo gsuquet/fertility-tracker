@@ -4,8 +4,10 @@ import {
   hasObservationCode,
   isFertileMucus,
   isPeakTypeMucus,
+  needsStretch,
   showsEmptyStamp,
 } from '../stampCalculator';
+import { BLEEDING_CODES } from '../../types/crms';
 import { makeObservation } from '../../test/factories';
 
 describe('isPeakTypeMucus', () => {
@@ -53,8 +55,13 @@ describe('calculateStamp', () => {
     expect(calculateStamp('B', '0')).toBe('RED');
   });
 
-  it('returns DARK_GREEN for brown bleeding with non-peak mucus', () => {
-    expect(calculateStamp('B', '4', ['C'])).toBe('DARK_GREEN');
+  it.each(['2', '2W', '4'] as const)('returns RED for each bleeding code with stretch %s', s => {
+    for (const bleeding of BLEEDING_CODES) expect(calculateStamp(bleeding, s)).toBe('RED');
+  });
+
+  it.each(['B', 'R'] as const)('returns RED for mucus with blood (%s), unless it is fertile', m => {
+    expect(calculateStamp(undefined, '2', [m])).toBe('RED');
+    expect(calculateStamp(undefined, '6', [m])).toBe('WHITE_BABY');
   });
 
   it('returns WHITE_BABY when peak-type mucus occurs during bleeding', () => {
@@ -63,6 +70,15 @@ describe('calculateStamp', () => {
 
   it('returns DARK_GREEN when there is no observation', () => {
     expect(calculateStamp()).toBe('DARK_GREEN');
+  });
+});
+
+describe('needsStretch', () => {
+  it('is true for an appearance without a stretch only', () => {
+    expect(needsStretch({ modifiers: ['C'] })).toBe(true);
+    expect(needsStretch({ stretch: '6', modifiers: ['C'] })).toBe(false);
+    expect(needsStretch({ modifiers: [] })).toBe(false);
+    expect(needsStretch({})).toBe(false);
   });
 });
 

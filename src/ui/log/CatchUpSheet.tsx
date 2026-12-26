@@ -80,7 +80,7 @@ function Step(props: {
   const phase = usePhase();
   const [startError, setStartError] = createSignal(false);
   const [describes, setDescribes] = createSignal(false);
-  const ready = () => hasObservationCode(form.fields());
+  const ready = () => hasObservationCode(form.fields()) && !form.missingStretch();
   const seen = () => sightings.on(props.date);
   const suggestion = () => suggestCode(seen());
   const week = () => {
@@ -261,7 +261,9 @@ function Step(props: {
         >
           {ready()
             ? i18n.format(t().willShow, { code: form.code(), phase: phase(form.preview()) })
-            : t().pick}
+            : form.missingStretch()
+              ? i18n.dict().log.stretchNeeded
+              : t().pick}
         </span>
         <div class="catch-actions">
           <button

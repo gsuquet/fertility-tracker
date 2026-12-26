@@ -6,7 +6,7 @@ type MucusFields = Pick<Observation, 'stretch' | 'modifiers'>;
 const STRETCH_POINTS: Partial<Record<MucusStretch, number>> = { '6': 2, '8': 2, '10': 4 };
 
 const CLEAR: readonly MucusModifier[] = ['K', 'C/K'];
-const OTHER_COLORS: readonly MucusModifier[] = ['B', 'C', 'Y'];
+const OTHER_COLORS: readonly MucusModifier[] = ['B', 'C', 'R', 'Y'];
 const LUBRICATIVE_STRETCHES: readonly (MucusStretch | undefined)[] = ['10DL', '10SL', '10WL'];
 
 /**

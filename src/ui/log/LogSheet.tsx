@@ -8,7 +8,7 @@ import { Stamp } from '../components/Stamp';
 import { stampName } from '../components/stamp';
 import { guideKeyOf } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
-import { ChipGroup, CycleStartQuestion, pressed } from './chips';
+import { ChipGroup, CycleStartQuestion, StretchNeeded, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 
@@ -22,9 +22,14 @@ export function LogSheet(props: { date: string }) {
   const long = () => i18n.date(props.date, { weekday: 'short', day: 'numeric', month: 'short' });
   const short = () => i18n.date(props.date, { day: 'numeric', month: 'short' });
   const preview = () => form.preview();
+  const previewKind = () => (form.missingStretch() ? 'empty' : preview().kind);
 
   const close = () => (form.dirty() ? setAsking('discard') : nav.closeLog());
   const save = () => {
+    if (form.missingStretch()) {
+      document.getElementById('log-stretch')?.focus();
+      return;
+    }
     if (form.missingCycleStart()) {
       setStartError(true);
       document.getElementById('cycle-start')?.focus();
@@ -119,7 +124,7 @@ export function LogSheet(props: { date: string }) {
                 type="button"
                 class="log-learn"
                 aria-label={i18n.format(i18n.dict().dayCard.learn, {
-                  name: stampName(i18n.dict(), preview().kind, {
+                  name: stampName(i18n.dict(), previewKind(), {
                     peak: peakMark(preview()),
                     intercourse: preview().obs?.intercourse,
                   }),
@@ -127,7 +132,7 @@ export function LogSheet(props: { date: string }) {
                 onClick={() => nav.openGuide(guideKeyOf(preview()))}
               >
                 <Stamp
-                  kind={preview().kind}
+                  kind={previewKind()}
                   size={46}
                   peak={peakMark(preview())}
                   intercourse={preview().obs?.intercourse}
@@ -135,14 +140,21 @@ export function LogSheet(props: { date: string }) {
                 />
               </button>
               <div class="log-preview-text" aria-live="polite">
-                <span class="chip-phase log-phase" data-phase={preview().phase}>
-                  {i18n.format(t().willShow, { phase: phaseText() })}
+                <span
+                  class="chip-phase log-phase"
+                  data-phase={form.missingStretch() ? 'none' : preview().phase}
+                >
+                  {form.missingStretch()
+                    ? t().incomplete
+                    : i18n.format(t().willShow, { phase: phaseText() })}
                 </span>
                 <span class="mono log-code">{form.code() || t().noCode}</span>
                 <span class="log-line">
-                  {form.code()
-                    ? stampName(i18n.dict(), preview().kind, { peak: peakMark(preview()) })
-                    : t().choose}
+                  {form.missingStretch()
+                    ? t().stretchNeeded
+                    : form.code()
+                      ? stampName(i18n.dict(), preview().kind, { peak: peakMark(preview()) })
+                      : t().choose}
                 </span>
               </div>
             </div>
@@ -220,7 +232,9 @@ export function LogSheet(props: { date: string }) {
           <ChipGroup group="bleeding" isOn={c => form.fields().bleeding === c} pick={form.bleeding}>
             <CycleStartQuestion form={form} error={startError()} />
           </ChipGroup>
-          <ChipGroup group="stretch" isOn={c => form.fields().stretch === c} pick={form.stretch} />
+          <ChipGroup group="stretch" isOn={c => form.fields().stretch === c} pick={form.stretch}>
+            <StretchNeeded when={form.missingStretch()} />
+          </ChipGroup>
           <ChipGroup
             group="modifiers"
             isOn={c => form.fields().modifiers.includes(c)}

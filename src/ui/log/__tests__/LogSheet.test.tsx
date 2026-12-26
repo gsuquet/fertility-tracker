@@ -75,6 +75,23 @@ describe('LogSheet', () => {
     ).toBeInTheDocument();
   });
 
+  it('asks for the stretch before it saves an appearance alone', async () => {
+    const { app, sheet } = openLog();
+    await userEvent.type(sheet.getByRole('textbox', { name: 'Type the code' }), 'rx1');
+    expect(sheet.getByText('Code not complete')).toHaveAttribute('data-phase', 'none');
+    expect(sheet.getByRole('alert')).toHaveTextContent(/^Add how it stretched or felt/);
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app)).toBeUndefined();
+    expect(sheet.getByRole('group', { name: 'Mucus: stretch and feel' })).toHaveFocus();
+    await userEvent.click(sheet.getByRole('button', { name: /^2 Damp/ }));
+    expect(sheet.queryByRole('alert')).toBeNull();
+    expect(sheet.getByText('This day will show: Bleeding')).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app)?.codeString).toBe('2RX1');
+  });
+
   it('tells which part of a typed code it cannot read', async () => {
     const { sheet } = openLog();
     const input = sheet.getByRole('textbox', { name: 'Type the code' });

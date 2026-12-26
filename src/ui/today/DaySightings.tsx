@@ -4,6 +4,7 @@ import { fieldsFromObservation, needsCycleStartChoice } from '../../domain/obser
 import { sightingCode, suggestCode } from '../../domain/sightings';
 import type { OftenChoice, Suggestion } from '../../domain/sightings';
 import { toObservation } from '../../domain/storedObservations';
+import { needsStretch } from '../../domain/stampCalculator';
 import { getTodayStr } from '../../utils/dateUtils';
 import { haptic } from '../../utils/haptics';
 import { useApp } from '../app/context';
@@ -24,12 +25,12 @@ const dayWith = (day: DayView, { bleeding, stretch, modifiers, frequency }: Sugg
   frequency,
 });
 
-/** Saves a suggested code. A bleeding that can start a cycle goes through the form, which asks. */
+/** Saves a suggested code. The form asks what is missing: a cycle start, or a stretch. */
 function useSuggestion() {
   const { i18n, data, nav, sightings } = useApp();
   return (day: DayView, code: Suggestion, message: string) => {
     const next = dayWith(day, code);
-    if (needsCycleStartChoice(next, day.date, data.observations())) {
+    if (needsStretch(next) || needsCycleStartChoice(next, day.date, data.observations())) {
       nav.openLog(day.date, toObservation(next));
       return;
     }

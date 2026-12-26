@@ -168,6 +168,70 @@ describe('cycleBoundaryDetector', () => {
   });
 });
 
+describe('one bleeding, one cycle', () => {
+  const days = (...list: [string, Partial<Observation>][]) =>
+    list.map(([day, fields]) => makeObservation({ date: `2026-${day}`, ...fields }));
+  const starts = (list: Observation[]) =>
+    groupObservationsIntoCycles(list)
+      .map(c => c.startDate.slice(5))
+      .reverse();
+  const dry = { stretch: '0' } as const;
+
+  it('keeps the flow in the cycle that a brown day started', () => {
+    const list = days(
+      ['01-01', dry],
+      ['01-02', { bleeding: 'B', isCycleStart: true }],
+      ['01-03', { bleeding: 'B' }],
+      ['01-04', { bleeding: 'H' }]
+    );
+    expect(starts(list)).toEqual(['01-01', '01-02']);
+  });
+
+  it('starts the cycle at the flow when the brown day before it was not a start', () => {
+    const list = days(
+      ['01-01', dry],
+      ['01-02', { bleeding: 'B', isCycleStart: false }],
+      ['01-03', { bleeding: 'H' }]
+    );
+    expect(starts(list)).toEqual(['01-01', '01-03']);
+  });
+
+  it('starts the cycle at the flow when the first logged day is brown', () => {
+    expect(starts(days(['01-01', { bleeding: 'B' }], ['01-02', { bleeding: 'H' }]))).toEqual([
+      '01-01',
+      '01-02',
+    ]);
+  });
+
+  it('keeps light flow after a brown day in the same period', () => {
+    const list = days(
+      ['01-01', { bleeding: 'H' }],
+      ['01-02', { bleeding: 'B' }],
+      ['01-03', { bleeding: 'L' }]
+    );
+    expect(starts(list)).toEqual(['01-01']);
+  });
+
+  it('always follows the answer of the person', () => {
+    const list = days(
+      ['01-01', { bleeding: 'H' }],
+      ['01-02', { bleeding: 'M', isCycleStart: true }],
+      ['01-20', { bleeding: 'H', isCycleStart: false }]
+    );
+    expect(starts(list)).toEqual(['01-01', '01-02']);
+  });
+
+  it('finds a new period after more than seven days without a log', () => {
+    const period = days(['01-01', { bleeding: 'H' }], ['01-03', { bleeding: 'L' }]);
+    const same = { date: '2026-01-10', bleeding: 'H' } as const;
+    const next = { date: '2026-01-11', bleeding: 'H' } as const;
+    expect(starts([...period, makeObservation(same)])).toEqual(['01-01']);
+    expect(starts([...period, makeObservation(next)])).toEqual(['01-01', '01-11']);
+    expect(isFirstBleedingDayOfSeries(same, period)).toBe(false);
+    expect(isFirstBleedingDayOfSeries(next, period)).toBe(true);
+  });
+});
+
 describe('getCycleEndDate', () => {
   it('returns the date of the last observation', () => {
     const [cycle] = groupObservationsIntoCycles([

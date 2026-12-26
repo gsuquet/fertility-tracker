@@ -17,6 +17,7 @@ export const MODIFIERS = [
   'P',
   'Y',
   'B',
+  'R',
 ] as const satisfies readonly MucusModifier[];
 
 const CODES = {
@@ -45,7 +46,7 @@ export function ChipGroup<G extends Group>(props: {
   const t = () => i18n.dict().log;
   const words = () => t().groups[props.group] as { title: string; hint: string };
   return (
-    <fieldset class="log-group">
+    <fieldset class="log-group" id={`log-${props.group}`} tabindex="-1">
       <legend>{words().title}</legend>
       <p>{props.hint ?? words().hint}</p>
       <div class={`chips chips-${props.group}`}>
@@ -74,6 +75,18 @@ export function ChipGroup<G extends Group>(props: {
       </div>
       {props.children}
     </fieldset>
+  );
+}
+
+/** Tells that the appearance alone is not a code. */
+export function StretchNeeded(props: { when: boolean }) {
+  const { i18n } = useApp();
+  return (
+    <Show when={props.when}>
+      <span class="log-error" role="alert">
+        {i18n.dict().log.stretchNeeded}
+      </span>
+    </Show>
   );
 }
 

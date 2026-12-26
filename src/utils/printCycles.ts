@@ -1,5 +1,5 @@
 import type { CycleDay, NumberedCycle } from '../domain/cycleDays';
-import { firstDays, loggedSpan, numberCycles } from '../domain/cycleDays';
+import { firstDays, printedSpan, numberCycles } from '../domain/cycleDays';
 import type { Cycle } from '../types/crms';
 import { formatDateDisplay } from './dateUtils';
 
@@ -35,11 +35,11 @@ export const withoutNotes = (cycles: NumberedCycle[]): NumberedCycle[] =>
 
 /**
  * The days of a cycle, in rows of 35 days. A cycle has at least one row, and as many rows as its
- * last observation needs. The days after it have only their day and date.
+ * span needs. The days after it have only their day and date.
  */
-export function printRows(cycle: Cycle): CycleDay[][] {
-  const count = Math.max(1, Math.ceil(loggedSpan(cycle).length / PRINT_ROW_DAYS));
-  const days = firstDays(cycle, count * PRINT_ROW_DAYS);
+export function printRows(numbered: NumberedCycle): CycleDay[][] {
+  const count = Math.max(1, Math.ceil(printedSpan(numbered).length / PRINT_ROW_DAYS));
+  const days = firstDays(numbered.cycle, count * PRINT_ROW_DAYS);
   return Array.from({ length: count }, (_, row) =>
     days.slice(row * PRINT_ROW_DAYS, (row + 1) * PRINT_ROW_DAYS)
   );

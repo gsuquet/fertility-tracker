@@ -1,6 +1,6 @@
 import {
+  BLOOD_MODIFIERS,
   FERTILE_STRETCH_CODES,
-  MENSES_BLEEDING_CODES,
   PEAK_TYPE_MODIFIERS,
   PEAK_TYPE_STRETCH_CODES,
   isCodeIn,
@@ -40,11 +40,8 @@ export function calculateStamp(
     return 'WHITE_BABY';
   }
 
-  // 2. Bleeding (Red Stamp)
-  if (isCodeIn(MENSES_BLEEDING_CODES, bleeding)) {
-    return 'RED';
-  }
-  if (bleeding === 'B' && (!stretch || stretch === '0')) {
+  // 2. Bleeding, also brown and with damp, wet or shiny mucus (Red Stamp)
+  if (bleeding || modifiers.some(m => isCodeIn(BLOOD_MODIFIERS, m))) {
     return 'RED';
   }
 
@@ -64,6 +61,15 @@ export function hasObservationCode(day: {
 }): boolean {
   return Boolean(day.bleeding || day.stretch || day.frequency || day.modifiers?.length);
 }
+
+/**
+ * True when a day has the appearance of its mucus, but not how it stretches or feels. The
+ * appearance alone does not tell a dry day from a fertile one.
+ */
+export const needsStretch = (day: {
+  stretch?: MucusStretch | undefined;
+  modifiers?: readonly MucusModifier[] | undefined;
+}): boolean => !day.stretch && Boolean(day.modifiers?.length);
 
 /**
  * True when a saved day shows the empty stamp: no code, and the dry fallback stamp. A day of the

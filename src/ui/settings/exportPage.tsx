@@ -1,5 +1,5 @@
-import { For, Show, createSignal, flush, untrack } from 'solid-js';
-import { loggedSpan } from '../../domain/cycleDays';
+import { For, Show, createMemo, createSignal, flush, untrack } from 'solid-js';
+import { numberCycles, printedSpan } from '../../domain/cycleDays';
 import { chartImageUrl, saveChartFile } from '../../utils/chartImage';
 import type { ChartImageText } from '../../utils/chartImage';
 import { getTodayStr } from '../../utils/dateUtils';
@@ -13,6 +13,9 @@ export function ExportPage() {
   const { i18n, data, nav } = useApp();
   const t = () => i18n.dict().settings.export;
   const cycles = () => data.cycles();
+  const listed = createMemo(() =>
+    numberCycles(cycles()).map(numbered => ({ ...numbered, span: printedSpan(numbered) }))
+  );
   const first = untrack(() =>
     data.selectedCycleId() === 'all' ? cycles()[0]?.id : data.selectedCycleId()
   );
@@ -56,8 +59,8 @@ export function ExportPage() {
       <Show when={cycles().length} fallback={<p class="card settings-disclaimer">{t().empty}</p>}>
         <fieldset class="card settings-box settings-choices">
           <legend class="settings-heading">{t().cycles}</legend>
-          <For each={cycles()}>
-            {(cycle, index) => (
+          <For each={listed()}>
+            {({ cycle, number, isLatest, span }) => (
               <label class="settings-choice">
                 <input
                   type="checkbox"
@@ -66,13 +69,12 @@ export function ExportPage() {
                 />
                 <span>
                   <span class="settings-cycle-name">
-                    {i18n.format(t().cycle, { n: cycles().length - index() })}
-                    {index() === 0 ? <span class="settings-tag">{t().current}</span> : null}
+                    {i18n.format(t().cycle, { n: number })}
+                    {isLatest ? <span class="settings-tag">{t().current}</span> : null}
                   </span>
                   <small>
-                    {i18n.date(cycle.startDate, SHORT_DATE)} –{' '}
-                    {i18n.date(loggedSpan(cycle).end, SHORT_DATE)} ·{' '}
-                    {i18n.plural(t().days, loggedSpan(cycle).length)}
+                    {i18n.date(cycle.startDate, SHORT_DATE)} – {i18n.date(span.end, SHORT_DATE)} ·{' '}
+                    {i18n.plural(t().days, span.length)}
                   </small>
                 </span>
               </label>
