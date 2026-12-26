@@ -451,14 +451,27 @@ describe('a running invitation', () => {
   });
 
   it('counts the add as done when the new device used the answer before the next try', async () => {
-    const { relay, ownerStore } = await setup();
+    const { relay, ownerStore, invites } = await setup();
     const lossy = losesFirst(relay, 'postInvite', (_, step) => step === 'answer');
-    const { invite, join, atOwner, atNewDevice } = await untilCodes(lossy, ownerStore, relay);
+    let answers = 0;
+    const waits: RelayClient = {
+      ...lossy,
+      postInvite: async (id, step, ...rest) => {
+        if (step === 'answer') answers += 1;
+        return lossy.postInvite(id, step, ...rest);
+      },
+      // The next try starts when the new device deleted the invitation
+      getInvite: async (...args) => {
+        if (answers > 0) await vi.waitFor(() => expect(invites()).toEqual([]), { timeout: 3000 });
+        return relay.getInvite(...args);
+      },
+    };
+    const { invite, join, atOwner, atNewDevice } = await untilCodes(waits, ownerStore, relay);
     atNewDevice.accept();
-    invitePoll.ms = 100;
     atOwner.approve();
     await join.reach('done');
     await invite.reach('done');
+    expect(answers).toBe(1);
     expect(invite.problems.at(-1)).toBeNull();
   });
 
