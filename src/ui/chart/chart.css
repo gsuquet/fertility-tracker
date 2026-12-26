@@ -124,7 +124,7 @@
     --cell: 54px;
   }
   .chart-stamps {
-    --cell: 44px;
+    --cell: 47px;
   }
   .chart-head,
   .chart-cells {
@@ -208,6 +208,10 @@
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--accent-ink);
+  }
+  .chart-stamps .chart-tag {
+    font-size: 0.625rem;
+    letter-spacing: 0;
   }
   .chart-tag-peak {
     color: var(--peak-ink);
