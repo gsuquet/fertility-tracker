@@ -69,10 +69,15 @@ export function CycleRing(props: { cycle: NumberedCycle }) {
       };
     }
     const distance = getDaysDifference(peak, nav.selected());
+    const open = props.cycle.peakOpen;
+    const since = open ? t().sincePeakOpen : t().sincePeak;
+    const before = open ? t().beforePeakOpen : t().beforePeak;
     return {
-      label: distance >= 0 ? t().sincePeak : t().beforePeak,
+      label: distance >= 0 ? since : before,
       value: i18n.plural(t().days, Math.abs(distance)),
-      line: i18n.format(t().peakOn, { date: i18n.date(peak, { day: 'numeric', month: 'short' }) }),
+      line: i18n.format(open ? t().peakOpenOn : t().peakOn, {
+        date: i18n.date(peak, { day: 'numeric', month: 'short' }),
+      }),
     };
   };
 
@@ -181,7 +186,7 @@ export function CycleRing(props: { cycle: NumberedCycle }) {
           {peak => {
             const place = () => at(INNER - 17, peak().cycleDay - 1, total());
             return (
-              <g class="ring-p">
+              <g class={['ring-p', { 'ring-p-open': props.cycle.peakOpen }]}>
                 <circle cx={place().x.toFixed(1)} cy={place().y.toFixed(1)} r="10" />
                 <text
                   x={place().x.toFixed(1)}

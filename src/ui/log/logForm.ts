@@ -106,11 +106,13 @@ export function createLogForm(date: () => string, data: CycleData) {
     dirty: () => hasFieldChanges(fields(), saved()),
     /** The typed code, when it reads as another code. */
     readAs: () => (text().trim() && squash(text()) !== squash(code()) ? code() : null),
+    /** The typed parts that the form cannot read. */
+    unread: () => parseCodeString(text()).unread,
     asksCycleStart: () =>
       needsCycleStartChoice({ ...fields(), isCycleStart: undefined }, date(), data.observations()),
     missingCycleStart: () => needsCycleStartChoice(fields(), date(), data.observations()),
     type(value: string) {
-      const { formattedCode: _, ...parsed } = parseCodeString(value);
+      const { formattedCode: _, unread: __, ...parsed } = parseCodeString(value);
       setText(value);
       setFields(prev => ({ ...prev, ...parsed }));
     },

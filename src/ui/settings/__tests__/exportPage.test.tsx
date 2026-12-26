@@ -2,9 +2,9 @@ import { screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { flush } from 'solid-js';
 import { chartImageUrl, saveChartFile } from '../../../utils/chartImage';
-import { getTodayStr } from '../../../utils/dateUtils';
+import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import { Shell } from '../../app/Shell';
-import { storeFixture } from '../../test/data';
+import { storeFixture, storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 
 vi.mock('../../../utils/chartImage', async original => ({
@@ -75,6 +75,23 @@ describe('ExportPage', () => {
     view.app.nav.openSettings('export');
     flush();
     expect(screen.getAllByRole('checkbox').at(-1)).toBeChecked();
+  });
+
+  it('puts the notes in the file unless the person leaves them out', async () => {
+    storeObservations([
+      { id: 'a', date: addDays(getTodayStr(), -1), bleeding: 'H', notes: 'Tired' },
+      { id: 'b', date: getTodayStr(), bleeding: 'M' },
+    ]);
+    openExport();
+    const notes = () => saved()?.[0].flatMap(c => c.cycle.observations.map(o => o.notes));
+    const box = screen.getByRole('checkbox', { name: /^Include my notes/ });
+    expect(box).toBeChecked();
+    await click('Download PDF');
+    expect(notes()).toContain('Tired');
+    await userEvent.click(box);
+    flush();
+    await click('Download PDF');
+    expect(notes()).toEqual([undefined, undefined]);
   });
 
   it('gives a blank cycle on an empty chart', async () => {

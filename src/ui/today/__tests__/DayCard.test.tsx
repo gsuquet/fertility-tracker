@@ -25,6 +25,9 @@ describe('DayCard', () => {
     flush();
     expect(app.data.observations().find(o => o.date === today)?.codeString).toBe('0AD');
     expect(app.nav.toast()?.text).toMatch(/^Saved .* as 0AD$/);
+    app.nav.toast()?.undo?.();
+    flush();
+    expect(app.data.observations().map(o => o.date)).toEqual([yesterday]);
   });
 
   it('offers to pick a code when yesterday has none, and logs another day', async () => {
@@ -47,6 +50,12 @@ describe('DayCard', () => {
     expect(app.data.observations()[0]?.intercourse).toBe(true);
     expect(screen.getByText('Intercourse recorded')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ Note' })).toBeNull();
+    app.nav.toast()?.undo?.();
+    flush();
+    expect(app.data.observations()[0]).toMatchObject({
+      intercourse: false,
+      symptoms: ['RAP', 'AP'],
+    });
   });
 
   it('opens the form from the quick adds, and tells when nothing is added', async () => {

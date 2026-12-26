@@ -3,7 +3,7 @@ import { loggedSpan } from '../../domain/cycleDays';
 import { chartImageUrl, saveChartFile } from '../../utils/chartImage';
 import type { ChartImageText } from '../../utils/chartImage';
 import { getTodayStr } from '../../utils/dateUtils';
-import { selectPrintCycles } from '../../utils/printCycles';
+import { selectPrintCycles, withoutNotes } from '../../utils/printCycles';
 import { useApp } from '../app/context';
 
 const SHORT_DATE = { day: 'numeric', month: 'short' } as const;
@@ -17,13 +17,17 @@ export function ExportPage() {
     data.selectedCycleId() === 'all' ? cycles()[0]?.id : data.selectedCycleId()
   );
   const [chosen, setChosen] = createSignal<string[]>(first ? [first] : []);
+  const [notes, setNotes] = createSignal(true);
   const [printImage, setPrintImage] = createSignal<string | null>(null);
 
   const ids = () => (cycles().length ? chosen() : ['all']);
   const toggle = (id: string) =>
     setChosen(list => (list.includes(id) ? list.filter(c => c !== id) : [...list, id]));
   const text = (): ChartImageText => ({ locale: i18n.locale(), ...i18n.dict().chartFile });
-  const printCycles = () => selectPrintCycles(cycles(), ids(), getTodayStr());
+  const chosenCycles = () => selectPrintCycles(cycles(), ids(), getTodayStr());
+  const hasNotes = () =>
+    chosenCycles().some(({ cycle }) => cycle.observations.some(obs => obs.notes?.trim()));
+  const printCycles = () => (notes() ? chosenCycles() : withoutNotes(chosenCycles()));
   const fileDetail = () => {
     const list = printCycles();
     if (list.length === 1) return `cycle-${list[0]?.number}`;
@@ -75,6 +79,17 @@ export function ExportPage() {
             )}
           </For>
         </fieldset>
+      </Show>
+      <Show when={hasNotes()}>
+        <div class="card settings-box">
+          <label class="settings-choice">
+            <input type="checkbox" checked={notes()} onChange={() => setNotes(on => !on)} />
+            <span>
+              {t().notes}
+              <small>{t().notesHint}</small>
+            </span>
+          </label>
+        </div>
       </Show>
       <div class="settings-actions">
         <button

@@ -140,6 +140,18 @@ describe('Insights', () => {
     expect(within(chart).getAllByText('1')).toHaveLength(1);
   });
 
+  it('keeps a Peak Day that is not confirmed out of the averages', async () => {
+    storeObservations([...days, { id: 'c3', date: at(-1), stretch: '10', modifiers: ['K'] }]);
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('insights');
+    flush();
+    expect(screen.getByText('Around day 7')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /ongoing, Possible Peak Day 5$/ }));
+    expect(screen.getByText('Day 5')).toBeInTheDocument();
+    expect(screen.getByText(/, not confirmed yet$/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Mucus score by day for cycle 3' })).toBeInTheDocument();
+  });
+
   it('goes back to all cycles when the chosen one is gone', async () => {
     const { app } = open();
     await userEvent.click(screen.getByRole('button', { name: /^Cycle 3:/ }));

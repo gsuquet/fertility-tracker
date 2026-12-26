@@ -1,5 +1,6 @@
 import { haptic } from '../../utils/haptics';
 import { For, Show, createMemo } from 'solid-js';
+import { peakMark } from '../../domain/cycleDays';
 import { copyableCode } from '../../domain/observationForm';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import type { Observation } from '../../types/crms';
@@ -19,7 +20,7 @@ export function DayCard(props: { day: DayView }) {
   const short = (date: string) => i18n.date(date, { day: 'numeric', month: 'short' });
   const name = () =>
     stampName(i18n.dict(), props.day.kind, {
-      peak: props.day.obs?.isPeakDay,
+      peak: peakMark(props.day),
       intercourse: props.day.obs?.intercourse,
     });
 
@@ -52,7 +53,7 @@ export function DayCard(props: { day: DayView }) {
 
   const copyPrevious = () => {
     const obs = yesterday() as Observation;
-    data.saveObservation({
+    const undo = data.saveObservation({
       date: props.day.date,
       bleeding: obs.bleeding,
       stretch: obs.stretch,
@@ -61,14 +62,15 @@ export function DayCard(props: { day: DayView }) {
     });
     haptic('success');
     nav.showToast(
-      i18n.format(t().savedAs, { date: short(props.day.date), code: previous() as string })
+      i18n.format(t().savedAs, { date: short(props.day.date), code: previous() as string }),
+      undo
     );
   };
 
   const addIntercourse = () => {
-    data.saveObservation({ ...props.day.obs, intercourse: true });
+    const undo = data.saveObservation({ ...props.day.obs, intercourse: true });
     haptic('success');
-    nav.showToast(i18n.format(t().addedI, { date: short(props.day.date) }));
+    nav.showToast(i18n.format(t().addedI, { date: short(props.day.date) }), undo);
   };
 
   return (
@@ -83,7 +85,7 @@ export function DayCard(props: { day: DayView }) {
           <Stamp
             kind={props.day.kind}
             size={56}
-            peak={props.day.obs?.isPeakDay}
+            peak={peakMark(props.day)}
             intercourse={props.day.obs?.intercourse}
             decorative
           />

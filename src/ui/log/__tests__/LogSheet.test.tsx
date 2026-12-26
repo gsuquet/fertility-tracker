@@ -38,7 +38,7 @@ describe('LogSheet', () => {
     await userEvent.click(sheet.getByRole('button', { name: 'RAP Right pain, right-side pain' }));
     await userEvent.click(sheet.getByRole('switch', { name: /^Intercourse/ }));
     expect(sheet.getByRole('textbox', { name: 'Type the code' })).toHaveValue('10KLX1 I RAP');
-    expect(sheet.getByText('This day will show: Peak Day')).toBeInTheDocument();
+    expect(sheet.getByText('This day will show: Possible Peak')).toBeInTheDocument();
     expect(sheet.getByText('seen once')).toBeInTheDocument();
     expect(sheet.getByText('intercourse')).toBeInTheDocument();
 
@@ -73,6 +73,17 @@ describe('LogSheet', () => {
     expect(
       sheet.getByText('No code recognised yet. Try for example 10KLAD or 0AD.')
     ).toBeInTheDocument();
+  });
+
+  it('tells which part of a typed code it cannot read', async () => {
+    const { sheet } = openLog();
+    const input = sheet.getByRole('textbox', { name: 'Type the code' });
+    await userEvent.type(input, 'vl0ad');
+    expect(sheet.getByText('VL 0AD')).toBeInTheDocument();
+    expect(sheet.queryByText(/^Not read/)).toBeNull();
+    await userEvent.clear(input);
+    await userEvent.type(input, '10klz x7');
+    expect(sheet.getByText('Not read: Z, X7. Check the code before you save.')).toBeInTheDocument();
   });
 
   it('picks yesterday and the codes used most', async () => {

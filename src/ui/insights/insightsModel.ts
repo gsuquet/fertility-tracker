@@ -13,7 +13,12 @@ export interface CycleSummary {
   length: number;
   peakDay: number | null;
   peakDate: string | null;
-  /** Days after the Peak Day to the end of the cycle, or to today in the current cycle. */
+  /** The Peak Day is not confirmed yet. */
+  peakOpen: boolean;
+  /**
+   * Days after the Peak Day to the end of the cycle, or to today in the current cycle. Null while
+   * the Peak Day is not confirmed.
+   */
   afterPeak: number | null;
   intercourse: number;
   stamps: { R: number; G: number; W: number; L: number };
@@ -40,7 +45,8 @@ const summarize = (cycle: NumberedCycle, today: string): CycleSummary => {
     length,
     peakDay: peak ? peak.cycleDay : null,
     peakDate: peak ? peak.date : null,
-    afterPeak: peak ? length - peak.cycleDay : null,
+    peakOpen: cycle.peakOpen,
+    afterPeak: peak && !cycle.peakOpen ? length - peak.cycleDay : null,
     intercourse: days.filter(d => d.obs?.intercourse).length,
     stamps,
     days,
@@ -66,7 +72,7 @@ export interface Gauges {
 
 /**
  * The four numbers of the insights. For all cycles they are averages: the length, the days after
- * Peak and intercourse use the completed cycles, the Peak Day uses every cycle that has one.
+ * Peak and intercourse use the completed cycles, the Peak Day uses every confirmed one.
  */
 export function gaugesOf(cycles: CycleSummary[], scope: Scope): Gauges {
   const completed = cycles.filter(c => !c.isLatest);
@@ -74,7 +80,7 @@ export function gaugesOf(cycles: CycleSummary[], scope: Scope): Gauges {
     return {
       length: average(completed.map(c => c.length)),
       afterPeak: average(completed.flatMap(c => (c.afterPeak === null ? [] : [c.afterPeak]))),
-      peakDay: average(cycles.flatMap(c => (c.peakDay === null ? [] : [c.peakDay]))),
+      peakDay: average(cycles.flatMap(c => (c.peakDay === null || c.peakOpen ? [] : [c.peakDay]))),
       intercourse: average(completed.map(c => c.intercourse)),
       completed: completed.length,
     };

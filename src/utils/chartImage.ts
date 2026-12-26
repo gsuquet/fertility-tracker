@@ -15,12 +15,16 @@ export interface ChartImageText {
     | 'cycleBadge'
     | 'cycleDays'
     | 'peakShort'
+    | 'peakShortOpen'
+    | 'notes'
+    | 'note'
     | 'legendTitle'
     | 'legendMenses'
     | 'legendDry'
     | 'legendFertile'
     | 'legendPostPeak'
-    | 'legendPeakDay',
+    | 'legendPeakDay'
+    | 'legendPain',
     string
   >;
   common: Record<'monthDay', string>;
@@ -55,7 +59,9 @@ const font = (size: number, weight = 400, family = FONT) => `${weight} ${size}px
 
 const PAD = 24;
 const COL = 44;
-const CELL_H = 92;
+/** The height of a day: its number, date, stamp and code, then the pain */
+export const CELL_H = 106;
+const NOTE_LINE = 17;
 const STAMP = 28;
 /** The width of the image in CSS pixels: one row of 35 days and the margins */
 export const IMAGE_WIDTH = PAD * 2 + PRINT_ROW_DAYS * COL;
@@ -152,9 +158,32 @@ function stampOps(x: number, y: number, size: number, marks: StampMarks): DrawOp
   return ops;
 }
 
+/** Cuts a text into lines of `width` pixels or less, also in a long word. The first word must fit. */
+function wrapText(value: string, width: number, textFont: string, measure: MeasureText): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of value.split(/\s+/)) {
+    const joined = line ? `${line} ${word}` : word;
+    if (measure(joined, textFont) <= width) {
+      line = joined;
+      continue;
+    }
+    lines.push(line);
+    line = '';
+    for (const letter of word) {
+      if (measure(line + letter, textFont) > width) {
+        lines.push(line);
+        line = '';
+      }
+      line += letter;
+    }
+  }
+  return [...lines, line];
+}
+
 /**
  * The drawing of the chart image: the title, one 35-day grid for each cycle, from the oldest to
- * the newest, and the legend. It has the content of the print.
+ * the newest, with its notes, and the legend. It has the content of the print.
  */
 export function layoutChartImage(
   cycles: NumberedCycle[],
@@ -195,7 +224,7 @@ export function layoutChartImage(
   );
   y += 64;
 
-  for (const { cycle, number } of cycles) {
+  for (const { cycle, number, peakOpen } of cycles) {
     // The cycle line: the number, the dates, the length and the Peak Day
     const title = `${t.chartStrip.cycleBadge} ${number}`;
     const titleFont = font(15, 800);
@@ -210,7 +239,9 @@ export function layoutChartImage(
       text(
         peakX,
         y + 16,
-        formatMessage(t.chartStrip.peakShort, { day: peakDay }),
+        formatMessage(peakOpen ? t.chartStrip.peakShortOpen : t.chartStrip.peakShort, {
+          day: peakDay,
+        }),
         font(13, 700),
         IMAGE_COLORS.peak
       );
@@ -247,12 +278,43 @@ export function layoutChartImage(
           align: 'center',
           maxWidth: COL - 4,
         });
+        if (obs.symptoms?.length) {
+          ops.push({
+            kind: 'text',
+            x: center,
+            y: y + 97,
+            text: obs.symptoms.join(' '),
+            font: font(10, 700, MONO),
+            color: IMAGE_COLORS.text,
+            align: 'center',
+            maxWidth: COL - 4,
+          });
+        }
       });
       y += CELL_H;
     }
     // In the middle of the gap after the grid: the bottom line of the grid is under y
     pageBreaks.push(y + 10);
     y += 20;
+
+    const noted = cycle.observations.filter(obs => obs.notes?.trim());
+    if (noted.length) {
+      text(PAD, y + 12, t.chartStrip.notes, font(13, 700));
+      y += NOTE_LINE + 2;
+      for (const obs of noted) {
+        const note = formatMessage(t.chartStrip.note, {
+          day: obs.cycleDay,
+          date: shortDate(obs.date, t.locale),
+          text: (obs.notes as string).trim(),
+        });
+        for (const line of wrapText(note, right - PAD, font(12), measure)) {
+          text(PAD, y + 12, line, font(12));
+          y += NOTE_LINE;
+          pageBreaks.push(y);
+        }
+      }
+      y += 12;
+    }
   }
 
   // The legend, on as many lines as it needs
@@ -279,6 +341,7 @@ export function layoutChartImage(
       draw: x => mark(x + SAMPLE / 2, y + SAMPLE / 2, 8, IMAGE_COLORS.ink, 'I'),
     },
   ];
+  legend.push({ label: t.chartStrip.legendPain, draw: () => [] });
   let x = PAD;
   for (const item of legend) {
     const width = SAMPLE + 6 + measure(item.label, font(12));

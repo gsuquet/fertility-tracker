@@ -27,6 +27,8 @@ export interface ParsedCodeResult {
   frequency?: FrequencyCode | undefined;
   symptoms: SymptomCode[];
   intercourse: boolean;
+  /** The parts of the text that are not in the result. */
+  unread: string[];
   formattedCode: string;
 }
 
@@ -91,6 +93,15 @@ export function appendMissingSymptoms(codeString: string, symptoms: SymptomCode[
 }
 
 /**
+ * A bleeding code written against the mucus code. L and B are appearance codes too, so they are
+ * bleeding only before a stretch code.
+ */
+const LEADING_BLEEDING = /^(?:(VL|H|M)(?=.)|(L|B)(?=\d))/;
+
+/** Characters that people write between codes. The dash also marks a lone appearance code. */
+const SEPARATORS = /[-/.,]/;
+
+/**
  * Softly parses and auto-formats user-entered Creighton code strings.
  */
 export function parseCodeString(input: string): ParsedCodeResult {
@@ -103,15 +114,20 @@ export function parseCodeString(input: string): ParsedCodeResult {
   let frequency: FrequencyCode | undefined;
   const symptoms: SymptomCode[] = [];
   let intercourse = false;
+  const unread: string[] = [];
+  const readFrequency = (next: FrequencyCode) => {
+    if (frequency && frequency !== next) unread.push(frequency);
+    frequency = next;
+  };
 
-  for (const [index, token] of tokens.entries()) {
-    if (token === 'I') {
-      intercourse = true;
-      continue;
-    }
+  for (const [index, word] of tokens.entries()) {
+    // No other code ends with I
+    if (word.endsWith('I')) intercourse = true;
+    let token = word.replace(/I$/, '');
+    if (!token) continue;
 
     if (isCodeIn(FREQUENCY_CODES, token)) {
-      frequency = token;
+      readFrequency(token);
       continue;
     }
 
@@ -123,9 +139,21 @@ export function parseCodeString(input: string): ParsedCodeResult {
     }
 
     // B is brown bleeding only as the first token. Elsewhere it is the brown appearance code.
-    if (!bleeding && isCodeIn(BLEEDING_CODES, token) && (token !== 'B' || index === 0)) {
+    // L is lubricative when the mucus code before it can still continue, as in "10 K L AD".
+    const mucusContinues = !frequency && (modifiers.length > 0 || (stretch && stretch !== '0'));
+    if (
+      !bleeding &&
+      isCodeIn(BLEEDING_CODES, token) &&
+      (token !== 'B' || index === 0) &&
+      (token !== 'L' || !mucusContinues)
+    ) {
       bleeding = token;
       continue;
+    }
+    const leading = LEADING_BLEEDING.exec(token)?.[0];
+    if (!bleeding && isCodeIn(BLEEDING_CODES, leading)) {
+      bleeding = leading;
+      token = token.slice(leading.length);
     }
 
     let remaining = token;
@@ -133,7 +161,7 @@ export function parseCodeString(input: string): ParsedCodeResult {
     // Check if token ends with a valid frequency code (e.g. 10KLX3 -> frequency X3, remaining 10KL)
     const matchedFreq = FREQUENCY_CODES.find(f => remaining.endsWith(f));
     if (matchedFreq) {
-      frequency = matchedFreq;
+      readFrequency(matchedFreq);
       remaining = remaining.slice(0, remaining.length - matchedFreq.length);
     }
 
@@ -141,12 +169,14 @@ export function parseCodeString(input: string): ParsedCodeResult {
     const matchedStretch = STRETCH_CODES_LONGEST_FIRST.find(s => remaining.startsWith(s));
 
     if (matchedStretch) {
+      if (stretch) unread.push(stretch);
       stretch = matchedStretch;
       remaining = remaining.slice(matchedStretch.length);
     }
 
     // Parse remaining modifiers
     let modIdx = 0;
+    let skipped = '';
     while (modIdx < remaining.length) {
       const doubleMod = remaining.slice(modIdx, modIdx + 3); // Check C/K
       if (doubleMod === 'C/K') {
@@ -156,11 +186,14 @@ export function parseCodeString(input: string): ParsedCodeResult {
       }
 
       const singleMod = remaining.slice(modIdx, modIdx + 1);
-      if (isCodeIn(MODIFIER_CODES, singleMod) && !modifiers.includes(singleMod)) {
-        modifiers.push(singleMod);
+      if (isCodeIn(MODIFIER_CODES, singleMod)) {
+        if (!modifiers.includes(singleMod)) modifiers.push(singleMod);
+      } else if (!SEPARATORS.test(singleMod)) {
+        skipped += singleMod;
       }
       modIdx += 1;
     }
+    if (skipped) unread.push(skipped);
   }
 
   const formattedCode = formatCodeString({
@@ -179,6 +212,7 @@ export function parseCodeString(input: string): ParsedCodeResult {
     frequency,
     symptoms,
     intercourse,
+    unread,
     formattedCode,
   };
 }

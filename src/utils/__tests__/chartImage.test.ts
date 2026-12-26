@@ -7,6 +7,7 @@ import { makeObservation } from '../../test/factories';
 import type { Cycle } from '../../types/crms';
 import type { ChartImageLayout, ChartImageText, DrawOp } from '../chartImage';
 import {
+  CELL_H,
   chartImageUrl,
   IMAGE_COLORS,
   IMAGE_SCALE,
@@ -74,7 +75,7 @@ describe('layoutChartImage', () => {
         expect.stringContaining('10/1/2026'),
         `${en.chartStrip.cycleBadge} 1`,
         'Sep 1 – Sep 6 · 6 days',
-        'P Day 4',
+        'P Day 4 (not confirmed)',
         en.chartStrip.legendTitle,
         en.chartStrip.legendMenses,
         en.chartStrip.legendDry,
@@ -141,11 +142,11 @@ describe('layoutChartImage', () => {
     const two = layout([long, cycle]);
     expect(ofKind(two, 'rect').filter(r => r.w === 44)).toHaveLength(35 * 3);
     expect(texts(two)).toContain(`${en.chartStrip.cycleBadge} 2`);
-    expect(two.height).toBeGreaterThan(one.height + 2 * 92);
+    expect(two.height).toBeGreaterThan(one.height + 2 * CELL_H);
     // A PDF page can end under the grid of each cycle: one row, then the two rows of the long cycle
     const [first, second] = two.pageBreaks as [number, number];
     expect(two.pageBreaks).toHaveLength(2);
-    expect(second - first).toBe(20 + 26 + 2 * 92);
+    expect(second - first).toBe(20 + 26 + 2 * CELL_H);
     expect(one.pageBreaks).toEqual([first]);
     // The break is under the bottom line of the grid, which the canvas draws half a pixel lower
     const cells = ofKind(one, 'rect').filter(r => r.w === 44 && r.radius === 0);
@@ -170,6 +171,54 @@ describe('layoutChartImage', () => {
     expect(all).toContain(fr.printExport.title);
     expect(all).toContain('01/09');
     expect(all).toContain(fr.chartStrip.legendTitle);
+  });
+});
+
+describe('layoutChartImage pain and notes', () => {
+  const withNotes = (notes: string): Cycle => ({
+    ...cycle,
+    observations: cycle.observations.map((o, i) =>
+      i === 3 ? { ...o, symptoms: ['RAP', 'AP'], notes } : o
+    ),
+  });
+
+  it('writes the pain of a day under its code, and explains it in the legend', () => {
+    const image = layout([withNotes('')]);
+    const pain = ofKind(image, 'text').find(op => op.text === 'RAP AP');
+    const code = ofKind(image, 'text').find(op => op.text === '10KLAD');
+    expect(pain?.x).toBe(code?.x);
+    expect(pain?.y).toBeGreaterThan(code?.y as number);
+    expect(texts(image)).toContain(en.chartStrip.legendPain);
+    expect(texts(image)).not.toContain(en.chartStrip.notes);
+  });
+
+  it('lists the notes under the cycle, on lines that fit the page', () => {
+    const long = `Tired,\n${'headache '.repeat(60)}${'x'.repeat(400)}`;
+    const image = layout([withNotes(long)]);
+    const all = texts(image);
+    const first = all.findIndex(text => text.startsWith('Day 4 · Sep 4: Tired, headache'));
+    expect(all[first - 1]).toBe(en.chartStrip.notes);
+    const lines = all.slice(first, all.indexOf(en.chartStrip.legendTitle));
+    expect(lines.length).toBeGreaterThan(3);
+    for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(IMAGE_WIDTH - 48);
+    expect(lines.join('').replace(/\s/g, '')).toBe(`Day4·Sep4:${long}`.replace(/\s/g, ''));
+    // A PDF page can end after each line of the notes
+    expect(image.pageBreaks).toHaveLength(1 + lines.length);
+    expect(image.pageBreaks).toEqual([...image.pageBreaks].sort((a, b) => a - b));
+    expect(image.height).toBeGreaterThan(image.pageBreaks.at(-1) as number);
+  });
+
+  it('says when the Peak Day is not confirmed yet', () => {
+    const open = { ...cycle, observations: cycle.observations.slice(0, 5) };
+    const confirmed = {
+      ...cycle,
+      observations: [
+        ...cycle.observations,
+        makeObservation({ date: '2026-09-07', cycleDay: 7, stretch: '0', codeString: '0AD' }),
+      ].map(o => ({ ...o, stretch: '0' as const })),
+    };
+    expect(texts(layout([open]))).toContain('P Day 4 (not confirmed)');
+    expect(texts(layout([confirmed]))).toContain('P Day 4');
   });
 });
 

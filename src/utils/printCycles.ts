@@ -23,6 +23,16 @@ export function selectPrintCycles(cycles: Cycle[], ids: string[], today: string)
   return selected.sort((a, b) => a.cycle.startDate.localeCompare(b.cycle.startDate));
 }
 
+/** The cycles without the notes of the days, for a chart that keeps them private */
+export const withoutNotes = (cycles: NumberedCycle[]): NumberedCycle[] =>
+  cycles.map(numbered => ({
+    ...numbered,
+    cycle: {
+      ...numbered.cycle,
+      observations: numbered.cycle.observations.map(obs => ({ ...obs, notes: undefined })),
+    },
+  }));
+
 /**
  * The days of a cycle, in rows of 35 days. A cycle has at least one row, and as many rows as its
  * last observation needs. The days after it have only their day and date.
@@ -39,6 +49,6 @@ export function printRows(cycle: Cycle): CycleDay[][] {
 export const shortDate = (date: string, locale: string) =>
   formatDateDisplay(date, locale, { month: 'short', day: 'numeric' });
 
-/** The code of a print cell: no spaces, and no AP, RAP or LAP, which the cell shows apart */
+/** The code of a print cell: no spaces, and no AP, RAP or LAP, which the cell shows under it */
 export const printCode = (codeString: string) =>
   codeString.replace(/\b(AP|RAP|LAP)\b/g, '').replace(/\s+/g, '');

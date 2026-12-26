@@ -154,8 +154,10 @@ export function Insights() {
             lo={1}
             hi={30}
             sub={sub(t().averageDay, () => {
-              const date = chosen()?.peakDate;
-              return date ? short(date) : t().fromObservations;
+              const cycle = chosen();
+              if (!cycle?.peakDate) return t().fromObservations;
+              const date = short(cycle.peakDate);
+              return cycle.peakOpen ? i18n.format(t().peakOpen, { date }) : date;
             })}
           />
           <Gauge
@@ -177,7 +179,9 @@ export function Insights() {
                 const peak = () =>
                   cycle.peakDay === null
                     ? t().noPeak
-                    : i18n.format(t().ringPeak, { n: cycle.peakDay });
+                    : i18n.format(cycle.peakOpen ? t().ringPeakOpen : t().ringPeak, {
+                        n: cycle.peakDay,
+                      });
                 const length = () =>
                   cycle.isLatest
                     ? i18n.format(t().ongoing, { days: days(cycle.length) })
@@ -233,7 +237,7 @@ export function Insights() {
                   role="img"
                   aria-label={
                     i18n.format(t().mucusLabel, { n: cycle().number }) +
-                    (cycle().peakDay === null
+                    (cycle().peakDay === null || cycle().peakOpen
                       ? ''
                       : i18n.format(t().mucusPeak, { n: cycle().peakDay as number }))
                   }

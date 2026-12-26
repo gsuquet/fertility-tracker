@@ -1,4 +1,5 @@
 import { For, Show, createMemo, createSignal } from 'solid-js';
+import { peakMark } from '../../domain/cycleDays';
 import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { phaseLabel } from '../i18n/labels';
@@ -81,7 +82,7 @@ export function Calendar() {
                 <Stamp
                   kind={day.kind}
                   size={26}
-                  peak={day.obs?.isPeakDay}
+                  peak={peakMark(day)}
                   intercourse={day.obs?.intercourse}
                   decorative
                 />
