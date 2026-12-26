@@ -183,6 +183,11 @@ export const en = {
     phaseArcs: { bleed: 'Bleeding', dry: 'Dry', fertile: 'Fertile', count: 'Count' },
   },
   log: {
+    mucusReminder: {
+      title: 'Did you see mucus too?',
+      text: 'On light and very light days, always record the mucus, or that there was none.',
+      none: 'No mucus, add 0AD',
+    },
     incomplete: 'Code not complete',
     stretchNeeded:
       'Add how it stretched or felt, for example 6C. The appearance alone does not give the stamp.',
@@ -340,13 +345,13 @@ export const en = {
     readingParts: '= 10 stretches 2.5 cm or more, K clear, L lubricative, AD seen all day.',
     marks: { title: 'Other marks', hint: 'Switches in the log form.' },
     footer:
-      'Stamps come only from your observations, never from the calendar. For clinical interpretation, ask your FertilityCare Practitioner.',
+      'When in doubt, count the day as fertile, and the three days after it. Stamps come only from your observations, never from the calendar. For clinical interpretation, ask your FertilityCare Practitioner.',
     stamps: {
       R: {
         title: 'Red stamp',
         short: 'Bleeding',
         text: 'A day with bleeding: heavy (H), moderate (M), light (L), very light (VL), or brown (B), and brown or red mucus (R). Fertile-type mucus on the same day gives the white stamp.',
-        rule: 'Record the flow every day. On the first day of a bleeding, the app asks if it is your period. If it is not, the bleeding is unusual: it counts as fertile, and a count of three follows it.',
+        rule: 'Record the flow every day, and on light and very light days also record if you saw mucus. The days of your period count as fertile, except a dry day of light, very light or brown flow at its end, from the end of that day. On the first day of a bleeding, the app asks if it is your period. If it is not, the bleeding is unusual: it counts as fertile, and a count of three follows it.',
         ex: 'H · M · L · VL · B',
       },
       G: {
@@ -374,7 +379,7 @@ export const en = {
         title: 'Light green stamp with baby, 1 2 3',
         short: 'Count of three',
         text: 'The three days after Peak Day, after any day of Peak-type mucus, or after unusual bleeding, numbered 1, 2 and 3. Before Peak Day, days of only 6 or 8 also start the count from the third one in the cycle, in a row or not.',
-        rule: 'These days still count as fertile. From day 4, dry days turn green again. A new day of Peak-type mucus restarts the count.',
+        rule: 'These days still count as fertile. From day 4, dry days turn green again. After Peak Day, day 4 is infertile only from the end of that day. A new day of Peak-type mucus restarts the count.',
         ex: '0AD · 2X1 (just after Peak)',
       },
       Y: {
@@ -614,6 +619,8 @@ export const en = {
     whatsNew: 'What is new',
     goodToKnow: 'Good to know',
     releaseNotes: [
+      'A reminder to record mucus, or that there was none, on light and very light days',
+      'Clearer rules in the guide, and a clearer title and legend in the printed chart',
       'The app asks if a bleeding is your period. If it is not, or you are not sure, the three days after it count as fertile. Some earlier days can turn light green',
       'Brown bleeding, and brown or red mucus, show the red stamp, also with damp, wet or shiny mucus. Some earlier green days turn red',
       'The code R for red mucus. Update the app on all your synced devices before you use it',
@@ -803,8 +810,8 @@ export const en = {
   },
   chartFile: {
     printExport: {
-      title: 'Creighton Model FertilityCare System Chart Report',
-      subtitle: 'Clinical Chart Export • Landscape 35-Day Grid View',
+      title: 'Fertility chart',
+      subtitle: 'Recorded with the codes of the Creighton Model (CrMS) • 35 days per row',
       exportDate: 'Export Date: {date}',
       cyclesIncluded: 'Cycles Included: {count}',
     },
@@ -815,11 +822,11 @@ export const en = {
       peakShortOpen: 'P Day {day} (not confirmed)',
       notes: 'Notes',
       note: 'Day {day} · {date}: {text}',
-      legendTitle: 'Creighton Model Chart Stamp Key:',
-      legendMenses: 'Menses (Bleeding)',
-      legendDry: 'Dry / Infertile',
-      legendFertile: 'Pre-Peak (Fertile Mucus)',
-      legendPostPeak: 'Post-Peak Count (1, 2, 3)',
+      legendTitle: 'Stamps:',
+      legendMenses: 'Bleeding',
+      legendDry: 'No fertile mucus',
+      legendFertile: 'Fertile mucus',
+      legendPostPeak: 'Count of three (1, 2, 3)',
       legendPeakDay: 'Peak Day (P)',
       legendPain: 'AP, RAP, LAP: abdominal, right side, left side pain',
     },
