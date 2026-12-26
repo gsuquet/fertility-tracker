@@ -30,7 +30,7 @@ import { readStorage } from '../../utils/storage';
 import { STORAGE_HAS_SEEN_WELCOME_KEY } from '../../utils/storageKeys';
 import { Notices } from './Notices';
 import { Toast } from './Toast';
-import { UpdateBanner } from './UpdateBanner';
+import { TopBanner } from './TopBanner';
 import { AppContext, useApp } from './context';
 import './shell.css';
 
@@ -254,7 +254,7 @@ export function Shell() {
   return (
     <div class="shell">
       <Header />
-      <UpdateBanner />
+      <TopBanner />
       <main
         class="page"
         ref={element => {

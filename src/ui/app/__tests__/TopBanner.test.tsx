@@ -28,7 +28,7 @@ const start = () => {
   return result;
 };
 
-describe('UpdateBanner', () => {
+describe('TopBanner', () => {
   beforeEach(() => {
     update.ready = false;
     vi.mocked(applyUpdate).mockReset();

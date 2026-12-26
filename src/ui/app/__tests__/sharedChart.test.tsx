@@ -1,7 +1,7 @@
 import { screen, within } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { serializeVaultDays } from '../../../domain/sync/vaultContent';
-import { getTodayStr } from '../../../utils/dateUtils';
+import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import { STORAGE_SHARED_CHART_KEY } from '../../../utils/storageKeys';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
@@ -26,6 +26,16 @@ describe('the shared chart of a partner', () => {
     app.nav.go('chart');
     flush();
     expect(screen.getByText(/This is the shared chart/)).toBeInTheDocument();
+  });
+
+  it('does not ask the partner to log today', () => {
+    storeObservations([{ id: 'mine', date: addDays(today, -1), bleeding: 'H' }]);
+    localStorage.setItem(
+      STORAGE_SHARED_CHART_KEY,
+      serializeVaultDays([{ date: today, day: { stretch: '10', modifiers: ['K'] }, clock }])
+    );
+    renderWithApp(() => <Shell />);
+    expect(screen.queryByText('Today is not logged yet.')).toBeNull();
   });
 
   it('shows the own chart without a shared chart', () => {

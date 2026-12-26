@@ -2,6 +2,7 @@ import { Show, createSignal } from 'solid-js';
 import { applyUpdate } from '../../pwa/registerServiceWorker';
 import { Icon } from '../components/Icon';
 import { useUpdateReady } from '../state/device';
+import { LogBanner } from './LogBanner';
 import { useApp } from './context';
 
 /** The message of the banner, with its actions. */
@@ -9,7 +10,7 @@ export function UpdateMessage(props: { onReload: () => void; onClose: () => void
   const { i18n } = useApp();
   const t = () => i18n.dict().notices;
   return (
-    <div class="update-banner">
+    <div class="top-banner">
       <Icon name="refresh" size={20} />
       <span>{t().updateReady}</span>
       <button type="button" class="button-primary" onClick={() => props.onReload()}>
@@ -28,19 +29,22 @@ export function UpdateMessage(props: { onReload: () => void; onClose: () => void
 }
 
 /**
- * The new version, between the header and the main pages, so that a scroll never hides it. After
- * its close button, About still offers the version, and the next start shows the banner again.
+ * One message at a time between the header and the main pages, so that a scroll never hides it: the
+ * new version, else the reminder to log today. After the close button of the new version, About
+ * still offers it, and the next start shows the banner again.
  */
-export function UpdateBanner() {
+export function TopBanner() {
   const { data, nav } = useApp();
   const ready = useUpdateReady();
   const [closed, setClosed] = createSignal(false);
   // After a failed save, a reload loses the changes: the notice of the backup comes first
-  const shown = () => ready() && !closed() && !nav.settings() && !data.saveFailed();
+  const allowed = () => !nav.settings() && !data.saveFailed();
   return (
-    <div class="update-banner-area" role="status">
-      <Show when={shown()}>
-        <UpdateMessage onReload={() => void applyUpdate()} onClose={() => setClosed(true)} />
+    <div class="top-banner-area" role="status">
+      <Show when={allowed()}>
+        <Show when={ready() && !closed()} fallback={<LogBanner />}>
+          <UpdateMessage onReload={() => void applyUpdate()} onClose={() => setClosed(true)} />
+        </Show>
       </Show>
     </div>
   );
