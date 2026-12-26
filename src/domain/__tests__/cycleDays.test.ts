@@ -36,6 +36,7 @@ describe('dayOf', () => {
       kind: 'none',
       phase: 'none',
       count: null,
+      countsFrom: null,
     });
     const noCode = makeObservation({ date, stamp: 'DARK_GREEN' });
     expect(dayOf(date, noCode, undefined)).toMatchObject({ kind: 'empty', phase: 'nocode' });

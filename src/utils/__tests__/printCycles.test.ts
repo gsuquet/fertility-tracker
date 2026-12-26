@@ -50,6 +50,7 @@ describe('selectPrintCycles', () => {
         isLatest: true,
         peakDate: undefined,
         peakOpen: false,
+        unusual: new Set(),
       },
     ]);
   });

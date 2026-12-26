@@ -17,6 +17,10 @@ import type {
 const isClearOrLubricative = (modifiers: MucusModifier[]) =>
   modifiers.some(m => isCodeIn(PEAK_TYPE_MODIFIERS, m));
 
+/** True for brown or red mucus. */
+export const hasBloodInMucus = (modifiers: readonly MucusModifier[] = []): boolean =>
+  modifiers.some(m => isCodeIn(BLOOD_MODIFIERS, m));
+
 /**
  * True for Peak-type mucus: clear, stretchy (10) or lubricative. Only this mucus sets the Peak Day.
  */
@@ -41,7 +45,7 @@ export function calculateStamp(
   }
 
   // 2. Bleeding, also brown and with damp, wet or shiny mucus (Red Stamp)
-  if (bleeding || modifiers.some(m => isCodeIn(BLOOD_MODIFIERS, m))) {
+  if (bleeding || hasBloodInMucus(modifiers)) {
     return 'RED';
   }
 

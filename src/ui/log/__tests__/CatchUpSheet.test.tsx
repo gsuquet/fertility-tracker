@@ -148,7 +148,7 @@ describe('CatchUpSheet', () => {
     press(sheet, /^H/);
     press(sheet, 'Save');
     expect(sheet.getByRole('alert')).toBeInTheDocument();
-    expect(sheet.getByRole('group', { name: /cycle/i })).toHaveFocus();
+    expect(sheet.getByRole('group', { name: 'Is this your period?' })).toHaveFocus();
     press(sheet, /^Yes/);
     press(sheet, 'Save');
     expect(app.data.observations().find(o => o.date === ago(3))?.isCycleStart).toBe(true);

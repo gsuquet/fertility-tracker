@@ -5,7 +5,6 @@ import type { MucusModifier } from '../../types/crms';
 import { haptic } from '../../utils/haptics';
 import { useApp } from '../app/context';
 import type { Dictionary } from '../i18n/i18n';
-import type { LogForm } from './logForm';
 
 /** The appearance codes in the order of the form, which is their order in a code. */
 export const MODIFIERS = [
@@ -86,44 +85,6 @@ export function StretchNeeded(props: { when: boolean }) {
       <span class="log-error" role="alert">
         {i18n.dict().log.stretchNeeded}
       </span>
-    </Show>
-  );
-}
-
-/** Asks if the first day of a bleeding starts a new cycle. */
-export function CycleStartQuestion(props: { form: LogForm; error: boolean }) {
-  const { i18n } = useApp();
-  const t = () => i18n.dict().log.start;
-  const choice = (value: boolean, text: string) => (
-    <button
-      type="button"
-      class="chip"
-      aria-pressed={pressed(props.form.fields().isCycleStart === value)}
-      onClick={() => props.form.cycleStart(value)}
-    >
-      {text}
-    </button>
-  );
-  return (
-    <Show when={props.form.asksCycleStart()}>
-      <fieldset
-        id="cycle-start"
-        class="log-start"
-        tabindex="-1"
-        aria-labelledby="cycle-start-question"
-      >
-        <strong id="cycle-start-question">{t().question}</strong>
-        <span>{t().help}</span>
-        <div class="log-start-choice">
-          {choice(true, t().yes)}
-          {choice(false, t().no)}
-        </div>
-        <Show when={props.error && props.form.missingCycleStart()}>
-          <span class="log-error" role="alert">
-            {t().required}
-          </span>
-        </Show>
-      </fieldset>
     </Show>
   );
 }

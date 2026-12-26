@@ -102,14 +102,14 @@ describe('processCycleObservations', () => {
       ]);
     });
 
-    it('keeps a red stamp during the count', () => {
+    it('keeps a red stamp during the count, and counts again from it', () => {
       expect(
         stamps([
           makeObservation({ date: '2026-07-01', stretch: '10', modifiers: ['K'] }),
           makeObservation({ date: '2026-07-02', bleeding: 'B' }),
           makeObservation({ date: '2026-07-03', stretch: '0' }),
         ])
-      ).toEqual(['WHITE_BABY', 'RED', 'LIGHT_GREEN_BABY_2']);
+      ).toEqual(['WHITE_BABY', 'RED', 'LIGHT_GREEN_BABY_1']);
     });
 
     it('counts calendar days when a day is not logged', () => {
@@ -160,7 +160,10 @@ describe('processCycleObservations', () => {
 
       it.each(['0', 'B'] as const)('adds up the days on both sides of a day of %s', code => {
         expect(stampsOf('6', '6', code, '6', '0').at(-1)).toBe('LIGHT_GREEN_BABY_1');
-        expect(stampsOf('6', code, '6', '0').at(-1)).toBe('DARK_GREEN');
+      });
+
+      it('has no count after two days with a dry day between them', () => {
+        expect(stampsOf('6', '0', '6', '0').at(-1)).toBe('DARK_GREEN');
       });
 
       it('counts three after each single day from the third one', () => {

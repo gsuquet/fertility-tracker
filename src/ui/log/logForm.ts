@@ -1,14 +1,16 @@
 import { createMemo, createSignal } from 'solid-js';
+import type { NumberedCycle } from '../../domain/cycleDays';
 import { formatCodeString, parseCodeString } from '../../domain/codeParser';
 import type { CodeFields, ObservationFields } from '../../domain/observationForm';
 import {
+  bleedingQuestion,
   codeFieldsOf,
   copyableCode,
   fieldsFromObservation,
   hasFieldChanges,
   needsCycleStartChoice,
 } from '../../domain/observationForm';
-import { calculateStamp, needsStretch } from '../../domain/stampCalculator';
+import { calculateStamp, hasObservationCode, needsStretch } from '../../domain/stampCalculator';
 import { toObservation } from '../../domain/storedObservations';
 import type {
   BleedingCode,
@@ -102,8 +104,19 @@ export function createLogForm(date: () => string, data: CycleData) {
     readAs: () => (text().trim() && squash(text()) !== squash(code()) ? code() : null),
     /** The typed parts that the form cannot read. */
     unread: () => parseCodeString(text()).unread,
-    asksCycleStart: () =>
-      needsCycleStartChoice({ ...fields(), isCycleStart: undefined }, date(), data.observations()),
+    bleedingQuestion: () =>
+      bleedingQuestion({ date: date(), bleeding: fields().bleeding }, data.observations()),
+    /** The day shows as bleeding that is not the period. */
+    isUnusual: () => (preview().cycle as NumberedCycle).unusual.has(date()),
+    /** The day and the three days after it. A day without a code shows as a dry day. */
+    withDaysAfter: () => {
+      const dates = [0, 1, 2, 3].map(n => addDays(date(), n));
+      const coded = data.observations().filter(hasObservationCode);
+      const dry = dates
+        .filter(d => !coded.some(o => o.date === d))
+        .map(d => toObservation({ date: d, stretch: '0' }));
+      return dates.map(chartWith([...coded, ...dry], input()));
+    },
     missingCycleStart: () => needsCycleStartChoice(fields(), date(), data.observations()),
     /** The appearance is there, but not the stretch or the feel. */
     missingStretch: () => needsStretch(fields()),
@@ -124,7 +137,7 @@ export function createLogForm(date: () => string, data: CycleData) {
     symptom: (value: SymptomCode) => updateCode({ symptoms: toggle(fields().symptoms, value) }),
     intercourse: () => updateCode({ intercourse: !fields().intercourse }),
     peak: () => update({ isManualPeak: !fields().isManualPeak }),
-    cycleStart: (isCycleStart: boolean) => update({ isCycleStart }),
+    cycleStart: (isCycleStart: boolean | undefined) => update({ isCycleStart }),
     notes: (notes: string) => update({ notes }),
     save: () => data.saveObservation(input()),
     /** The day of the form, not saved. */

@@ -6,6 +6,7 @@ import { dayView } from '../model/day';
 import { CycleRing } from './CycleRing';
 import { DayCard } from './DayCard';
 import { MissedDays } from './MissedDays';
+import { UnusualBleedingNews } from './UnusualBleedingNews';
 import './today.css';
 
 export function Today() {
@@ -52,6 +53,9 @@ export function Today() {
           {phase()}
         </span>
       </div>
+      <Show when={!data.readOnly && nav.selected() === getTodayStr()}>
+        <UnusualBleedingNews />
+      </Show>
       <DayCard day={day()} />
       <Show when={!data.readOnly && nav.selected() === getTodayStr()}>
         <MissedDays />

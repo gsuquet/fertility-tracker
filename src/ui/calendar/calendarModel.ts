@@ -25,7 +25,7 @@ export function monthDays(
     if (i % 7 === 0 && i > 0 && !date.startsWith(month)) break;
     const cycle = cycleOn(cycles, date);
     days.push({
-      ...dayOf(date, byDate.get(date), cycle?.peakDate, cycle?.peakOpen),
+      ...dayOf(date, byDate.get(date), cycle?.peakDate, cycle?.peakOpen, cycle?.unusual),
       inMonth: date.startsWith(month),
       cycleStart: cycle && cycle.cycle.startDate === date ? cycle.number : null,
     });

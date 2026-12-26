@@ -127,6 +127,11 @@ export function Chart() {
   const cellView = (row: ChartRow, cell: CycleDay) => {
     const isToday = cell.date === today;
     const peak = peakMark(cell);
+    const tag = () => {
+      if (isToday) return t().tagToday;
+      if (peak) return peak === 'open' ? t().tagPeakOpen : t().tagPeak;
+      return t().tagUnusual;
+    };
     const selected = () => open() && nav.selected() === cell.date;
     return (
       <button
@@ -161,9 +166,9 @@ export function Chart() {
         <Show when={mode() === 'codes'}>
           <span class="mono chart-code">{cell.obs ? cell.obs.codeString || t().noCode : ''}</span>
         </Show>
-        <Show when={isToday || peak}>
-          <span class={['chart-tag', { 'chart-tag-peak': !isToday }]}>
-            {isToday ? t().tagToday : peak === 'open' ? t().tagPeakOpen : t().tagPeak}
+        <Show when={isToday || peak || cell.phase === 'unusual'}>
+          <span class={['chart-tag', { 'chart-tag-peak': !isToday && peak !== false }]}>
+            {tag()}
           </span>
         </Show>
       </button>
@@ -186,7 +191,12 @@ export function Chart() {
                   })}
                 </span>
                 <strong>{info().title}</strong>
-                <span>{info().short}</span>
+                <span>
+                  {found().phase === 'unusual' ? phaseLabel(i18n, found()) : info().short}
+                </span>
+                <Show when={found().countsFrom}>
+                  {from => <span>{i18n.format(t().tipCountsFrom, { date: short(from()) })}</span>}
+                </Show>
               </div>
               <button
                 type="button"

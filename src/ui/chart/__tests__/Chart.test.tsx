@@ -139,6 +139,24 @@ describe('Chart', () => {
     expect(screen.getByText('Red stamp')).toBeInTheDocument();
   });
 
+  it('tags an unusual bleeding and explains the count after it', () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -3), stretch: '0' },
+      { id: 'b', date: addDays(today, -2), bleeding: 'VL', isCycleStart: false },
+      { id: 'c', date: addDays(today, -1), stretch: '0' },
+    ]);
+    const { app } = renderWithApp(() => <Shell />);
+    app.nav.go('chart');
+    flush();
+    expect(within(cells()[1] as HTMLElement).getByText('Unusual')).toBeInTheDocument();
+    fireEvent.contextMenu(cells()[1] as HTMLElement);
+    flush();
+    expect(screen.getByText('Unusual bleeding')).toBeInTheDocument();
+    fireEvent.contextMenu(cells()[2] as HTMLElement);
+    flush();
+    expect(screen.getByText(/^After the unusual bleeding on /)).toBeInTheDocument();
+  });
+
   it('opens a day, then Today', async () => {
     const { app } = openChart();
     await userEvent.click(cells()[0] as HTMLElement);
