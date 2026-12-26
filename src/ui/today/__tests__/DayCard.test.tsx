@@ -18,6 +18,19 @@ const renderDay = (date = today) => {
 };
 
 describe('DayCard', () => {
+  it('names an unusual bleeding and the count after it', () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -2), stretch: '0' },
+      { id: 'b', date: yesterday, bleeding: 'VL', isCycleStart: false },
+      { id: 'c', date: today, stretch: '0' },
+    ]);
+    const { app } = renderDay(yesterday);
+    expect(screen.getByText('Red stamp, unusual bleeding')).toBeInTheDocument();
+    app.nav.select(today);
+    flush();
+    expect(screen.getByText(/^Count of three, day 1, after the bleeding on /)).toBeInTheDocument();
+  });
+
   it('copies the code of yesterday', async () => {
     storeObservations([{ id: 'y', date: yesterday, stretch: '0', frequency: 'AD' }]);
     const { app } = renderDay();

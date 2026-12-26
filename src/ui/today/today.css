@@ -57,6 +57,28 @@
     font-size: 0.9375rem;
     color: var(--ink);
   }
+  .unusual-news {
+    padding: 14px 16px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .unusual-news strong {
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+  .unusual-news div {
+    display: flex;
+    gap: 8px;
+    margin-left: -8px;
+  }
+  .unusual-news .button-text {
+    width: auto;
+    padding: 0 8px;
+  }
   .missed .button-secondary {
     flex: none;
     font-size: 0.875rem;

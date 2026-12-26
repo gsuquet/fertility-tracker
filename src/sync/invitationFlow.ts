@@ -207,11 +207,14 @@ export async function approveInvitation(
     },
     keys.signingKey
   );
+  const triedBefore = owner.added !== undefined;
   owner.added = written.record;
   const result = await relay.postInvite(owner.invitation.id, 'answer', answer, record.token);
   // 409: the relay has the answer of an earlier call, whose response was lost
   const sentBefore = existing !== undefined && result.status === 409;
-  if (!result.ok && !sentBefore) throw new VaultError('relay', result);
+  // 404: the new device used that answer after the check above, and deleted the invitation
+  const usedBefore = triedBefore && result.status === 404;
+  if (!result.ok && !sentBefore && !usedBefore) throw new VaultError('relay', result);
   return written.record;
 }
 

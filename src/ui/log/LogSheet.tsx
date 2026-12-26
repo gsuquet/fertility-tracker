@@ -8,7 +8,8 @@ import { Stamp } from '../components/Stamp';
 import { stampName } from '../components/stamp';
 import { guideKeyOf } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
-import { ChipGroup, CycleStartQuestion, StretchNeeded, pressed } from './chips';
+import { BleedingQuestion } from './BleedingQuestion';
+import { ChipGroup, StretchNeeded, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 
@@ -230,7 +231,7 @@ export function LogSheet(props: { date: string }) {
             <span>{t().describe}</span>
           </div>
           <ChipGroup group="bleeding" isOn={c => form.fields().bleeding === c} pick={form.bleeding}>
-            <CycleStartQuestion form={form} error={startError()} />
+            <BleedingQuestion form={form} error={startError()} />
           </ChipGroup>
           <ChipGroup group="stretch" isOn={c => form.fields().stretch === c} pick={form.stretch}>
             <StretchNeeded when={form.missingStretch()} />

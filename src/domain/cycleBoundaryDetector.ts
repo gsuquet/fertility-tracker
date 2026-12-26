@@ -1,13 +1,8 @@
 import { BLEEDING_CODES, MENSES_BLEEDING_CODES, isCodeIn } from '../types/crms';
 import type { Observation, Cycle } from '../types/crms';
 import { getDaysDifference } from '../utils/dateUtils';
+import { SAME_BLEEDING_DAYS } from './bleeding';
 import { processCycleObservations } from './peakDetector';
-
-/**
- * Two bleeding days belong to the same bleeding when they are at most this number of days apart.
- * Between them, the person did not log. After a longer time, it can be another period.
- */
-const SAME_BLEEDING_DAYS = 7;
 
 const isSameBleeding = (
   earlier: { date: string; bleeding?: string | undefined },

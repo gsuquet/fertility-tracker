@@ -1,5 +1,6 @@
 import type {
   BleedingCode,
+  Cycle,
   FrequencyCode,
   MucusModifier,
   MucusStretch,
@@ -7,7 +8,8 @@ import type {
   SymptomCode,
 } from '../types/crms';
 import { formatCodeString } from './codeParser';
-import { isFirstBleedingDayOfSeries } from './cycleBoundaryDetector';
+import { bleedingKinds } from './bleeding';
+import { groupObservationsIntoCycles, isFirstBleedingDayOfSeries } from './cycleBoundaryDetector';
 
 /** The values that the observation forms edit. */
 export interface ObservationFields {
@@ -95,14 +97,33 @@ export function hasFieldChanges(
   );
 }
 
-/** Tells if the user must choose whether this bleeding day starts a new cycle. */
+/**
+ * What the form asks about the bleeding of a day:
+ * - `period`: is this the period? On the first day of a bleeding.
+ * - `started`: has the period started? While an unusual bleeding goes on.
+ * - `inPeriod`: no question, only a switch to mark the day as unusual.
+ */
+export type BleedingQuestion = 'period' | 'started' | 'inPeriod';
+
+export function bleedingQuestion(
+  { date, bleeding }: Pick<Observation, 'date' | 'bleeding'>,
+  observations: Observation[]
+): BleedingQuestion | null {
+  if (!bleeding) return null;
+  if (isFirstBleedingDayOfSeries({ date, bleeding }, observations)) return 'period';
+  // The bleeding goes on, so there is a day before this one and its cycle
+  const [cycle] = groupObservationsIntoCycles(observations.filter(o => o.date < date)) as [Cycle];
+  const last = [...bleedingKinds(cycle.observations).values()].at(-1);
+  return last === 'unusual' ? 'started' : 'inPeriod';
+}
+
+/** Tells if the person must still answer whether this bleeding day starts a new cycle. */
 export function needsCycleStartChoice(
   fields: ObservationFields,
   date: string,
   observations: Observation[]
 ): boolean {
-  return (
-    fields.isCycleStart === undefined &&
-    isFirstBleedingDayOfSeries({ date, bleeding: fields.bleeding }, observations)
-  );
+  if (fields.isCycleStart !== undefined) return false;
+  const question = bleedingQuestion({ date, bleeding: fields.bleeding }, observations);
+  return question === 'period' || question === 'started';
 }

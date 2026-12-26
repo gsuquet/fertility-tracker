@@ -171,7 +171,8 @@
     --phase-bg: var(--phase-none-bg);
     --phase-ink: var(--phase-none-ink);
   }
-  [data-phase='bleed'] {
+  [data-phase='bleed'],
+  [data-phase='unusual'] {
     --phase-bg: var(--phase-bleed-bg);
     --phase-ink: var(--phase-bleed-ink);
   }
