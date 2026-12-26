@@ -112,7 +112,7 @@ export const fr: Dictionary = {
     allDone: 'Tout est à jour',
     done: 'Terminé',
     peakConfirmed: 'Le jour Sommet du {date} est maintenant confirmé',
-    peakWhy: 'Trois jours notés de suite sans glaire de type fertile le suivent maintenant.',
+    peakWhy: 'Trois jours notés de suite sans glaire de type Sommet le suivent maintenant.',
     leftNote:
       'L’app ne redemande pas les jours laissés vides. Vous pouvez encore les noter depuis le tableau.',
     reminder: 'Créer un rappel quotidien',
@@ -197,7 +197,7 @@ export const fr: Dictionary = {
       },
       modifiers: {
         title: 'Aspect',
-        hint: 'Couleur et texture. K (claire) et L (lubrifiante) sont des signes de type fertile.',
+        hint: 'Couleur et texture. K (claire) et L (lubrifiante) sont des signes de type Sommet.',
       },
       frequency: {
         title: 'Fréquence',
@@ -283,7 +283,7 @@ export const fr: Dictionary = {
     intercourseHelp: 'Affiché comme I sur le tableau.',
     peak: 'Marquer comme jour Sommet (P)',
     peakHelp:
-      'Seulement si vous en êtes sûre. Sinon, l’app prend le dernier jour de glaire de type fertile.',
+      'Seulement si vous en êtes sûre. Sinon, l’app prend le dernier jour de glaire de type Sommet : claire, élastique (10) ou lubrifiante.',
     notes: 'Notes',
     notesPlaceholder: 'Ce que votre praticienne devrait savoir',
     delete: 'Supprimer cette observation',
@@ -326,7 +326,7 @@ export const fr: Dictionary = {
         title: 'Tampon vert',
         short: 'Sec : pas de glaire de type fertile',
         text: 'Pas de saignement et pas de glaire de type fertile. Par exemple sec (0), humide (2), mouillé (2W) ou brillant (4) sans lubrification.',
-        rule: 'Les jours verts viennent avant la glaire de type fertile, puis de nouveau après le compte de trois.',
+        rule: 'Les jours verts viennent avant la glaire de type fertile, de nouveau après le compte de trois, et après les deux premiers jours de 6 ou de 8 seulement avant le jour Sommet.',
         ex: '0AD · 2X1 · 4X2',
       },
       W: {
@@ -338,16 +338,16 @@ export const fr: Dictionary = {
       },
       P: {
         title: 'Jour Sommet (P)',
-        short: 'Dernier jour de glaire de type fertile',
-        text: 'Le dernier jour de glaire de type fertile avant qu’elle ne sèche. Il porte un P.',
-        rule: 'On ne le connaît qu’après coup : un nouveau jour de type fertile le déplace. Tant que trois jours notés de suite sans glaire de type fertile ne suivent pas, l’app le montre comme possible. Vous pouvez aussi le marquer vous-même.',
+        short: 'Dernier jour de glaire de type Sommet',
+        text: 'Le dernier jour d’une glaire claire (K, C/K), élastique (10) ou lubrifiante (L, 10DL, 10SL, 10WL). Il porte un P. Une glaire qui s’étire moins (6 ou 8) est fertile, mais ne suffit pas à le fixer.',
+        rule: 'On ne le connaît qu’après coup : un nouveau jour de glaire de type Sommet le déplace. Tant que trois jours notés de suite sans glaire de type Sommet ne suivent pas, l’app le montre comme possible. Vous pouvez aussi le marquer vous-même.',
         ex: '10KLAD (le dernier de ces jours)',
       },
       L: {
         title: 'Tampon vert clair avec bébé, 1 2 3',
         short: 'Compte de trois',
-        text: 'Les trois jours après le jour Sommet, ou après toute glaire de type fertile, numérotés 1, 2 et 3.',
-        rule: 'Ces jours comptent encore comme fertiles. Dès le jour 4, les jours secs redeviennent verts. Une glaire de type fertile relance le compte.',
+        text: 'Les trois jours après le jour Sommet, ou après tout jour de glaire de type Sommet, numérotés 1, 2 et 3. Avant le jour Sommet, les jours de 6 ou de 8 seulement lancent aussi le compte à partir du troisième du cycle, de suite ou non.',
+        rule: 'Ces jours comptent encore comme fertiles. Dès le jour 4, les jours secs redeviennent verts. Un nouveau jour de glaire de type Sommet relance le compte.',
         ex: '0AD · 2X1 (juste après le Sommet)',
       },
       Y: {
@@ -432,11 +432,11 @@ export const fr: Dictionary = {
     tapRing: 'Touchez un anneau pour voir ce cycle.',
     ringLabel: 'Cycle {n} : {days}, {peak}',
     mucusTitle: 'Score de glaire',
-    mucusScale: '0 – 10 par jour',
+    mucusScale: '0 – 16 par jour',
     mucusLabel: 'Score de glaire par jour du cycle {n}',
     mucusPeak: ', au plus haut vers le jour Sommet, jour {n}',
-    under6: 'Score sous 6',
-    fertileScore: 'Score de 6 à 10 (type fertile)',
+    otherDays: 'Autres jours',
+    fertileDays: 'Glaire de type fertile',
     peakKey: 'Jour Sommet',
     stampsTitle: 'Jours par tampon',
     stampNames: {
@@ -445,8 +445,14 @@ export const fr: Dictionary = {
       W: 'Glaire de type fertile',
       L: 'Compte de trois',
     },
-    averageMucus: 'Score de glaire moyen',
-    outOf10: '{n} / 10',
+    scoreTitle: 'Score de glaire du cycle',
+    scoreScale: '0 – 16',
+    scoreHelp:
+      'La moyenne du jour Sommet et des cinq jours qui le précèdent. Demandez à votre praticienne ce qu’elle signifie pour vous.',
+    scoreOpen: 'Attend que le jour Sommet soit confirmé',
+    scoreMissing: 'Il faut six jours notés jusqu’au jour Sommet, {n} trouvés',
+    scoreSum: 'Jour Sommet et les cinq jours avant : {points} = {sum}, divisé par 6',
+    outOf16: '{n} / 16',
     afterPeakNormal: 'Jours après le Sommet (normal 9–17)',
     disclaimer:
       'Pour un suivi personnel et l’éducation seulement. Ce n’est pas un dispositif médical. À utiliser avec une praticienne FertilityCare certifiée.',
@@ -586,6 +592,9 @@ export const fr: Dictionary = {
     whatsNew: 'Nouveautés',
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
+      'Le jour Sommet est le dernier jour de glaire claire, élastique (10) ou lubrifiante. Un 6 ou un 8 seul ne le déplace plus : le jour Sommet de certains cycles passés peut donc changer',
+      'Le compte de trois suit la règle du CrMS : avant le jour Sommet, un 6 ou un 8 ne le lance qu’à partir du troisième jour de ce type dans le cycle, et après le jour Sommet, il ne le relance plus. Certains jours passés peuvent devenir verts',
+      'Le score de glaire du cycle, de 0 à 16, sur le jour Sommet et les cinq jours qui le précèdent',
       'Rattrapez les jours non notés, un par un, depuis Aujourd’hui',
       'Ajoutez chaque relevé de la journée, et recevez un code suggéré à enregistrer le soir',
       'Un rappel quotidien dans votre propre calendrier, avec un titre neutre',
@@ -1003,7 +1012,7 @@ export const fr: Dictionary = {
       "Vous notez chaque jour ce que vous observez : saignements, glaire et sensation. L'application traduit chaque jour en tampon du tableau papier.",
     stampsTitle: 'Les tampons',
     stampsNote:
-      'Le dernier jour de glaire de type fertile est le Jour Sommet. Le guide explique chaque tampon et chaque code.',
+      'Le dernier jour de glaire claire, élastique ou lubrifiante est le Jour Sommet. Le guide explique chaque tampon et chaque code.',
     startTitle: 'Commencer le suivi',
     start:
       "Notez votre premier jour depuis Aujourd’hui. Vous pouvez d'abord essayer l'application avec des cycles de démonstration, ou restaurer une sauvegarde.",

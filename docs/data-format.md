@@ -163,12 +163,12 @@ export type FrequencyCode = (typeof FREQUENCY_CODES)[number];
 export const SYMPTOM_CODES = ['AP', 'RAP', 'LAP'] as const;
 export type SymptomCode = (typeof SYMPTOM_CODES)[number];
 
-// Subsets: MENSES_BLEEDING_CODES, PEAK_TYPE_STRETCH_CODES, PEAK_TYPE_MODIFIERS (see observation-codes.md)
+// Subsets: MENSES_BLEEDING_CODES, PEAK_TYPE_STRETCH_CODES, FERTILE_STRETCH_CODES, PEAK_TYPE_MODIFIERS (see observation-codes.md)
 
 export type StampType =
   | 'RED' // Bleeding
   | 'DARK_GREEN' // Dry day
-  | 'WHITE_BABY' // Peak-type mucus
+  | 'WHITE_BABY' // Fertile mucus
   | 'LIGHT_GREEN_BABY_1' // Count of three, day 1
   | 'LIGHT_GREEN_BABY_2' // Count of three, day 2
   | 'LIGHT_GREEN_BABY_3' // Count of three, day 3

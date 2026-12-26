@@ -51,6 +51,13 @@ export function createI18n() {
       }),
     /** The items as one text: "a, b and c". */
     list: (items: string[]) => new Intl.ListFormat(locale()).format(items),
+    /** A number with one decimal, such as `9.0`. */
+    decimal(n: number) {
+      return new Intl.NumberFormat(locale(), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(n);
+    },
     /** A date in the words of the language, from `YYYY-MM-DD`. */
     date(iso: string, options: Intl.DateTimeFormatOptions) {
       return new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), options);

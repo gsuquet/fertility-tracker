@@ -29,6 +29,19 @@ describe('suggestCode', () => {
     expect(suggestCode(seen)?.code).toBe('10KX1');
   });
 
+  it.each<[string, Sighting[]]>([
+    [
+      'sticky mucus (6) to shiny, cloudy mucus (4)',
+      see({ stretch: '6', modifiers: [] }, { stretch: '4', modifiers: ['C'] }),
+    ],
+    [
+      'sticky mucus (6) to damp, yellow mucus (2)',
+      see({ stretch: '6', modifiers: [] }, { stretch: '2', modifiers: ['Y'] }),
+    ],
+  ])('prefers %s', (_, seen) => {
+    expect(suggestCode(seen)?.code).toBe('6X1');
+  });
+
   it('prefers a wet feeling to a dry one', () => {
     expect(suggestCode(see({ stretch: '2', modifiers: [] }, dry))?.code).toBe('2X1');
   });

@@ -67,11 +67,11 @@ export interface Run<K> {
 
 export const peakOf = (cycle: Cycle) => cycle.observations.find(o => o.isPeakDay);
 
-/** The logged days in a row, without fertile-type mucus, that confirm a Peak Day. */
+/** The logged days in a row, without Peak-type mucus, that confirm a Peak Day. */
 const CONFIRMING_DAYS = 3;
 
 /**
- * True while the Peak Day that the app found is not confirmed. No day after it has fertile-type
+ * True while the Peak Day that the app found is not confirmed. No day after it has Peak-type
  * mucus, else that day would be the Peak Day, so only the days without a code matter.
  */
 export function isPeakOpen(cycle: Cycle): boolean {

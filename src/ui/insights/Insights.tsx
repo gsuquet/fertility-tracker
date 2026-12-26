@@ -4,8 +4,15 @@ import { useApp } from '../app/context';
 import { Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
 import { stampLook } from '../components/stamp';
-import type { CycleSummary, Scope } from './insightsModel';
-import { barsOf, gaugesOf, spansOf, stampsOf, summarizeCycles } from './insightsModel';
+import type { CycleScore, CycleSummary, Scope } from './insightsModel';
+import {
+  barsOf,
+  cycleScoreOf,
+  gaugesOf,
+  spansOf,
+  stampsOf,
+  summarizeCycles,
+} from './insightsModel';
 import './insights.css';
 
 const STAMP_KEYS = ['R', 'G', 'W', 'L'] as const;
@@ -63,6 +70,82 @@ function Gauge(props: {
         <span>{props.sub}</span>
         <span aria-hidden="true">{props.hi}</span>
       </div>
+    </div>
+  );
+}
+
+/** What takes the place of the score while a cycle has none, or the Peak Day of the score. */
+function useScoreText() {
+  const { i18n } = useApp();
+  return (cycle: CycleSummary, score: CycleScore) => {
+    const t = i18n.dict().insights;
+    if (score.status === 'noPeak') return t.noPeak;
+    if (score.status === 'open') return t.scoreOpen;
+    if (score.status === 'missing') return i18n.format(t.scoreMissing, { n: score.logged });
+    return i18n.format(t.ringPeak, { n: cycle.peakDay as number });
+  };
+}
+
+/** The mucus cycle score of each cycle, newest first. */
+function ScoreList(props: { cycles: CycleSummary[]; onPick: (cycle: number) => void }) {
+  const { i18n } = useApp();
+  const t = () => i18n.dict().insights;
+  const scoreText = useScoreText();
+  return (
+    <section class="card insights-scores">
+      <div class="insights-title">
+        <h2>{t().scoreTitle}</h2>
+        <span>{t().scoreScale}</span>
+      </div>
+      <p class="insights-note">{t().scoreHelp}</p>
+      <For each={props.cycles}>
+        {cycle => {
+          const score = cycleScoreOf(cycle);
+          return (
+            <button type="button" class="score-row" onClick={() => props.onPick(cycle.number)}>
+              <span class="score-row-name">
+                <strong>
+                  {i18n.format(cycle.isLatest ? t().cycleNow : t().cycle, { n: cycle.number })}
+                </strong>
+                <small>{scoreText(cycle, score)}</small>
+              </span>
+              <b>{score.status === 'ready' ? i18n.decimal(score.value) : t().none}</b>
+              <Icon name="chevron" size={18} />
+            </button>
+          );
+        }}
+      </For>
+    </section>
+  );
+}
+
+/** The mucus cycle score of one cycle, with its calculation. */
+function CycleScoreLine(props: { cycle: CycleSummary }) {
+  const { i18n } = useApp();
+  const t = () => i18n.dict().insights;
+  const scoreText = useScoreText();
+  const score = () => cycleScoreOf(props.cycle);
+  return (
+    <div class="score-line">
+      <div class="score-line-head">
+        <span>{t().scoreTitle}</span>
+        <strong>
+          {(() => {
+            const result = score();
+            return result.status === 'ready'
+              ? i18n.format(t().outOf16, { n: i18n.decimal(result.value) })
+              : t().none;
+          })()}
+        </strong>
+      </div>
+      <p class="insights-note">
+        {(() => {
+          const result = score();
+          return result.status === 'ready'
+            ? i18n.format(t().scoreSum, { points: result.points.join(' + '), sum: result.sum })
+            : scoreText(props.cycle, result);
+        })()}
+      </p>
     </div>
   );
 }
@@ -248,12 +331,9 @@ export function Insights() {
                         <div class="bar-column">
                           <span class="bar-value">{bar.labelled ? bar.score : ''}</span>
                           <div
-                            class={[
-                              'bar',
-                              { 'bar-fertile': (bar.score ?? 0) >= 6, 'bar-peak': bar.peak },
-                            ]}
+                            class={['bar', { 'bar-fertile': bar.fertile, 'bar-peak': bar.peak }]}
                             style={{
-                              height: `${bar.score === null ? 0 : Math.max(3, bar.score * 9)}px`,
+                              height: `${bar.score === null ? 0 : Math.max(3, bar.score * 5.6)}px`,
                             }}
                           />
                         </div>
@@ -283,20 +363,25 @@ export function Insights() {
                 <div class="bars-key" aria-hidden="true">
                   <span>
                     <i class="key-low" />
-                    {t().under6}
+                    {t().otherDays}
                   </span>
                   <span>
                     <i class="key-fertile" />
-                    {t().fertileScore}
+                    {t().fertileDays}
                   </span>
                   <span>
                     <i class="key-peak" />
                     <b>P</b> {t().peakKey}
                   </span>
                 </div>
+                <CycleScoreLine cycle={cycle()} />
               </section>
             );
           }}
+        </Show>
+
+        <Show when={!chosen()}>
+          <ScoreList cycles={cycles()} onPick={setScope} />
         </Show>
 
         <section class="card insights-stamps">
@@ -321,10 +406,6 @@ export function Insights() {
               );
             }}
           </For>
-          <div class="stamp-row-total">
-            <span>{t().averageMucus}</span>
-            <b>{i18n.format(t().outOf10, { n: stamps().mucus as number })}</b>
-          </div>
           <div class="stamp-row-total">
             <span>{t().afterPeakNormal}</span>
             <b>{gauges().afterPeak === null ? t().none : days(gauges().afterPeak as number)}</b>

@@ -13,14 +13,19 @@ export const MENSES_BLEEDING_CODES = [
 export const STRETCH_CODES = ['0', '2', '2W', '4', '6', '8', '10', '10DL', '10SL', '10WL'] as const;
 export type MucusStretch = (typeof STRETCH_CODES)[number];
 
-/** Stretch codes of Peak-type mucus. */
+/** Stretch codes of Peak-type mucus: stretchy (2.5 cm or more), or lubricative. */
 export const PEAK_TYPE_STRETCH_CODES = [
-  '6',
-  '8',
   '10',
   '10DL',
   '10SL',
   '10WL',
+] as const satisfies readonly MucusStretch[];
+
+/** Sticky (6) and tacky (8) mucus is fertile, but it is not Peak-type. */
+export const FERTILE_STRETCH_CODES = [
+  '6',
+  '8',
+  ...PEAK_TYPE_STRETCH_CODES,
 ] as const satisfies readonly MucusStretch[];
 
 export const MODIFIER_CODES = ['B', 'C', 'C/K', 'G', 'K', 'L', 'P', 'Y'] as const;
