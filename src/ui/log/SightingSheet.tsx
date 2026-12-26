@@ -6,7 +6,7 @@ import { haptic } from '../../utils/haptics';
 import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { Dialog } from '../components/Dialog';
-import { ChipGroup, MODIFIERS, StretchNeeded, codeWords } from './chips';
+import { ChipGroup, CodeWarning, MODIFIERS, StretchNeeded, codeWords } from './chips';
 import './logSheet.css';
 import './sightingSheet.css';
 
@@ -74,6 +74,7 @@ export function SightingSheet(props: { date: string; id: number | null }) {
             <span class="log-line">
               {codeWords(i18n.dict().log.meanings, sign()) || t().choose}
             </span>
+            <CodeWarning fields={sign()} />
           </div>
           <label class="log-code-field">
             {t().seenAt}
@@ -117,7 +118,9 @@ export function SightingSheet(props: { date: string; id: number | null }) {
               modifiers: MODIFIERS.filter(m => sign().modifiers.includes(m) !== (m === code)),
             })
           }
-        />
+        >
+          <CodeWarning fields={sign()} />
+        </ChipGroup>
         <ChipGroup
           group="bleeding"
           hint={t().bleedingHint}

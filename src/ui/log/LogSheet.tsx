@@ -10,7 +10,7 @@ import { guideKeyOf } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
 import { MucusReminder } from './MucusReminder';
-import { ChipGroup, StretchNeeded, pressed } from './chips';
+import { ChipGroup, CodeWarning, StretchNeeded, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 
@@ -194,6 +194,7 @@ export function LogSheet(props: { date: string }) {
               <Show when={form.code() && form.unread().length}>
                 <span>{i18n.format(t().unread, { parts: form.unread().join(', ') })}</span>
               </Show>
+              <CodeWarning fields={form.fields()} />
             </p>
             <Show when={form.picks().length}>
               <div class="log-picks">
@@ -242,7 +243,9 @@ export function LogSheet(props: { date: string }) {
             group="modifiers"
             isOn={c => form.fields().modifiers.includes(c)}
             pick={form.modifier}
-          />
+          >
+            <CodeWarning fields={form.fields()} />
+          </ChipGroup>
           <ChipGroup
             group="frequency"
             isOn={c => form.fields().frequency === c}

@@ -24,6 +24,17 @@ const click = (button: HTMLElement) => {
 };
 
 describe('SightingSheet', () => {
+  it('warns when the parts of a sighting contradict each other, and still adds it', () => {
+    const { app, sheet } = open();
+    click(sheet.getByRole('button', { name: /^0 Dry/ }));
+    click(sheet.getByRole('button', { name: /^C Cloudy,/ }));
+    expect(sheet.getAllByText('0 means dry, but C describes mucus. Check the code.')).toHaveLength(
+      2
+    );
+    click(sheet.getByRole('button', { name: 'Add' }));
+    expect(app.sightings.on(today)).toMatchObject([{ stretch: '0', modifiers: ['C'] }]);
+  });
+
   it('adds a sighting now, once something is picked', () => {
     const { app, sheet } = open();
     const add = sheet.getByRole('button', { name: 'Add' });
