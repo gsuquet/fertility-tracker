@@ -24,7 +24,7 @@ describe('cycleOfDates', () => {
     );
     const days = observations.map(o => ({ date: o.date, day: toSyncDay(o) })).reverse();
     expect(cycleOfDates(days)).toEqual(expected);
-    expect(new Set(expected.values()).size).toBe(3);
+    expect(new Set(expected.values()).size).toBe(4);
   });
 
   it('gives an empty map without days', () => {

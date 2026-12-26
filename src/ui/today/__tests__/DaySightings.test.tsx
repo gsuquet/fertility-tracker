@@ -57,6 +57,13 @@ describe('the sightings before the code', () => {
     expect(app.sightings.kept(today)).toBeUndefined();
   });
 
+  it('opens the form when the sign has no stretch', () => {
+    const { app } = open([{ modifiers: ['C'] }]);
+    click('Save CX1 for today');
+    expect(app.nav.logDate()).toBe(today);
+    expect(app.data.observations()).toEqual([]);
+  });
+
   it('asks how often from three sightings', () => {
     open([clear, clear, clear]);
     expect(screen.getByText('Most fertile sign: 10K, seen 3 times.')).toBeInTheDocument();

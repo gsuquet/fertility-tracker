@@ -1,10 +1,23 @@
 import { BLEEDING_CODES, MENSES_BLEEDING_CODES, isCodeIn } from '../types/crms';
 import type { Observation, Cycle } from '../types/crms';
+import { getDaysDifference } from '../utils/dateUtils';
 import { processCycleObservations } from './peakDetector';
 
 /**
+ * Two bleeding days belong to the same bleeding when they are at most this number of days apart.
+ * Between them, the person did not log. After a longer time, it can be another period.
+ */
+const SAME_BLEEDING_DAYS = 7;
+
+const isSameBleeding = (
+  earlier: { date: string; bleeding?: string | undefined },
+  date: string
+): boolean => !!earlier.bleeding && getDaysDifference(earlier.date, date) <= SAME_BLEEDING_DAYS;
+
+/**
  * Helper to check if an observation (or planned observation) on a specific date
- * is the first bleeding day of a series (i.e., has a bleeding code and is preceded by a non-bleeding day or no observation).
+ * is the first bleeding day of a series (i.e., has a bleeding code and is preceded by a non-bleeding day, no observation,
+ * or a bleeding too long ago to be the same).
  */
 export function isFirstBleedingDayOfSeries(
   obsData: { date: string; bleeding?: string | undefined },
@@ -22,28 +35,32 @@ export function isFirstBleedingDayOfSeries(
     .filter(o => o.date < obsData.date)
     .sort((a, b) => b.date.localeCompare(a.date))[0];
 
-  // If there is no prior observation, or if prior observation had no bleeding
-  if (!priorObs || !priorObs.bleeding) {
-    return true;
-  }
+  return !priorObs || !isSameBleeding(priorObs, obsData.date);
+}
 
+type CycleFields = Pick<Observation, 'date' | 'bleeding' | 'isCycleStart'>;
+
+/** True when the bleeding before the day at `index` already is a period, or a confirmed start. */
+function continuesPeriod(sorted: readonly CycleFields[], index: number): boolean {
+  let { date } = sorted[index] as CycleFields;
+  for (const earlier of sorted.slice(0, index).reverse()) {
+    if (!isSameBleeding(earlier, date)) return false;
+    if (earlier.isCycleStart || isCodeIn(MENSES_BLEEDING_CODES, earlier.bleeding)) return true;
+    date = earlier.date;
+  }
   return false;
 }
 
-type CycleFields = Pick<Observation, 'bleeding' | 'isCycleStart'>;
-
 /**
- * True when the day starts a new cycle after the day before it:
- * 1. Explicitly marked as manual cycle start (isCycleStart === true) -> true
- * 2. Explicitly marked as NOT cycle start (isCycleStart === false) -> false
- * 3. Otherwise default: Menses bleeding (H, M, L, VL) following non-bleeding or dry days
+ * True when the day at `index` starts a new cycle. The days are in date order.
+ * 1. The answer of the person wins (`isCycleStart`).
+ * 2. Otherwise menses bleeding (H, M, L, VL) starts a cycle, unless it continues a period or a
+ *    bleeding that the person confirmed as a cycle start, for example a brown first day.
  */
-export function startsNewCycle(day: CycleFields, previous: CycleFields | undefined): boolean {
+export function startsNewCycle(sorted: readonly CycleFields[], index: number): boolean {
+  const day = sorted[index] as CycleFields;
   if (day.isCycleStart !== undefined) return day.isCycleStart;
-  return (
-    isCodeIn(MENSES_BLEEDING_CODES, day.bleeding) &&
-    (!previous?.bleeding || previous.bleeding === 'B')
-  );
+  return isCodeIn(MENSES_BLEEDING_CODES, day.bleeding) && !continuesPeriod(sorted, index);
 }
 
 /**
@@ -62,7 +79,7 @@ export function groupObservationsIntoCycles(observations: Observation[]): Cycle[
   let currentCycleStartDate = first.date;
 
   for (const [i, obs] of sorted.entries()) {
-    const isNewCycle = i > 0 && startsNewCycle(obs, sorted[i - 1]);
+    const isNewCycle = i > 0 && startsNewCycle(sorted, i);
 
     if (isNewCycle && currentCycleObs.length > 0) {
       // Process and save previous cycle

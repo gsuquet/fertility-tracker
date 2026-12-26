@@ -17,7 +17,7 @@ const KINDS: Record<StampKey, StampKind> = {
   Y: 'YELLOW',
   E: 'empty',
 };
-const MODIFIERS = ['C', 'K', 'C/K', 'L', 'G', 'P', 'Y', 'B'] as const;
+const MODIFIERS = ['C', 'K', 'C/K', 'L', 'G', 'P', 'Y', 'B', 'R'] as const;
 const GROUPS = [
   ['bleeding', BLEEDING_CODES],
   ['stretch', STRETCH_CODES],

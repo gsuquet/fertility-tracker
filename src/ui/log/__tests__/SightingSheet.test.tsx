@@ -42,6 +42,16 @@ describe('SightingSheet', () => {
     expect(app.data.observations()).toEqual([]);
   });
 
+  it('asks for the stretch when only the appearance is picked', () => {
+    const { sheet } = open();
+    click(sheet.getByRole('button', { name: /^R Red/ }));
+    expect(sheet.getByRole('alert')).toHaveTextContent(/^Add how it stretched or felt/);
+    expect(sheet.getByRole('button', { name: 'Add' })).toBeDisabled();
+    click(sheet.getByRole('button', { name: /^6 0.5/ }));
+    expect(sheet.queryByRole('alert')).toBeNull();
+    expect(sheet.getByRole('button', { name: 'Add' })).toBeEnabled();
+  });
+
   it('turns a chip off, and closes without a change', () => {
     const { app, sheet } = open(yesterday);
     expect(sheet.getByLabelText('Seen at')).toHaveValue('12:00');

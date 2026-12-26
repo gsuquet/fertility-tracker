@@ -35,11 +35,12 @@ describe('buildChart', () => {
     expect(chart.columns).toBe(11);
     const [now, first] = chart.rows;
     expect(now).toMatchObject({ number: 2, isLatest: true, length: 11, missing: 7 });
-    expect(first).toMatchObject({ number: 1, end: '2026-10-05', length: 5, missing: 2 });
+    expect(first).toMatchObject({ number: 1, end: '2026-10-09', length: 9, missing: 6 });
     expect(first?.cells[3]).toMatchObject({ date: '2026-10-04', phase: 'peak', cycleDay: 4 });
     expect(first?.cells[4]).toMatchObject({ phase: 'count', count: 1 });
     expect(first?.cells[1]).toMatchObject({ kind: 'none', phase: 'none' });
-    expect(first?.cells[5]).toEqual({ blank: 5 });
+    expect(first?.cells[8]).toMatchObject({ date: '2026-10-09', phase: 'none' });
+    expect(first?.cells[9]).toEqual({ blank: 9 });
   });
 
   it('lines the rows up on the Peak Day', () => {

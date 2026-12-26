@@ -171,6 +171,9 @@ export const fr: Dictionary = {
     phaseArcs: { bleed: 'Saignement', dry: 'Sec', fertile: 'Fertile', count: 'Compte' },
   },
   log: {
+    incomplete: 'Code incomplet',
+    stretchNeeded:
+      'Ajoutez l’étirement ou la sensation, par exemple 6C. L’aspect seul ne donne pas le tampon.',
     logTitle: 'Noter le {date}',
     editTitle: 'Modifier le {date}',
     cycleDay: 'Cycle {n} · Jour {day}',
@@ -228,6 +231,7 @@ export const fr: Dictionary = {
         P: 'Pâteuse',
         Y: 'Jaune',
         B: 'Brune',
+        R: 'Rouge',
       },
       frequency: { X1: 'Une fois', X2: 'Deux fois', X3: '3 fois', AD: 'Toute la journée' },
       symptoms: { AP: 'Douleur', RAP: 'Douleur droite', LAP: 'Douleur gauche' },
@@ -261,6 +265,7 @@ export const fr: Dictionary = {
         P: 'pâteuse',
         Y: 'jaune',
         B: 'brune',
+        R: 'rouge',
       },
       frequency: {
         X1: 'vue une fois',
@@ -318,7 +323,7 @@ export const fr: Dictionary = {
       R: {
         title: 'Tampon rouge',
         short: 'Saignement',
-        text: 'Un jour de saignement : abondant (H), modéré (M), léger (L), très léger (VL), ou saignement brun (B) sans glaire.',
+        text: 'Un jour de saignement : abondant (H), modéré (M), léger (L), très léger (VL), ou brun (B), et de la glaire brune ou rouge (R). Une glaire de type fertile le même jour donne le tampon blanc.',
         rule: 'Notez le flux chaque jour. Un saignement rouge après une période sans saignement commence en général un nouveau cycle ; l’app vous demande de le confirmer.',
         ex: 'H · M · L · VL · B',
       },
@@ -592,6 +597,11 @@ export const fr: Dictionary = {
     whatsNew: 'Nouveautés',
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
+      'Un saignement brun, et une glaire brune ou rouge, donnent le tampon rouge, même avec une glaire humide, mouillée ou brillante. Certains jours verts deviennent rouges',
+      'Le code R pour la glaire rouge. Mettez l’app à jour sur tous vos appareils synchronisés avant de l’utiliser',
+      'Le formulaire demande l’étirement quand un code n’a que l’aspect, comme C',
+      'Des règles qui commencent par un saignement brun restent un seul cycle, et de nouvelles règles sont repérées après des jours non notés',
+      'Un cycle terminé compte tous ses jours jusqu’au suivant, même ceux non notés',
       'Le jour Sommet est le dernier jour de glaire claire, élastique (10) ou lubrifiante. Un 6 ou un 8 seul ne le déplace plus : le jour Sommet de certains cycles passés peut donc changer',
       'Le compte de trois suit la règle du CrMS : avant le jour Sommet, un 6 ou un 8 ne le lance qu’à partir du troisième jour de ce type dans le cycle, et après le jour Sommet, il ne le relance plus. Certains jours passés peuvent devenir verts',
       'Le score de glaire du cycle, de 0 à 16, sur le jour Sommet et les cinq jours qui le précèdent',

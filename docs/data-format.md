@@ -132,7 +132,7 @@ The functions are in `src/domain/encryptedBackup.ts` (Domain API).
 | `cycleDay`     | number              | No       | Calculated again after each change.                            |
 | `bleeding`     | bleeding code       | No       | `H`, `M`, `L`, `VL` or `B`.                                    |
 | `stretch`      | stretch code        | No       | For example `0`, `6` or `10WL`.                                |
-| `modifiers`    | array of codes      | No       | Appearance codes, for example `["K", "L"]`.                    |
+| `modifiers`    | array of codes      | No       | Appearance codes, for example `["K", "L"]`. `R` is from 2.9.0. |
 | `frequency`    | frequency code      | No       | `X1`, `X2`, `X3` or `AD`.                                      |
 | `symptoms`     | array of codes      | No       | `AP`, `RAP` or `LAP`.                                          |
 | `intercourse`  | boolean             | No       | `true` if intercourse occurred.                                |
@@ -154,7 +154,7 @@ export type BleedingCode = (typeof BLEEDING_CODES)[number];
 export const STRETCH_CODES = ['0', '2', '2W', '4', '6', '8', '10', '10DL', '10SL', '10WL'] as const;
 export type MucusStretch = (typeof STRETCH_CODES)[number];
 
-export const MODIFIER_CODES = ['B', 'C', 'C/K', 'G', 'K', 'L', 'P', 'Y'] as const;
+export const MODIFIER_CODES = ['B', 'C', 'C/K', 'G', 'K', 'L', 'P', 'R', 'Y'] as const;
 export type MucusModifier = (typeof MODIFIER_CODES)[number];
 
 export const FREQUENCY_CODES = ['X1', 'X2', 'X3', 'AD'] as const;

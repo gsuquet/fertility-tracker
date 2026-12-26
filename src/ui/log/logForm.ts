@@ -8,7 +8,7 @@ import {
   hasFieldChanges,
   needsCycleStartChoice,
 } from '../../domain/observationForm';
-import { calculateStamp } from '../../domain/stampCalculator';
+import { calculateStamp, needsStretch } from '../../domain/stampCalculator';
 import { toObservation } from '../../domain/storedObservations';
 import type {
   BleedingCode,
@@ -105,6 +105,8 @@ export function createLogForm(date: () => string, data: CycleData) {
     asksCycleStart: () =>
       needsCycleStartChoice({ ...fields(), isCycleStart: undefined }, date(), data.observations()),
     missingCycleStart: () => needsCycleStartChoice(fields(), date(), data.observations()),
+    /** The appearance is there, but not the stretch or the feel. */
+    missingStretch: () => needsStretch(fields()),
     type(value: string) {
       const { formattedCode: _, unread: __, ...parsed } = parseCodeString(value);
       setText(value);
