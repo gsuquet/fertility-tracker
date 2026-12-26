@@ -2,14 +2,14 @@ import type { Observation, StampType } from '../types/crms';
 import { calculateStamp, hasObservationCode, isPeakTypeMucus } from './stampCalculator';
 import { getDaysDifference } from '../utils/dateUtils';
 
-/** The days in a row of sticky (6) or tacky (8) mucus before the Peak Day that need a count of three. */
+/** The days of sticky (6) or tacky (8) mucus before the Peak Day that need a count of three. */
 const NON_PEAK_DAYS_TO_COUNT = 3;
 
 /**
  * Calculates Peak Day ('P') and applies the count of three (Light Green 1, 2, 3). By the CrMS rules
- * the count follows the Peak Day, any day of Peak-type mucus, and three days or more in a row of
- * other fertile mucus before the Peak Day. A day without a code does not end such a row: nobody
- * knows if it had mucus.
+ * the count follows the Peak Day, any day of Peak-type mucus, and other fertile mucus before the
+ * Peak Day from its third day in the cycle. The rule does not ask for days in a row, so the days add
+ * up. The days without a code between two such days count too: nobody knows if they had mucus.
  * Ensures observations are sorted chronologically by date and cycleDay is accurately calculated from start date.
  */
 export function processCycleObservations(observations: Observation[]): Observation[] {
@@ -33,7 +33,8 @@ export function processCycleObservations(observations: Observation[]): Observati
     'LIGHT_GREEN_BABY_3',
   ] as const;
   let countFrom: string | undefined;
-  let nonPeakFrom: string | undefined;
+  let nonPeakDays = 0;
+  let lastNonPeakDate: string | undefined;
 
   return sorted.map((obs, idx) => {
     const isPeakDay = idx === peakIndex;
@@ -41,14 +42,14 @@ export function processCycleObservations(observations: Observation[]): Observati
 
     if (isPeakDay || isPeakTypeMucus(obs.stretch, obs.modifiers || [])) {
       countFrom = obs.date;
-      nonPeakFrom = undefined;
+      lastNonPeakDate = undefined;
     } else if (stamp === 'WHITE_BABY') {
-      nonPeakFrom ??= obs.date;
-      const daysInARow = getDaysDifference(nonPeakFrom, obs.date) + 1;
+      nonPeakDays += lastNonPeakDate ? getDaysDifference(lastNonPeakDate, obs.date) : 1;
+      lastNonPeakDate = obs.date;
       const isBeforePeak = peakIndex === -1 || idx < peakIndex;
-      if (isBeforePeak && daysInARow >= NON_PEAK_DAYS_TO_COUNT) countFrom = obs.date;
+      if (isBeforePeak && nonPeakDays >= NON_PEAK_DAYS_TO_COUNT) countFrom = obs.date;
     } else {
-      if (hasObservationCode(obs)) nonPeakFrom = undefined;
+      if (hasObservationCode(obs)) lastNonPeakDate = undefined;
       if (stamp === 'DARK_GREEN' && countFrom) {
         stamp = POST_PEAK_STAMPS[getDaysDifference(countFrom, obs.date) - 1] ?? stamp;
       }
