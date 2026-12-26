@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
+import { codeConflictOf } from '../../domain/codeConflict';
 import { BLEEDING_CODES, FREQUENCY_CODES, STRETCH_CODES, SYMPTOM_CODES } from '../../types/crms';
 import type { MucusModifier } from '../../types/crms';
 import { haptic } from '../../utils/haptics';
@@ -85,6 +86,27 @@ export function StretchNeeded(props: { when: boolean }) {
       <span class="log-error" role="alert">
         {i18n.dict().log.stretchNeeded}
       </span>
+    </Show>
+  );
+}
+
+/** Tells that the parts of the code contradict each other. The code can still be saved. */
+export function CodeWarning(props: { fields: Parameters<typeof codeConflictOf>[0] }) {
+  const { i18n } = useApp();
+  const text = () => {
+    const t = i18n.dict().log;
+    const conflict = codeConflictOf(props.fields);
+    if (!conflict) return null;
+    return conflict.kind === 'dry'
+      ? i18n.format(t.dryConflict, { codes: conflict.appearance })
+      : i18n.format(t.lubricationConflict, {
+          stretch: conflict.stretch,
+          instead: conflict.instead,
+        });
+  };
+  return (
+    <Show when={text()}>
+      <span class="log-warning">{text()}</span>
     </Show>
   );
 }

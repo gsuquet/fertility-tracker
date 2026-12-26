@@ -15,7 +15,7 @@ import { dayView } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
 import { MucusReminder } from './MucusReminder';
-import { ChipGroup, codeWords, pressed } from './chips';
+import { ChipGroup, CodeWarning, codeWords, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 import './catchUp.css';
@@ -223,8 +223,9 @@ function Step(props: {
         </label>
         <p id="catch-code-help" class="log-help" aria-live="polite">
           <Show when={form.unread().length}>
-            {i18n.format(i18n.dict().log.unread, { parts: form.unread().join(', ') })}
+            <span>{i18n.format(i18n.dict().log.unread, { parts: form.unread().join(', ') })}</span>
           </Show>
+          <CodeWarning fields={form.fields()} />
         </p>
         <Show
           when={describes()}
@@ -248,7 +249,9 @@ function Step(props: {
             group="modifiers"
             isOn={c => form.fields().modifiers.includes(c)}
             pick={form.modifier}
-          />
+          >
+            <CodeWarning fields={form.fields()} />
+          </ChipGroup>
           <ChipGroup
             group="frequency"
             isOn={c => form.fields().frequency === c}

@@ -20,6 +20,21 @@ const day = (app: ReturnType<typeof openLog>['app'], date = today) =>
   app.data.observations().find(o => o.date === date);
 
 describe('LogSheet', () => {
+  it('warns when the parts of a code contradict each other, and still saves', async () => {
+    const { app, sheet } = openLog();
+    const input = sheet.getByRole('textbox', { name: 'Type the code' });
+    await userEvent.type(input, '0kx1');
+    const warning = '0 means dry, but K describes mucus. Check the code.';
+    expect(sheet.getAllByText(warning)).toHaveLength(2);
+    expect(input).toHaveAccessibleDescription(expect.stringContaining(warning));
+    await userEvent.click(sheet.getByRole('button', { name: /^K Clear/ }));
+    expect(sheet.queryByText(warning)).toBeNull();
+    await userEvent.click(sheet.getByRole('button', { name: /^K Clear/ }));
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app)?.codeString).toBe('0KX1');
+  });
+
   it('logs a day from the chips and shows how it will look', async () => {
     const { app, sheet } = openLog();
     expect(sheet.getByRole('heading', { name: /^Log / })).toBeInTheDocument();

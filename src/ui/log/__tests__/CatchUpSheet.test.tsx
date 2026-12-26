@@ -30,6 +30,18 @@ const codeOn = (app: ReturnType<typeof open>['app'], date: string) =>
   app.data.observations().find(o => o.date === date)?.codeString;
 
 describe('CatchUpSheet', () => {
+  it('warns when a typed code contradicts itself, and still saves', () => {
+    const { app, sheet } = open([ago(1)]);
+    const input = sheet.getByRole('textbox', { name: 'Or type the code' });
+    fireEvent.input(input, { target: { value: '4lx1' } });
+    flush();
+    expect(
+      sheet.getByText('4 means without lubrication, but L means lubricative. Did you mean 10SL?')
+    ).toBeInTheDocument();
+    press(sheet, 'Save');
+    expect(codeOn(app, ago(1))).toBe('4LX1');
+  });
+
   it('goes through the days, confirms the Peak Day and undoes all', async () => {
     const peak = day(4, { stretch: '10', modifiers: ['K'], frequency: 'X1' });
     const { app, sheet } = open([ago(3), ago(2), ago(1)], [start, day(11, dry), peak]);
