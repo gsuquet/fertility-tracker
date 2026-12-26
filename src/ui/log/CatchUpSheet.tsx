@@ -13,7 +13,8 @@ import { Stamp } from '../components/Stamp';
 import type { DayView } from '../model/day';
 import { dayView } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
-import { ChipGroup, CycleStartQuestion, codeWords, pressed } from './chips';
+import { BleedingQuestion } from './BleedingQuestion';
+import { ChipGroup, codeWords, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 import './catchUp.css';
@@ -204,7 +205,7 @@ function Step(props: {
             </For>
           </div>
         </fieldset>
-        <CycleStartQuestion form={form} error={startError()} />
+        <BleedingQuestion form={form} error={startError()} />
         <label class="log-code-field">
           {t().type}
           <input

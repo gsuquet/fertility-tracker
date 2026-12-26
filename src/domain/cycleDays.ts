@@ -1,5 +1,6 @@
 import type { Cycle, Observation, StampType } from '../types/crms';
 import { addDays, getDaysDifference } from '../utils/dateUtils';
+import { countedBleeding, unusualBleedingDates } from './bleeding';
 import { getCycleEndDate } from './cycleBoundaryDetector';
 import { hasObservationCode, showsEmptyStamp } from './stampCalculator';
 
@@ -10,6 +11,7 @@ export type Phase =
   | 'none'
   | 'nocode'
   | 'bleed'
+  | 'unusual'
   | 'peak'
   | 'peakOpen'
   | 'fertile'
@@ -26,6 +28,8 @@ export interface Day {
   phase: Phase;
   /** 1, 2 or 3 in the count of three. */
   count: number | null;
+  /** The day of unusual bleeding that this day of the count of three follows. */
+  countsFrom: string | null;
 }
 
 export interface CycleDay extends Day {
@@ -43,6 +47,8 @@ export interface NumberedCycle {
   peakDate: string | undefined;
   /** The Peak Day is not confirmed yet: a new fertile day can still move it. */
   peakOpen: boolean;
+  /** The dates with bleeding that is not the period. */
+  unusual: ReadonlySet<string>;
 }
 
 export interface CycleSpan {
@@ -101,12 +107,13 @@ function phaseOf(
   obs: Observation | undefined,
   kind: StampKind,
   peakDate: string | undefined,
-  peakOpen: boolean
+  peakOpen: boolean,
+  isUnusual: boolean
 ): Phase {
   if (!obs) return 'none';
   if (obs.isPeakDay) return peakOpen ? 'peakOpen' : 'peak';
   if (kind === 'empty') return 'nocode';
-  if (kind === 'RED') return 'bleed';
+  if (kind === 'RED') return isUnusual ? 'unusual' : 'bleed';
   if (kind === 'WHITE_BABY') return 'fertile';
   if (kind === 'YELLOW') return 'yellow';
   if (kind.startsWith('LIGHT_GREEN')) return 'count';
@@ -117,15 +124,18 @@ export function dayOf(
   date: string,
   obs: Observation | undefined,
   peakDate: string | undefined,
-  peakOpen = false
+  peakOpen = false,
+  unusual?: ReadonlySet<string>
 ): Day {
   const kind = stampKindOf(obs);
+  const count = kind.startsWith('LIGHT_GREEN') ? Number(kind.slice(-1)) : null;
   return {
     date,
     obs,
     kind,
-    phase: phaseOf(obs, kind, peakDate, peakOpen),
-    count: kind.startsWith('LIGHT_GREEN') ? Number(kind.slice(-1)) : null,
+    phase: phaseOf(obs, kind, peakDate, peakOpen, unusual?.has(date) ?? false),
+    count,
+    countsFrom: countedBleeding(date, count, unusual),
   };
 }
 
@@ -136,6 +146,7 @@ const numbered = (cycles: Cycle[], cycle: Cycle, index: number): NumberedCycle =
   nextStart: cycles[index - 1]?.startDate,
   peakDate: peakOf(cycle)?.date,
   peakOpen: index === 0 && isPeakOpen(cycle),
+  unusual: unusualBleedingDates(cycle.observations),
 });
 
 /** The cycles with their numbers. They come newest first, and stay in that order. */
@@ -182,9 +193,10 @@ export function shownSpan(
 export function firstDays(cycle: Cycle, length: number, peakOpen = false): CycleDay[] {
   const byDate = new Map(cycle.observations.map(o => [o.date, o]));
   const peakDate = peakOf(cycle)?.date;
+  const unusual = unusualBleedingDates(cycle.observations);
   return Array.from({ length }, (_, index) => {
     const date = addDays(cycle.startDate, index);
-    return { ...dayOf(date, byDate.get(date), peakDate, peakOpen), cycleDay: index + 1 };
+    return { ...dayOf(date, byDate.get(date), peakDate, peakOpen, unusual), cycleDay: index + 1 };
   });
 }
 

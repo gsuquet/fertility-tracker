@@ -33,6 +33,7 @@ const PHASES = [
   'none',
   'nocode',
   'bleed',
+  'unusual',
   'peak',
   'peakOpen',
   'fertile',

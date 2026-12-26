@@ -34,5 +34,7 @@ export const STORAGE_LOG_DRAFT_KEY = 'fertility_tracker_log_draft';
 export const STORAGE_SIGHTINGS_KEY = 'fertility_tracker_sightings';
 /** The days without a code that the app does not ask about again. */
 export const STORAGE_LEFT_EMPTY_KEY = 'fertility_tracker_left_empty';
+/** The message about the count of three after unusual bleeding was closed, or was not needed. */
+export const STORAGE_UNUSUAL_NEWS_SEEN_KEY = 'fertility_tracker_unusual_news_seen';
 /** The app lock record (src/domain/appLock.ts). It stays plain: the lock screen reads it. */
 export const STORAGE_LOCK_KEY = 'fertility_tracker_lock';

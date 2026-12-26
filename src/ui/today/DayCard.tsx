@@ -29,6 +29,14 @@ export function DayCard(props: { day: DayView }) {
       intercourse: props.day.obs?.intercourse,
     });
 
+  const stampText = () => {
+    const [stamp] = name().split(',') as [string];
+    if (props.day.phase === 'unusual') return i18n.format(t().unusual, { stamp });
+    const { count, countsFrom } = props.day;
+    if (!countsFrom) return stamp;
+    return i18n.format(t().countsFrom, { n: count as number, date: short(countsFrom) });
+  };
+
   const extras = createMemo(() => {
     const obs = props.day.obs;
     if (!obs) return [];
@@ -106,7 +114,7 @@ export function DayCard(props: { day: DayView }) {
               </Show>
             </div>
             <span class="day-card-name">
-              {props.day.obs ? name().split(',')[0] : isToday() ? t().logToday : t().nothingLogged}
+              {props.day.obs ? stampText() : isToday() ? t().logToday : t().nothingLogged}
             </span>
           </div>
           <Show when={!data.readOnly && props.day.obs}>

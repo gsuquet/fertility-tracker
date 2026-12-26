@@ -120,21 +120,75 @@ describe('LogSheet', () => {
     const { app, sheet } = openLog();
     await userEvent.click(sheet.getByRole('button', { name: /^H Heavy/ }));
     await userEvent.click(sheet.getByRole('button', { name: /^H Heavy/ }));
-    expect(sheet.queryByRole('group', { name: /new cycle/ })).toBeNull();
+    expect(sheet.queryByRole('group', { name: /period/ })).toBeNull();
     await userEvent.click(sheet.getByRole('button', { name: /^H Heavy/ }));
-    const question = sheet.getByRole('group', { name: 'Does this bleeding start a new cycle?' });
+    const question = sheet.getByRole('group', { name: 'Is this your period?' });
     await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
-    expect(within(question).getByRole('alert')).toHaveTextContent('Choose Yes or No');
+    expect(within(question).getByRole('alert')).toHaveTextContent('Answer this to save');
     expect(question).toHaveFocus();
     expect(day(app)).toBeUndefined();
 
-    await userEvent.click(within(question).getByRole('button', { name: 'No, spotting' }));
+    await userEvent.click(within(question).getByRole('button', { name: /^No, or I am not sure/ }));
     expect(within(question).queryByRole('alert')).toBeNull();
-    await userEvent.click(within(question).getByRole('button', { name: 'Yes, new cycle' }));
+    await userEvent.click(within(question).getByRole('button', { name: /^Yes, my period/ }));
     await userEvent.keyboard('{Control>}s{/Control}');
     flush();
     expect(day(app)?.isCycleStart).toBe(true);
     expect(app.data.cycles()).toHaveLength(2);
+  });
+
+  it('counts three days after a bleeding that is not the period', async () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -4), stretch: '0' },
+      { id: 'b', date: yesterday, stretch: '0' },
+    ]);
+    const { app, sheet } = openLog(addDays(today, -2));
+    await userEvent.click(sheet.getByRole('button', { name: /^VL / }));
+    expect(sheet.queryByRole('region', { name: 'The days after' })).toBeNull();
+    await userEvent.click(sheet.getByRole('button', { name: /^No, or I am not sure/ }));
+    expect(sheet.getByText('This day will show: Unusual bleeding')).toBeInTheDocument();
+    const after = within(sheet.getByRole('region', { name: 'The days after' }));
+    expect(after.getAllByRole('img').map(stamp => stamp.getAttribute('aria-label'))).toEqual([
+      'Red stamp, bleeding',
+      'Light green stamp with baby, count of three, day 1',
+      'Light green stamp with baby, count of three, day 2',
+      'Light green stamp with baby, count of three, day 3',
+    ]);
+    expect(after.getByText('Today')).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app, addDays(today, -2))?.isCycleStart).toBe(false);
+    expect(app.data.cycles()).toHaveLength(1);
+    expect(day(app, yesterday)?.stamp).toBe('LIGHT_GREEN_BABY_1');
+  });
+
+  it('asks each day of an unusual bleeding if the period started', async () => {
+    storeObservations([
+      { id: 'a', date: addDays(today, -2), stretch: '0' },
+      { id: 'b', date: yesterday, bleeding: 'VL', isCycleStart: false },
+    ]);
+    const { app, sheet } = openLog();
+    await userEvent.click(sheet.getByRole('button', { name: /^M / }));
+    const question = within(sheet.getByRole('group', { name: 'Has your period started?' }));
+    await userEvent.click(question.getByRole('button', { name: /^Yes, it started/ }));
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(app.data.cycles()).toHaveLength(2);
+  });
+
+  it('marks an unusual day inside a period, and takes the mark off', async () => {
+    storeObservations([{ id: 'a', date: yesterday, bleeding: 'H' }]);
+    const { app, sheet } = openLog();
+    await userEvent.click(sheet.getByRole('button', { name: /^H Heavy/ }));
+    const mark = sheet.getByRole('switch', { name: /^Unusual for me/ });
+    await userEvent.click(mark);
+    expect(mark).toHaveAttribute('aria-checked', 'true');
+    expect(sheet.getByRole('region', { name: 'The days after' })).toBeInTheDocument();
+    await userEvent.click(mark);
+    expect(mark).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    flush();
+    expect(day(app)?.isCycleStart).toBeUndefined();
   });
 
   it('marks the Peak Day and keeps notes', async () => {

@@ -138,7 +138,7 @@ The functions are in `src/domain/encryptedBackup.ts` (Domain API).
 | `intercourse`  | boolean             | No       | `true` if intercourse occurred.                                |
 | `notes`        | string              | No       | Free text.                                                     |
 | `isManualPeak` | boolean             | No       | `true` if you set this day as the Peak Day.                    |
-| `isCycleStart` | boolean             | No       | Your answer to the **New Cycle Start?** question.              |
+| `isCycleStart` | boolean             | No       | `true`: day 1 of a period. `false`: unusual bleeding.          |
 | `stamp`        | stamp type          | No       | Calculated again after each change.                            |
 | `codeString`   | string              | No       | The code of the day. Calculated again from the fields on load. |
 | `isPeakDay`    | boolean             | No       | Calculated again after each change.                            |
