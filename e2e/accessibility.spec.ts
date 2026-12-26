@@ -31,6 +31,35 @@ for (const theme of ['light', 'dark']) {
       expect(await violations(page)).toEqual([]);
     });
 
+    test('Reminders has no violation', async ({ page }) => {
+      await openSettingsPage(page, en.settings.pages.reminders);
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test('a sighting and the code of the day have no violation', async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
+      await page.reload();
+      await page.getByRole('button', { name: en.sightings.add }).click();
+      const sheet = page.getByRole('dialog');
+      await sheet.getByRole('button', { name: /^10 2.5/ }).click();
+      expect(await violations(page)).toEqual([]);
+      await sheet.getByRole('button', { name: en.sightings.save, exact: true }).click();
+      await expect(page.getByText(en.sightings.soFar)).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+
+    test('Catch up has no violation', async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+      await page.reload();
+      await page.getByRole('button', { name: en.missed.open }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.getByRole('button', { name: en.catchUp.leave }).click();
+      await page.getByRole('button', { name: en.catchUp.leave }).click();
+      await expect(page.getByRole('heading', { name: en.catchUp.done })).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+
     test('About has no violation', async ({ page }) => {
       await openSettingsPage(page, en.settings.pages.about);
       expect(await violations(page)).toEqual([]);

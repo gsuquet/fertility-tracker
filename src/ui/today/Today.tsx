@@ -5,6 +5,7 @@ import { useApp } from '../app/context';
 import { dayView } from '../model/day';
 import { CycleRing } from './CycleRing';
 import { DayCard } from './DayCard';
+import { MissedDays } from './MissedDays';
 import './today.css';
 
 export function Today() {
@@ -52,6 +53,9 @@ export function Today() {
         </span>
       </div>
       <DayCard day={day()} />
+      <Show when={!data.readOnly && nav.selected() === getTodayStr()}>
+        <MissedDays />
+      </Show>
       <Show when={day().cycle}>
         {cycle => (
           <section class="card ring-card">

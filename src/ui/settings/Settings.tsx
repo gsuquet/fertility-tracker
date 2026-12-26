@@ -7,9 +7,9 @@ import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { AboutPage, LanguagePage, ThemePage } from './appPages';
 import { BackupPage } from './backupPage';
-import { BadgePage, InstallPage, ShortcutsPage, useInstall } from './devicePages';
-import { isBadgeSupported } from '../../pwa/appBadge';
-import { useHapticsOn, useInstallMode } from '../state/device';
+import { InstallPage, ShortcutsPage, useInstall } from './devicePages';
+import { RemindersPage } from './remindersPage';
+import { useBadgeOn, useHapticsOn, useInstallMode } from '../state/device';
 import { isHapticsSupported, setHapticsEnabled } from '../../utils/haptics';
 import { ExportPage } from './exportPage';
 import { LockPage } from './lockPage';
@@ -29,7 +29,7 @@ export type SettingsPage =
   | 'partner'
   | 'language'
   | 'theme'
-  | 'badge'
+  | 'reminders'
   | 'install'
   | 'shortcuts'
   | 'about'
@@ -103,18 +103,23 @@ function Status() {
 }
 
 function Home() {
-  const { i18n, data, nav, theme, backups, lock, sharedChart } = useApp();
+  const { i18n, data, nav, theme, backups, lock, sharedChart, sightings } = useApp();
   const t = () => i18n.dict().settings;
   const [asking, setAsking] = createSignal<'delete' | 'deleteShared' | 'erase' | null>(null);
   const open = (page: SettingsPage) => () => nav.openSettings(page);
   const installMode = useInstallMode();
   const install = useInstall();
+  const badge = useBadgeOn();
   const vibrations = useHapticsOn();
   const removeAll = () => {
-    const undo = data.clearAllData();
+    const restoreDays = data.clearAllData();
+    const restoreSightings = sightings.clear();
     backups.clear();
     setAsking(null);
-    nav.showToast(t().deleted, undo);
+    nav.showToast(t().deleted, () => {
+      restoreDays();
+      restoreSightings();
+    });
   };
   const askDelete = async () =>
     setAsking((await sharedChart.isShared()) ? 'deleteShared' : 'delete');
@@ -165,9 +170,12 @@ function Home() {
           value={t().themes[theme.choice()]}
           onClick={open('theme')}
         />
-        <Show when={isBadgeSupported()}>
-          <Row icon="bell" label={t().pages.badge} onClick={open('badge')} />
-        </Show>
+        <Row
+          icon="bell"
+          label={t().pages.reminders}
+          value={badge() ? t().reminders.badgeOn : undefined}
+          onClick={open('reminders')}
+        />
         <Row icon="keyboard" label={t().pages.shortcuts} onClick={open('shortcuts')} />
         <Show when={isHapticsSupported()}>
           <Toggle
@@ -273,8 +281,8 @@ export function Settings(props: { page: string }) {
         <Match when={props.page === 'theme'}>
           <ThemePage />
         </Match>
-        <Match when={props.page === 'badge'}>
-          <BadgePage />
+        <Match when={props.page === 'reminders'}>
+          <RemindersPage />
         </Match>
         <Match when={props.page === 'install'}>
           <InstallPage />

@@ -22,7 +22,7 @@ export function Group(props: { title: string; note?: string; children: JSX.Eleme
 export function Row(props: {
   icon: IconName;
   label: string;
-  value?: string;
+  value?: string | undefined;
   hint?: string;
   onClick: () => void;
 }) {

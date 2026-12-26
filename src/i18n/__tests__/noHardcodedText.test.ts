@@ -16,6 +16,7 @@ const TEXT_ATTRIBUTES = new Set(['aria-label', 'aria-description', 'title', 'pla
  * component (a name that starts with a capital letter) must come from the locale files.
  */
 const NON_TEXT_PROPS = new Set([
+  'group',
   'className',
   'id',
   'key',

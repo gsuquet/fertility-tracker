@@ -26,6 +26,8 @@ export function createNav() {
   const [selected, setSelected] = createSignal(getTodayStr());
   const [logDate, setLogDate] = createSignal<string | null>(null);
   const [logDraft, setLogDraft] = createSignal<Observation | null>(null);
+  const [sighting, setSighting] = createSignal<{ date: string; id: number | null } | null>(null);
+  const [catchUp, setCatchUp] = createSignal<string[] | null>(null);
   const [guide, setGuide] = createSignal<GuideKey | null>(null);
   const [settings, setSettings] = createSignal<string | null>(null);
   const [toast, setToast] = createSignal<Toast | null>(null);
@@ -36,6 +38,10 @@ export function createNav() {
     logDate,
     /** The day that the form starts with, when it is not the saved day. */
     logDraft,
+    /** The open sighting: a new one has no id. */
+    sighting,
+    /** The days without a code that the open sheet goes through. */
+    catchUp,
     guide,
     settings,
     toast,
@@ -62,6 +68,10 @@ export function createNav() {
       setLogDate(date);
     },
     closeLog: () => setLogDate(null),
+    openSighting: (date: string, id: number | null = null) => setSighting({ date, id }),
+    closeSighting: () => setSighting(null),
+    openCatchUp: (dates: string[]) => setCatchUp(dates),
+    closeCatchUp: () => setCatchUp(null),
     openGuide: (key: GuideKey) => setGuide(key),
     closeGuide: () => setGuide(null),
     openSettings: (page = 'home') => setSettings(page),

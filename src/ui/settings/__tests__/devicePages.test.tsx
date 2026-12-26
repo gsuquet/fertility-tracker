@@ -187,15 +187,15 @@ describe('updates', () => {
 describe('the badge', () => {
   afterEach(() => badge.disableBadge());
 
-  it('has no row without the Badging API', () => {
+  it('has no switch without the Badging API', () => {
     vi.mocked(badge.isBadgeSupported).mockReturnValueOnce(false);
-    open();
-    expect(screen.queryByRole('button', { name: 'Reminder badge' })).toBeNull();
+    open('reminders');
+    expect(screen.queryByRole('switch', { name: /Show a dot/ })).toBeNull();
   });
 
   it('turns the dot on, which shows while today has no observation', async () => {
     const { app } = open();
-    click('Reminder badge');
+    click('Reminders');
     expect(vi.mocked(badge.updateAppBadge)).toHaveBeenLastCalledWith(false);
     fireEvent.click(screen.getByRole('switch', { name: /Show a dot/ }));
     await waitFor(() => {
@@ -206,6 +206,11 @@ describe('the badge', () => {
       );
     });
     expect(vi.mocked(badge.updateAppBadge)).toHaveBeenLastCalledWith(true);
+    app.nav.openSettings();
+    flush();
+    expect(screen.getByRole('button', { name: /^Reminders/ })).toHaveTextContent('Badge on');
+    app.nav.openSettings('reminders');
+    flush();
     app.data.saveObservation({ date: today });
     flush();
     expect(vi.mocked(badge.updateAppBadge)).toHaveBeenLastCalledWith(false);
@@ -247,7 +252,7 @@ describe('the badge', () => {
         }),
     });
     try {
-      open('badge');
+      open('reminders');
       expect(screen.getByText(/the system asks for the permission/)).toBeInTheDocument();
       const toggle = screen.getByRole('switch', { name: /Show a dot/ });
       fireEvent.click(toggle);

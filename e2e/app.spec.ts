@@ -73,6 +73,28 @@ test.describe('Fertility tracker in a browser', () => {
     expect(await readFile(file, 'utf8')).toBe(compatFixture('backup.ftbackup'));
   });
 
+  test('keeps a sighting after a reload, and saves its code', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: en.sightings.add }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', { name: /^0 Dry/ }).click();
+    await sheet.getByRole('button', { name: en.sightings.save, exact: true }).click();
+    await page.reload();
+    await expect(page.getByText(en.sightings.soFar)).toBeVisible();
+    await page.getByRole('button', { name: 'Save 0AD for today' }).click();
+    await expect(page.getByText(en.sightings.soFar)).toBeHidden();
+    await expect(page.getByText('0AD', { exact: true }).first()).toBeVisible();
+  });
+
+  test('downloads the calendar file of the daily reminder', async ({ page }) => {
+    await openApp(page);
+    await openSettingsPage(page, en.settings.pages.reminders);
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: en.settings.reminders.create }).click();
+    expect((await download).suggestedFilename()).toBe('reminder.ics');
+    await expect(page.getByText(en.settings.reminders.oneMore)).toBeVisible();
+  });
+
   test('closes Settings with the Back of the browser', async ({ page }) => {
     await openApp(page);
     await openTab(page, en.app.tabs.insights);

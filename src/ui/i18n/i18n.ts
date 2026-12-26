@@ -43,6 +43,14 @@ export function createI18n() {
       const form = new Intl.PluralRules(locale()).select(n) === 'one' ? entry.one : entry.other;
       return formatMessage(form, { n: new Intl.NumberFormat(locale()).format(n), ...values });
     },
+    /** A time in the words of the language, from `HH:MM`. */
+    time: (time: string) =>
+      new Date(`2000-01-01T${time}:00`).toLocaleTimeString(locale(), {
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
+    /** The items as one text: "a, b and c". */
+    list: (items: string[]) => new Intl.ListFormat(locale()).format(items),
     /** A date in the words of the language, from `YYYY-MM-DD`. */
     date(iso: string, options: Intl.DateTimeFormatOptions) {
       return new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), options);

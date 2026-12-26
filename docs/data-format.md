@@ -6,10 +6,25 @@ This page gives the format of the data that the application keeps in the browser
 
 The application keeps all the data in `localStorage`. It sends no data to a server. The storage keys are in `src/utils/storageKeys.ts`.
 
-- **Delete all data** removes the observations, the recovery copy and the automatic copies. The Undo of its toast keeps the days in memory only.
+- **Delete all data** removes the observations, the recovery copy, the automatic copies, the sightings and the list of the days left empty. The Undo of its toast keeps the days in memory only.
 - On a device that syncs and can change the chart, **Delete all data** asks where to delete. Read [Delete or replace all the days on a synced device](sync-rules.md#delete-or-replace-all-the-days-on-a-synced-device).
 - `fertility_care_observations_undo` is a copy of the observations that versions before 2.3.1 wrote before a restore or the demo. The application no longer reads it, and removes it at the next change of the observations.
 - **Erase this device** removes each key of `storageKeys.ts`, the kept invitation in `sessionStorage` and the IndexedDB database `fertility-tracker-sync`.
+
+## Sightings and days left empty
+
+**Source files:** [src/domain/sightings.ts](../src/domain/sightings.ts), [src/domain/missedDays.ts](../src/domain/missedDays.ts)
+
+These two keys stay on the device. The backup files and the sync do not contain them.
+
+| Key                            | Content                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `fertility_tracker_sightings`  | `{ "<YYYY-MM-DD>": { "seen": [{ "id", "time", "bleeding", "stretch", "modifiers" }], "kept" } }`             |
+| `fertility_tracker_left_empty` | A list of dates, `["<YYYY-MM-DD>"]`, that the application does not ask about again when it lists missed days |
+
+- A sighting has a time in the format `HH:MM` and at least one code. It has no frequency. An entry that is not valid is left out.
+- `kept` is the last suggested code that the person answered. The application asks again only when the sightings give another code.
+- `suggestCode()` is the only place that makes a code from the sightings. The code goes to the observations only when the person saves it.
 
 ## App lock
 

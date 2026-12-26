@@ -9,8 +9,7 @@ import {
   needsCycleStartChoice,
 } from '../../domain/observationForm';
 import { calculateStamp } from '../../domain/stampCalculator';
-import { groupObservationsIntoCycles } from '../../domain/cycleBoundaryDetector';
-import { keepOneManualPeak, toObservation } from '../../domain/storedObservations';
+import { toObservation } from '../../domain/storedObservations';
 import type {
   BleedingCode,
   FrequencyCode,
@@ -20,7 +19,7 @@ import type {
   SymptomCode,
 } from '../../types/crms';
 import { addDays } from '../../utils/dateUtils';
-import { dayView } from '../model/day';
+import { chartWith } from '../model/day';
 import type { CycleData } from '../state/cycleData';
 
 const toggle = <T>(items: T[], item: T) =>
@@ -59,18 +58,8 @@ export function createLogForm(date: () => string, data: CycleData) {
 
   const input = () => ({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
 
-  const preview = createMemo(() => {
-    const day = toObservation(input());
-    const list = [...data.observations().filter(o => o.date !== date()), day];
-    const cycles = groupObservationsIntoCycles(
-      day.isManualPeak ? keepOneManualPeak(list, day.date) : list
-    );
-    return dayView(
-      cycles.flatMap(c => c.observations),
-      cycles,
-      date()
-    );
-  });
+  const shown = createMemo(() => chartWith(data.observations(), input()));
+  const preview = createMemo(() => shown()(date()));
 
   const picks = createMemo(() => {
     const out: QuickPick[] = [];
@@ -101,6 +90,11 @@ export function createLogForm(date: () => string, data: CycleData) {
     text,
     code,
     preview,
+    /** Another day of the chart, with the day of the form in it. */
+    dayOn: (other: string) => shown()(other),
+    /** The stamp of the day with another code. */
+    kindWith: (pick: Partial<CodeFields>) =>
+      chartWith(data.observations(), { ...input(), ...pick, codeString: undefined })(date()).kind,
     picks,
     stampOf: (pick: CodeFields) => calculateStamp(pick.bleeding, pick.stretch, pick.modifiers),
     dirty: () => hasFieldChanges(fields(), saved()),
@@ -116,7 +110,7 @@ export function createLogForm(date: () => string, data: CycleData) {
       setText(value);
       setFields(prev => ({ ...prev, ...parsed }));
     },
-    pick: (pick: CodeFields) => updateCode({ ...pick }),
+    pick: (pick: Partial<CodeFields>) => updateCode({ ...pick }),
     bleeding: (value: BleedingCode) =>
       updateCode({ bleeding: fields().bleeding === value ? undefined : value }),
     stretch: (value: MucusStretch) =>
