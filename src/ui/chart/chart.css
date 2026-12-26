@@ -209,6 +209,10 @@
     text-transform: uppercase;
     color: var(--accent-ink);
   }
+  .chart-stamps .chart-tag {
+    font-size: 0.625rem;
+    letter-spacing: 0;
+  }
   .chart-tag-peak {
     color: var(--peak-ink);
   }

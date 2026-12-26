@@ -2,9 +2,13 @@ import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { en } from '../src/ui/i18n/en';
+import type { Dictionary } from '../src/ui/i18n/i18n';
 import { STORAGE_HAS_SEEN_WELCOME_KEY } from '../src/utils/storageKeys';
 
 export { en };
+
+/** The texts of one language. */
+type Texts = Dictionary;
 
 /** The day after the last day of the 1.70.3 data, so that its last cycle is the current one. */
 export const TODAY = '2026-12-01';
@@ -28,24 +32,29 @@ export const seedStorage = async (page: Page, items: Record<string, string>) => 
 };
 
 /** Opens the app on a returning visit, with a fixed date and the given storage. */
-export const openApp = async (page: Page, items: Record<string, string> = {}) => {
+export const openApp = async (
+  page: Page,
+  items: Record<string, string> = {},
+  texts: Texts = en
+) => {
   await fixClock(page);
   await seedStorage(page, { [STORAGE_HAS_SEEN_WELCOME_KEY]: 'true', ...items });
   await page.goto('/');
-  await expect(tab(page, en.app.tabs.today)).toHaveAttribute('aria-current', 'page');
+  await expect(tab(page, texts.app.tabs.today, texts)).toHaveAttribute('aria-current', 'page');
 };
 
 /** The tab bar, at the bottom on a phone and on the side on a desktop. */
-export const tabs = (page: Page) => page.getByRole('navigation', { name: en.app.pages });
+export const tabs = (page: Page, texts: Texts = en) =>
+  page.getByRole('navigation', { name: texts.app.pages });
 
 /** A button of the tab bar. */
-export const tab = (page: Page, name: string) =>
-  tabs(page).getByRole('button', { name, exact: true });
+export const tab = (page: Page, name: string, texts: Texts = en) =>
+  tabs(page, texts).getByRole('button', { name, exact: true });
 
 /** Opens a page from the tab bar and waits for the page slide to end. */
-export const openTab = async (page: Page, name: string) => {
-  await tab(page, name).click();
-  await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+export const openTab = async (page: Page, name: string, texts: Texts = en) => {
+  await tab(page, name, texts).click();
+  await expect(tab(page, name, texts)).toHaveAttribute('aria-current', 'page');
   await page.waitForFunction(() => document.getAnimations().length === 0);
 };
 

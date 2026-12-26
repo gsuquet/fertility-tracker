@@ -148,7 +148,7 @@ describe('Chart', () => {
     const { app } = renderWithApp(() => <Shell />);
     app.nav.go('chart');
     flush();
-    expect(within(cells()[1] as HTMLElement).getByText('Unusual')).toBeInTheDocument();
+    expect(within(cells()[1] as HTMLElement).getByText('Unus.')).toBeInTheDocument();
     fireEvent.contextMenu(cells()[1] as HTMLElement);
     flush();
     expect(screen.getByText('Unusual bleeding')).toBeInTheDocument();

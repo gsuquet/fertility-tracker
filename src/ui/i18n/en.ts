@@ -417,7 +417,7 @@ export const en = {
     tagToday: 'Today',
     tagPeak: 'Peak',
     tagPeakOpen: 'Peak?',
-    tagUnusual: 'Unusual',
+    tagUnusual: 'Unus.',
     tipCountsFrom: 'After the unusual bleeding on {date}',
     noCode: '–',
     tipDate: '{date} · {code}',
