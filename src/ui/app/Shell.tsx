@@ -14,7 +14,9 @@ import { useAppBadge, useShortcuts } from '../state/device';
 import { useHistory } from '../state/history';
 import { takeLogDraft } from '../state/logDraft';
 import { createSharedData } from '../state/sharedData';
+import { CatchUpSheet } from '../log/CatchUpSheet';
 import { LogSheet } from '../log/LogSheet';
+import { SightingSheet } from '../log/SightingSheet';
 import { Today } from '../today/Today';
 import { AppSyncDialogs } from '../sync/AppSyncDialogs';
 import { needsAttention } from '../../utils/syncFailure';
@@ -265,6 +267,8 @@ export function Shell() {
       </main>
       <TabBar />
       <Show when={nav.logDate()}>{date => <LogSheet date={date()} />}</Show>
+      <Show when={nav.sighting()}>{open => <SightingSheet {...open()} />}</Show>
+      <Show when={nav.catchUp()}>{dates => <CatchUpSheet dates={dates()} />}</Show>
       <Show when={nav.guide()}>{key => <GuideSheet focus={key()} />}</Show>
       <AppSyncDialogs />
       <Toast />

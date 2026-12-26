@@ -1,7 +1,6 @@
 import { haptic } from '../../utils/haptics';
 import { For, Show, createSignal, onSettled } from 'solid-js';
 import { peakMark } from '../../domain/cycleDays';
-import { BLEEDING_CODES, FREQUENCY_CODES, STRETCH_CODES, SYMPTOM_CODES } from '../../types/crms';
 import type { Observation } from '../../types/crms';
 import { useApp } from '../app/context';
 import { Confirm, Dialog } from '../components/Dialog';
@@ -9,18 +8,13 @@ import { Stamp } from '../components/Stamp';
 import { stampName } from '../components/stamp';
 import { guideKeyOf } from '../model/day';
 import { keepLogDraft } from '../state/logDraft';
+import { ChipGroup, CycleStartQuestion, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 
-const MODIFIERS = ['C', 'K', 'C/K', 'L', 'G', 'P', 'Y', 'B'] as const;
-
-const on = (value: boolean) => (value ? 'true' : 'false');
-
-type Group = 'bleeding' | 'stretch' | 'modifiers' | 'frequency' | 'symptoms';
-
 /** The form of one day: the code typed or picked, then the details, the marks and the notes. */
 export function LogSheet(props: { date: string }) {
-  const { i18n, data, nav, lock } = useApp();
+  const { i18n, data, nav, lock, sightings } = useApp();
   const t = () => i18n.dict().log;
   const form = createLogForm(() => props.date, data);
   const [asking, setAsking] = createSignal<'delete' | 'discard' | null>(null);
@@ -36,11 +30,15 @@ export function LogSheet(props: { date: string }) {
       document.getElementById('cycle-start')?.focus();
       return;
     }
-    const undo = form.save();
+    const unsave = form.save();
+    const unsettle = sightings.settle(props.date);
     haptic('success');
     nav.closeLog();
     nav.select(props.date);
-    nav.showToast(i18n.format(t().saved, { date: short() }), undo);
+    nav.showToast(i18n.format(t().saved, { date: short() }), () => {
+      unsave();
+      unsettle();
+    });
   };
   const remove = () => {
     const undo = data.deleteObservation((form.saved() as Observation).id);
@@ -87,46 +85,6 @@ export function LogSheet(props: { date: string }) {
       ...(f.isManualPeak ? [{ code: 'P', text: m.P }] : []),
     ];
   };
-
-  const chips = <C extends string>(
-    group: Group,
-    codes: readonly C[],
-    isOn: (code: C) => boolean,
-    pick: (code: C) => void
-  ) => (
-    <div class={`chips chips-${group}`}>
-      <For each={codes}>
-        {code => {
-          const label = () => (t().labels[group] as Record<string, string>)[code] as string;
-          const meaning = () => (t().meanings[group] as Record<string, string>)[code] as string;
-          return (
-            <button
-              type="button"
-              class="chip"
-              aria-pressed={on(isOn(code))}
-              aria-label={i18n.format(t().chip, { code, label: label(), meaning: meaning() })}
-              onClick={() => {
-                haptic('light');
-                pick(code);
-              }}
-            >
-              <span class="mono">{code}</span>
-              <span>{label()}</span>
-            </button>
-          );
-        }}
-      </For>
-    </div>
-  );
-
-  const fieldset = (group: Group, body: () => unknown, extra?: () => unknown) => (
-    <fieldset class="log-group">
-      <legend>{t().groups[group].title}</legend>
-      <p>{t().groups[group].hint}</p>
-      {body() as never}
-      {extra?.() as never}
-    </fieldset>
-  );
 
   return (
     <>
@@ -259,62 +217,26 @@ export function LogSheet(props: { date: string }) {
           <div class="log-divider">
             <span>{t().describe}</span>
           </div>
-          {fieldset(
-            'bleeding',
-            () =>
-              chips('bleeding', BLEEDING_CODES, c => form.fields().bleeding === c, form.bleeding),
-            () => (
-              <Show when={form.asksCycleStart()}>
-                <fieldset
-                  id="cycle-start"
-                  class="log-start"
-                  tabindex="-1"
-                  aria-labelledby="cycle-start-question"
-                >
-                  <strong id="cycle-start-question">{t().start.question}</strong>
-                  <span>{t().start.help}</span>
-                  <div class="log-start-choice">
-                    <button
-                      type="button"
-                      class="chip"
-                      aria-pressed={on(form.fields().isCycleStart === true)}
-                      onClick={() => form.cycleStart(true)}
-                    >
-                      {t().start.yes}
-                    </button>
-                    <button
-                      type="button"
-                      class="chip"
-                      aria-pressed={on(form.fields().isCycleStart === false)}
-                      onClick={() => form.cycleStart(false)}
-                    >
-                      {t().start.no}
-                    </button>
-                  </div>
-                  <Show when={startError() && form.missingCycleStart()}>
-                    <span class="log-error" role="alert">
-                      {t().start.required}
-                    </span>
-                  </Show>
-                </fieldset>
-              </Show>
-            )
-          )}
-          {fieldset('stretch', () =>
-            chips('stretch', STRETCH_CODES, c => form.fields().stretch === c, form.stretch)
-          )}
-          {fieldset('modifiers', () =>
-            chips('modifiers', MODIFIERS, c => form.fields().modifiers.includes(c), form.modifier)
-          )}
-          {fieldset('frequency', () =>
-            chips('frequency', FREQUENCY_CODES, c => form.fields().frequency === c, form.frequency)
-          )}
+          <ChipGroup group="bleeding" isOn={c => form.fields().bleeding === c} pick={form.bleeding}>
+            <CycleStartQuestion form={form} error={startError()} />
+          </ChipGroup>
+          <ChipGroup group="stretch" isOn={c => form.fields().stretch === c} pick={form.stretch} />
+          <ChipGroup
+            group="modifiers"
+            isOn={c => form.fields().modifiers.includes(c)}
+            pick={form.modifier}
+          />
+          <ChipGroup
+            group="frequency"
+            isOn={c => form.fields().frequency === c}
+            pick={form.frequency}
+          />
           <div class="card log-switches">
             <button
               type="button"
               class="switch"
               role="switch"
-              aria-checked={on(form.fields().intercourse)}
+              aria-checked={pressed(form.fields().intercourse)}
               onClick={form.intercourse}
             >
               <span class="switch-text">
@@ -327,7 +249,7 @@ export function LogSheet(props: { date: string }) {
               type="button"
               class="switch"
               role="switch"
-              aria-checked={on(form.fields().isManualPeak)}
+              aria-checked={pressed(form.fields().isManualPeak)}
               onClick={form.peak}
             >
               <span class="switch-text">
@@ -337,9 +259,11 @@ export function LogSheet(props: { date: string }) {
               <span class="switch-track" />
             </button>
           </div>
-          {fieldset('symptoms', () =>
-            chips('symptoms', SYMPTOM_CODES, c => form.fields().symptoms.includes(c), form.symptom)
-          )}
+          <ChipGroup
+            group="symptoms"
+            isOn={c => form.fields().symptoms.includes(c)}
+            pick={form.symptom}
+          />
           <label class="log-notes">
             {t().notes}
             <textarea

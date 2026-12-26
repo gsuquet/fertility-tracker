@@ -1,6 +1,8 @@
 import type { Day, NumberedCycle } from '../../domain/cycleDays';
 import { cycleDayOf, cycleOn, dayOf } from '../../domain/cycleDays';
-import type { Cycle, Observation } from '../../types/crms';
+import { groupObservationsIntoCycles } from '../../domain/cycleBoundaryDetector';
+import { keepOneManualPeak, toObservation } from '../../domain/storedObservations';
+import type { Cycle, Observation, ObservationInput } from '../../types/crms';
 import type { StampKey } from '../state/nav';
 
 export interface DayView extends Day {
@@ -16,6 +18,20 @@ export function dayView(observations: Observation[], cycles: Cycle[], date: stri
     cycle,
     cycleDay: cycle ? cycleDayOf(cycle.cycle, date) : undefined,
   };
+}
+
+/** The days of the chart as they show once a day is saved. */
+export function chartWith(
+  observations: Observation[],
+  input: ObservationInput
+): (date: string) => DayView {
+  const day = toObservation(input);
+  const list = [...observations.filter(o => o.date !== day.date), day];
+  const cycles = groupObservationsIntoCycles(
+    day.isManualPeak ? keepOneManualPeak(list, day.date) : list
+  );
+  const days = cycles.flatMap(c => c.observations);
+  return date => dayView(days, cycles, date);
 }
 
 /** The page of the guide that explains the stamp of a day. */

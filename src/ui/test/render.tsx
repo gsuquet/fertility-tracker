@@ -8,6 +8,7 @@ import { createAutoBackups } from '../state/autoBackups';
 import { createCycleData } from '../state/cycleData';
 import { createNav } from '../state/nav';
 import { createSharedChart } from '../state/sharedChart';
+import { createSightings } from '../state/sightings';
 import { createSync } from '../state/sync';
 import type { SyncServices } from '../state/sync';
 import { createTheme } from '../state/theme';
@@ -31,6 +32,7 @@ export function renderWithApp(
       i18n: createI18n(),
       data,
       backups: createAutoBackups(data),
+      sightings: createSightings(),
       sync,
       sharedChart: createSharedChart(data, sync),
       nav: createNav(),

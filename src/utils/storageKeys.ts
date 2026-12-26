@@ -30,5 +30,9 @@ export const STORAGE_SNAPSHOTS_KEY = 'fertility_tracker_snapshots';
 export const STORAGE_SYNC_ACTIVITY_KEY = 'fertility_tracker_sync_activity';
 /** The day that was open in the form, not saved, when the app locked (src/ui/state/logDraft.ts). */
 export const STORAGE_LOG_DRAFT_KEY = 'fertility_tracker_log_draft';
+/** What the person saw in the day, on this device only (src/domain/sightings.ts). */
+export const STORAGE_SIGHTINGS_KEY = 'fertility_tracker_sightings';
+/** The days without a code that the app does not ask about again. */
+export const STORAGE_LEFT_EMPTY_KEY = 'fertility_tracker_left_empty';
 /** The app lock record (src/domain/appLock.ts). It stays plain: the lock screen reads it. */
 export const STORAGE_LOCK_KEY = 'fertility_tracker_lock';

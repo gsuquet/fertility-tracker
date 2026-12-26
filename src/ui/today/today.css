@@ -37,4 +37,28 @@
     display: flex;
     justify-content: center;
   }
+  .missed {
+    padding: 10px 4px 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .missed-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+  .missed-text strong {
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+  .missed .button-secondary {
+    flex: none;
+    font-size: 0.875rem;
+  }
 }

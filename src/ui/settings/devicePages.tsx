@@ -96,7 +96,8 @@ export function ShortcutsPage() {
   );
 }
 
-export function BadgePage() {
+/** The switch of the dot on the app icon. */
+export function BadgeToggle() {
   const { i18n } = useApp();
   const t = () => i18n.dict().settings.badge;
   const on = useBadgeOn();

@@ -32,6 +32,8 @@ describe('storageKeys', () => {
       STORAGE_SYNC_ACTIVITY_KEY: 'fertility_tracker_sync_activity',
       STORAGE_LOG_DRAFT_KEY: 'fertility_tracker_log_draft',
       STORAGE_LOCK_KEY: 'fertility_tracker_lock',
+      STORAGE_SIGHTINGS_KEY: 'fertility_tracker_sightings',
+      STORAGE_LEFT_EMPTY_KEY: 'fertility_tracker_left_empty',
     });
   });
 });

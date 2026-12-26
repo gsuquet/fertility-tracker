@@ -1,0 +1,106 @@
+@layer components {
+  .sightings-soon {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .sightings-body {
+    padding-block: 12px;
+    gap: 8px;
+  }
+  .sightings {
+    margin: 0 -10px;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sighting {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-2);
+    padding: 4px 10px;
+    display: grid;
+    grid-template-columns: 4.25rem 3.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .sighting .mono {
+    font-size: 0.875rem;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .sighting-counts {
+    background: var(--selected);
+  }
+  .sighting-counts .mono {
+    font-weight: 700;
+  }
+  .sighting strong {
+    font-size: 0.75rem;
+    color: var(--accent-ink);
+  }
+  .sightings-often {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .sightings-often legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .sightings-often .chip {
+    min-height: 44px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .sightings-hint {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--muted);
+  }
+  .sightings-change {
+    margin: 8px 0 4px;
+    border-radius: 14px;
+    background: var(--warning-bg);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  .sightings-change strong {
+    font-size: 0.875rem;
+    color: var(--warning);
+  }
+  .sightings-change button {
+    font-size: 0.875rem;
+  }
+  .sightings-from[open] {
+    margin-bottom: 10px;
+  }
+  .sightings-from summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    cursor: pointer;
+  }
+}

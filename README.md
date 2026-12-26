@@ -11,6 +11,9 @@ Fertility Tracker is a web application to chart fertility signs with the Creight
 ## Features
 
 - Record each day with a code, for example `10KLAD`, or with buttons.
+- Add each sighting during the day, and get a suggested code to save in the evening.
+- Catch up on the days that you did not log.
+- Put a daily reminder in your own calendar.
 - Get the CrMS stamp of each day: red, green, white with a baby, and light green with a baby for the count of three.
 - Get the Peak Day automatically, or set it yourself.
 - See your cycles as a paper chart, a monthly calendar or statistics.

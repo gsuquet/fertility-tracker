@@ -133,4 +133,12 @@
   .day-card-bottom .button-text {
     margin-top: 4px;
   }
+  .day-card-log {
+    display: flex;
+    gap: 8px;
+  }
+  .day-card-log > * {
+    flex: 1;
+    padding: 4px 8px;
+  }
 }
