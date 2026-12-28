@@ -636,6 +636,7 @@ export const fr: Dictionary = {
     whatsNew: 'Nouveautés',
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
+      'Sur un téléphone, le menu flotte au-dessus de la page, dans une barre arrondie',
       'Le menu a des libellés plus grands et une marque plus nette sur la page ouverte. Avec un texte agrandi, ou sur un jour passé, tous ses boutons restent à l’écran',
       'Un avertissement quand les parties d’un code se contredisent, par exemple 0KX1. Vous pouvez quand même enregistrer le code',
       'Quand votre connexion pour la synchronisation expire, une bannière vous prévient, avec un bouton pour vous reconnecter',

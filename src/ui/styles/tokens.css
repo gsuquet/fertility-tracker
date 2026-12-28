@@ -8,6 +8,7 @@
 
     --page: #f8f6f1;
     --surface: #ffffff;
+    --surface-float: #ffffff;
     --surface-sunk: #f1eee7;
     --surface-quiet: #efebe3;
     --line: #e4dfd4;
@@ -79,6 +80,7 @@
     color-scheme: dark;
     --page: #14181f;
     --surface: #1e242d;
+    --surface-float: #2a323e;
     --surface-sunk: #232a34;
     --surface-quiet: #262d38;
     --line: #2e3642;
