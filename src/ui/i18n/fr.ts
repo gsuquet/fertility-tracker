@@ -31,6 +31,7 @@ export const fr: Dictionary = {
     previous: 'Jour précédent',
     next: 'Jour suivant',
     jump: 'Aujourd’hui',
+    backToToday: 'revenir à aujourd’hui',
     cycle: 'Cycle {n}',
     day: 'Jour {n}',
     noCycle: 'Pas encore de cycle',
@@ -636,6 +637,7 @@ export const fr: Dictionary = {
     whatsNew: 'Nouveautés',
     goodToKnow: 'Bon à savoir',
     releaseNotes: [
+      'Sur un téléphone, la date et les boutons du haut flottent aussi au-dessus de la page. La date devient bleue sur un jour passé, et un appui dessus ramène à aujourd’hui',
       'Sur un téléphone, le menu flotte au-dessus de la page, dans une barre arrondie',
       'Le menu a des libellés plus grands et une marque plus nette sur la page ouverte. Avec un texte agrandi, ou sur un jour passé, tous ses boutons restent à l’écran',
       'Un avertissement quand les parties d’un code se contredisent, par exemple 0KX1. Vous pouvez quand même enregistrer le code',

@@ -51,6 +51,46 @@ test.describe('On a phone', () => {
     await expect.poll(async () => (await barTop()) - (await end())).toBeGreaterThanOrEqual(0);
   });
 
+  test('floats the date and the actions over the page, in two pills', async ({ page }) => {
+    const { width } = page.viewportSize() ?? { width: 0 };
+    const header = page.getByRole('banner');
+    const main = page.getByRole('main');
+    const pills = () =>
+      header.locator('.header-pill').evaluateAll(all =>
+        all.map(pill => {
+          const { left, right, top, bottom } = pill.getBoundingClientRect();
+          return { left, right, top, bottom, color: getComputedStyle(pill).backgroundColor };
+        })
+      );
+    const contentTop = () =>
+      main.evaluate(element => element.firstElementChild?.getBoundingClientRect().top ?? 0);
+
+    const [date, actions] = await pills();
+    expect(date).toMatchObject({ left: 12, top: 8 });
+    expect(actions).toMatchObject({ right: width - 12, top: 8 });
+    expect(actions?.left).toBeGreaterThan(date?.right ?? width);
+    expect(actions?.color).toBe(date?.color);
+    await expect(
+      header.locator('.header-pill').first().getByRole('img', { name: en.shell.brand })
+    ).toBeVisible();
+    expect((await main.boundingBox())?.y).toBe(0);
+    expect(await contentTop()).toBeGreaterThanOrEqual(date?.bottom ?? 0);
+
+    await header.getByRole('button', { name: en.today.previous }).click();
+    const [pastDate, pastActions] = await pills();
+    expect(pastDate?.color).not.toBe(date?.color);
+    expect(pastActions).toEqual(actions);
+
+    await header.getByRole('button', { name: en.today.backToToday }).click();
+    expect((await pills())[0]?.color).toBe(date?.color);
+
+    await openTab(page, en.app.tabs.insights);
+    await main.evaluate(element => {
+      element.scrollTop = 40;
+    });
+    expect(await contentTop()).toBeLessThan((await pills())[0]?.bottom ?? 0);
+  });
+
   test('swipes to the previous day on Today', async ({ page }) => {
     const title = page.getByRole('banner').getByRole('heading', { level: 1 });
     const before = await title.textContent();
@@ -105,6 +145,16 @@ for (const [language, texts] of Object.entries({ en, fr })) {
   });
 }
 
+test('Keeps the header on one row at 320 px, on a past day in French', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openApp(page, { [STORAGE_LANGUAGE_KEY]: 'fr' }, fr);
+  await page.getByRole('button', { name: fr.today.previous }).click();
+  const tops = await page
+    .locator('.header-pill')
+    .evaluateAll(pills => pills.map(pill => pill.getBoundingClientRect().top));
+  expect(tops).toEqual([8, 8]);
+});
+
 const browserTextSize = { default: '100%', doubled: '200%' };
 
 for (const [language, texts] of Object.entries({ en, fr })) {
@@ -146,7 +196,7 @@ for (const [language, texts] of Object.entries({ en, fr })) {
         await expectFit();
         await page.getByRole('button', { name: texts.today.previous }).click();
         await expect(
-          page.getByRole('banner').getByRole('button', { name: texts.today.jump, exact: true })
+          page.getByRole('banner').getByRole('button', { name: texts.today.backToToday })
         ).toBeVisible();
         await expectFit();
       });

@@ -50,65 +50,74 @@ function Header() {
     );
   const t = () => i18n.dict();
   const isToday = () => nav.selected() === getTodayStr();
+  const isPastDay = () => !nav.settings() && nav.tab() === 'today' && !isToday();
+  const date = () =>
+    i18n.date(nav.selected(), { weekday: 'short', day: 'numeric', month: 'short' });
   return (
     <header class="app-header">
-      <Show
-        when={nav.settings()}
-        fallback={
-          <span class="brand" role="img" aria-label={t().shell.brand}>
-            <Icon name="sprout" size={18} stroke={2} />
-          </span>
-        }
-      >
-        {page => (
-          <button
-            type="button"
-            class="icon-button"
-            aria-label={t().app.back}
-            onClick={() => (page() === 'home' ? nav.closeSettings() : nav.openSettings())}
-          >
-            <Icon name="left" />
-          </button>
-        )}
-      </Show>
-      <Switch fallback={<h1 class="page-title">{t().app.tabs[nav.tab()]}</h1>}>
-        <Match when={nav.settings()}>
-          {page => (
-            <h1 class="page-title">
-              {page() === 'home'
-                ? t().settings.title
-                : t().settings.pages[page() as keyof Dictionary['settings']['pages']]}
-            </h1>
-          )}
-        </Match>
-        <Match when={nav.tab() === 'today'}>
-          <PrevNext
-            class="date-nav"
-            previous={t().today.previous}
-            next={t().today.next}
-            isLast={isToday()}
-            onMove={by => nav.select(addDays(nav.selected(), by))}
-          >
-            <h1 class="date-title" tabindex="-1">
-              <button type="button" onClick={() => nav.select(getTodayStr())}>
-                {i18n.date(nav.selected(), { weekday: 'short', day: 'numeric', month: 'short' })}
-              </button>
-            </h1>
-          </PrevNext>
-        </Match>
-      </Switch>
-      <Show when={!nav.settings() && nav.tab() === 'today' && !isToday()}>
-        <button
-          type="button"
-          class="text-button jump"
-          aria-label={t().today.jump}
-          onClick={() => nav.select(getTodayStr())}
+      <div class={['header-pill header-place', { 'past-day': isPastDay() }]}>
+        <Show
+          when={nav.settings()}
+          fallback={
+            <span class="brand" role="img" aria-label={t().shell.brand}>
+              <Icon name="sprout" size={18} stroke={2} />
+            </span>
+          }
         >
-          <Icon name="today" />
-          <span>{t().today.jump}</span>
+          {page => (
+            <button
+              type="button"
+              class="icon-button"
+              aria-label={t().app.back}
+              onClick={() => (page() === 'home' ? nav.closeSettings() : nav.openSettings())}
+            >
+              <Icon name="left" />
+            </button>
+          )}
+        </Show>
+        <Switch fallback={<h1 class="page-title">{t().app.tabs[nav.tab()]}</h1>}>
+          <Match when={nav.settings()}>
+            {page => (
+              <h1 class="page-title">
+                {page() === 'home'
+                  ? t().settings.title
+                  : t().settings.pages[page() as keyof Dictionary['settings']['pages']]}
+              </h1>
+            )}
+          </Match>
+          <Match when={nav.tab() === 'today'}>
+            <PrevNext
+              class="date-nav"
+              previous={t().today.previous}
+              next={t().today.next}
+              isLast={isToday()}
+              onMove={by => nav.select(addDays(nav.selected(), by))}
+            >
+              <h1 class="date-title" tabindex="-1">
+                <button
+                  type="button"
+                  aria-label={isToday() ? undefined : `${date()}, ${t().today.backToToday}`}
+                  onClick={() => nav.select(getTodayStr())}
+                >
+                  {date()}
+                  <Show when={!isToday()}>
+                    <span class="back-to-today">
+                      <Icon name="return" size={14} stroke={2.4} />
+                      {t().today.jump}
+                    </span>
+                  </Show>
+                </button>
+              </h1>
+            </PrevNext>
+          </Match>
+        </Switch>
+      </div>
+      <Show when={isPastDay()}>
+        <button type="button" class="text-button jump" onClick={() => nav.select(getTodayStr())}>
+          {t().today.jump}
         </button>
       </Show>
-      <div class="header-actions">
+      <div class="header-pill header-actions">
         <button
           type="button"
           class="icon-button"
