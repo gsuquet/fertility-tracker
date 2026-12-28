@@ -108,7 +108,6 @@
   }
   .tab-bar button {
     flex: 1 1 0;
-    min-width: 0;
     min-height: 52px;
     border: 0;
     border-radius: 14px;
