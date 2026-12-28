@@ -621,6 +621,7 @@ export const en = {
     whatsNew: 'What is new',
     goodToKnow: 'Good to know',
     releaseNotes: [
+      'The menu has larger labels and a clearer mark on the current page. With a large text size, or on a past day, all its buttons stay on the screen',
       'A warning when the parts of a code contradict each other, for example 0KX1. You can still save the code',
       'When your sign-in for the sync expires, a banner tells you, with a button to sign in again',
       'A reminder to record mucus, or that there was none, on light and very light days',

@@ -75,3 +75,52 @@ for (const [language, texts] of Object.entries({ en, fr })) {
     }
   });
 }
+
+const browserTextSize = { default: '100%', doubled: '200%' };
+
+for (const [language, texts] of Object.entries({ en, fr })) {
+  for (const width of [320, 390]) {
+    for (const [size, fontSize] of Object.entries(browserTextSize)) {
+      test(`At ${width} px with the ${size} text size, the header and the tab bar fit (${language})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await openApp(page, { [STORAGE_LANGUAGE_KEY]: language }, texts);
+        await page.addStyleTag({ content: `:root { font-size: ${fontSize}; }` });
+
+        const expectFit = async () => {
+          const outside = await page.evaluate(() => {
+            const reach = (element: Element) => {
+              const text = document.createRange();
+              text.selectNodeContents(element);
+              return [element.getBoundingClientRect(), text.getBoundingClientRect()];
+            };
+            const within = (boxes: DOMRect[], left: number, right: number) =>
+              boxes.every(box => box.left >= left - 0.5 && box.right <= right + 0.5);
+            const header = [...document.querySelectorAll('.app-header button')];
+            const tabs = [...document.querySelectorAll('.tab-bar button')];
+            return [
+              ...header.filter(button => !within(reach(button), 0, window.innerWidth)),
+              ...tabs.filter(button => {
+                const { left, right } = button.getBoundingClientRect();
+                return !within(
+                  reach(button),
+                  Math.max(left, 0),
+                  Math.min(right, window.innerWidth)
+                );
+              }),
+            ].map(button => button.getAttribute('aria-label') ?? button.textContent);
+          });
+          expect(outside).toEqual([]);
+        };
+
+        await expectFit();
+        await page.getByRole('button', { name: texts.today.previous }).click();
+        await expect(
+          page.getByRole('banner').getByRole('button', { name: texts.today.jump, exact: true })
+        ).toBeVisible();
+        await expectFit();
+      });
+    }
+  }
+}
