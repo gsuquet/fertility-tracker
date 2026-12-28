@@ -1,4 +1,4 @@
-// The golden files of src/compat/fixtures come from version 1.70.3 (scripts/compat).
+// The golden files of src/compat/fixtures come from version 1.70.3.
 // Existing users keep their data only while each of these tests passes: never change a fixture.
 import { readFileSync } from 'node:fs';
 import { createRoot, flush } from 'solid-js';

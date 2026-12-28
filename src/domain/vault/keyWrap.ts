@@ -3,7 +3,9 @@
  * member with an ephemeral ECDH key, HKDF-SHA256 and AES-256-GCM. The additional data binds the
  * vault, the member, the key id and the purpose.
  */
-import { fromBase64Url, randomBytes, toBase64Url, utf8 } from './bytes';
+import { hkdfKey, openBytes, sealBytes } from './aesGcm';
+import type { SealedBytes } from './aesGcm';
+import { fromBase64Url, toBase64Url, utf8 } from './bytes';
 
 export type KeyPurpose = 'data' | 'signing' | 'lookup' | 'earlier' | 'recovery' | 'name';
 
@@ -12,11 +14,6 @@ export interface KeyContext {
   memberId: string;
   keyId: string;
   purpose: KeyPurpose;
-}
-
-export interface SealedBytes {
-  iv: string;
-  data: string;
 }
 
 export interface WrappedKey extends SealedBytes {
@@ -50,8 +47,10 @@ export const lookupObjectContext = (lookupId: string): KeyContext => ({
   purpose: 'lookup',
 });
 
-const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;
-const IV_BYTES = 12;
+export const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;
+
+export const rawPublicKey = async (key: CryptoKey) =>
+  toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
 
 const additionalData = (context: KeyContext) =>
   utf8(
@@ -61,19 +60,7 @@ const additionalData = (context: KeyContext) =>
 /** The AES-GCM key of an ECDH shared secret, with HKDF-SHA256. */
 const sharedKey = async (privateKey: CryptoKey, publicKey: CryptoKey) => {
   const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: publicKey }, privateKey, 256);
-  const base = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey(
-    {
-      name: 'HKDF',
-      hash: 'SHA-256',
-      salt: utf8('fertility-tracker-wrap:1'),
-      info: new Uint8Array(),
-    },
-    base,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
+  return hkdfKey(bits, utf8('fertility-tracker-wrap:1'), new Uint8Array());
 };
 
 /** Imports a raw P-256 public key for ECDH. Null when the bytes are not a valid point. */
@@ -88,41 +75,12 @@ export async function importEcdhPublicKey(raw: string): Promise<CryptoKey | null
 }
 
 /** Encrypts the bytes with an AES-GCM key that the device has. */
-export async function wrapWithKey(
-  bytes: Uint8Array<ArrayBuffer>,
-  key: CryptoKey,
-  context: KeyContext
-): Promise<SealedBytes> {
-  const iv = randomBytes(IV_BYTES);
-  const data = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: additionalData(context) },
-    key,
-    bytes
-  );
-  return { iv: toBase64Url(iv), data: toBase64Url(new Uint8Array(data)) };
-}
+export const wrapWithKey = (bytes: Uint8Array<ArrayBuffer>, key: CryptoKey, context: KeyContext) =>
+  sealBytes(key, bytes, additionalData(context));
 
 /** The bytes of `wrapWithKey()`, or null when the key, the context or the data is wrong. */
-export async function unwrapWithKey(
-  sealed: SealedBytes,
-  key: CryptoKey,
-  context: KeyContext
-): Promise<Uint8Array<ArrayBuffer> | null> {
-  const iv = fromBase64Url(sealed.iv);
-  const data = fromBase64Url(sealed.data);
-  if (iv?.length !== IV_BYTES || !data) return null;
-  try {
-    return new Uint8Array(
-      await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv, additionalData: additionalData(context) },
-        key,
-        data
-      )
-    );
-  } catch {
-    return null;
-  }
-}
+export const unwrapWithKey = (sealed: SealedBytes, key: CryptoKey, context: KeyContext) =>
+  openBytes(key, sealed, additionalData(context));
 
 /** Encrypts the bytes for the member with this ECDH public key. */
 export async function wrapKey(
@@ -132,8 +90,8 @@ export async function wrapKey(
 ): Promise<WrappedKey> {
   const ephemeral = await crypto.subtle.generateKey(ECDH, true, ['deriveBits']);
   const key = await sharedKey(ephemeral.privateKey, publicKey);
-  const epk = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey));
-  return { epk: toBase64Url(epk), ...(await wrapWithKey(bytes, key, context)) };
+  const epk = await rawPublicKey(ephemeral.publicKey);
+  return { epk, ...(await wrapWithKey(bytes, key, context)) };
 }
 
 /** The bytes of `wrapKey()` for the member with this ECDH private key, or null. */

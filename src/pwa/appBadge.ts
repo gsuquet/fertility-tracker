@@ -1,8 +1,8 @@
 import { isUserObservation } from '../domain/backupReminder';
 import type { Observation } from '../types/crms';
 
-import { readStorage, writeStorage } from '../utils/storage';
 import { STORAGE_BADGE_ON_KEY } from '../utils/storageKeys';
+import { storedChoice } from '../utils/storedChoice';
 import { isInstalled, isIos } from './installPrompt';
 
 /** True when the browser has the Badging API. */
@@ -31,28 +31,14 @@ export const updateAppBadge = (show: boolean): void => {
   call.catch(() => {});
 };
 
-// The on/off choice. It is in memory too, for a browser that cannot save it.
-let memoryOn: boolean | null = null;
-const listeners = new Set<() => void>();
+const choice = storedChoice(STORAGE_BADGE_ON_KEY);
 
 /** True while the user has the badge on. It is off by default. */
-export const isBadgeEnabled = () => memoryOn ?? readStorage(STORAGE_BADGE_ON_KEY) === 'true';
-
-/** Calls the listener when the badge is turned on or off. Returns the unsubscribe. */
-export const subscribeToBadge = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-const setEnabled = (on: boolean) => {
-  memoryOn = writeStorage(STORAGE_BADGE_ON_KEY, String(on)) ? null : on;
-  for (const listener of listeners) listener();
-};
+export const isBadgeEnabled = choice.get;
+export const subscribeToBadge = choice.subscribe;
 
 /** Turns the badge off. */
-export const disableBadge = (): void => setEnabled(false);
+export const disableBadge = (): void => choice.set(false);
 
 /** Asks for the permission for notifications. A failed request is a refusal. */
 const askPermission = async (): Promise<boolean> => {
@@ -73,6 +59,6 @@ export const enableBadge = async (): Promise<'on' | 'denied'> => {
     typeof Notification !== 'undefined' &&
     Notification.permission !== 'granted';
   if (ask && !(await askPermission())) return 'denied';
-  setEnabled(true);
+  choice.set(true);
   return 'on';
 };

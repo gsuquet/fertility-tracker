@@ -22,6 +22,7 @@ import {
 import { Shell } from '../../app/Shell';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
+import { click, until } from '../../../test/actions';
 
 vi.mock('../../../utils/signIn', async original => ({
   ...(await original<object>()),
@@ -34,18 +35,6 @@ const days = [
   { id: 'b', date: addDays(today, -1), stretch: '0' as const },
 ];
 
-const until = (check: () => void) =>
-  vi.waitFor(
-    () => {
-      flush();
-      check();
-    },
-    { timeout: 3000 }
-  );
-const click = (name: string, where: HTMLElement = document.body) => {
-  fireEvent.click(within(where).getByRole('button', { name }));
-  flush();
-};
 const question = () => screen.getByRole('alertdialog');
 const ask = async () => {
   click('Delete all data');

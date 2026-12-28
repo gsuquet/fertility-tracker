@@ -1,4 +1,4 @@
-import { Show, createEffect, createSignal, onSettled } from 'solid-js';
+import { Show, createSignal, onSettled } from 'solid-js';
 import { unlock, unlockWithPasskey } from '../../domain/appLock';
 import type { LockRecord } from '../../domain/appLock';
 import { eraseDevice } from '../../utils/eraseDevice';
@@ -16,22 +16,11 @@ export function LockScreen(props: {
   onUnlock: (key: CryptoKey) => Promise<void>;
 }) {
   const i18n = createI18n();
-  const theme = createTheme();
+  createTheme();
   const t = () => i18n.dict().lock;
   const [error, setError] = createSignal('');
   const [working, setWorking] = createSignal(false);
   const [asking, setAsking] = createSignal(false);
-  createEffect(
-    () => theme.effective(),
-    value => theme.apply(value)
-  );
-  createEffect(
-    () => i18n.language(),
-    language => {
-      document.documentElement.lang = language;
-    }
-  );
-
   onSettled(() => {
     // Another tab turned the lock off or changed it: the page starts again from the new record
     const onStorage = (event: StorageEvent) => {

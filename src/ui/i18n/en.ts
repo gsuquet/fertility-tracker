@@ -426,7 +426,6 @@ export const en = {
     tipDate: '{date} · {code}',
     empty: 'Your chart appears here once you log a day.',
     openToday: 'Open in Today',
-    print: 'Print or share the chart',
     more: { one: 'Show {n} earlier cycle', other: 'Show {n} earlier cycles' },
   },
   calendar: {
@@ -848,7 +847,6 @@ export const en = {
     invite: 'Invite a device',
     inviteHint: 'Add your phone or your computer',
     invitePartner: 'Invite a partner',
-    invitePartnerHint: 'Let your partner read the chart',
     invitePartnerDone: 'The partner is added.',
     inviteTitle: 'Invite a device',
     inviteLink:
@@ -861,7 +859,6 @@ export const en = {
     nameContinue: 'Continue',
     inviteName: 'New device: {name}',
     devices: 'Devices',
-    devicesHint: 'See or remove your devices and partners',
     devicesNote: 'These devices and partners can open your synced chart.',
     deviceNoName: 'Device without a name',
     deviceRecovery: 'Recovery code',
@@ -1050,6 +1047,5 @@ export const en = {
   shell: {
     sharedNote: 'This is the shared chart. You can read it, but you cannot change it.',
     brand: 'Fertility tracker',
-    chartPrint: 'Print or share the chart',
   },
 };

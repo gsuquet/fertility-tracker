@@ -46,30 +46,6 @@ export const addDays = (dateStr: string, days: number): string => {
 };
 
 /**
- * Formats a YYYY-MM-DD date string for UI display.
- */
-export const formatDateDisplay = (
-  dateStr: string,
-  locale: string = 'en-US',
-  options: Intl.DateTimeFormatOptions = {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }
-): string => {
-  try {
-    const parts = parseDateParts(dateStr);
-    if (!parts) return dateStr;
-    const [year, month, day] = parts;
-    const d = new Date(year, month - 1, day);
-    return d.toLocaleDateString(locale, options);
-  } catch (_e) {
-    return dateStr;
-  }
-};
-
-/**
  * Calculates day difference between two YYYY-MM-DD date strings (endDate - startDate).
  */
 export const getDaysDifference = (startDateStr: string, endDateStr: string): number => {

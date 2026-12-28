@@ -4,7 +4,8 @@
  */
 import { utf8 } from './bytes';
 import { unwrapWithKey, wrapWithKey } from './keyWrap';
-import type { KeyContext, SealedBytes } from './keyWrap';
+import type { SealedBytes } from './aesGcm';
+import type { KeyContext } from './keyWrap';
 
 export const MAX_NAME_LENGTH = 40;
 

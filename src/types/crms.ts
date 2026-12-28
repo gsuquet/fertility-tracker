@@ -86,9 +86,3 @@ export interface Cycle {
   observations: Observation[];
   notes?: string | undefined;
 }
-
-export type Language = 'en' | 'fr';
-
-export type Theme = 'dark' | 'light';
-
-export type ActiveTab = 'today' | 'chart' | 'calendar' | 'analytics';

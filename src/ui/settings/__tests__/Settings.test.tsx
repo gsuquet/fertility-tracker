@@ -10,6 +10,7 @@ import {
   STORAGE_UNDO_KEY,
 } from '../../../utils/storageKeys';
 import { Shell } from '../../app/Shell';
+import type { SettingsPage } from '../../state/nav';
 import { storeObservations } from '../../test/data';
 import { en } from '../../i18n/en';
 import { renderWithApp } from '../../test/render';
@@ -21,7 +22,7 @@ const days = [
   { id: 'b', date: addDays(today, -1), stretch: '0' as const },
 ];
 
-const openSettings = (page = 'home', load?: Parameters<typeof renderWithApp>[2]) => {
+const openSettings = (page: SettingsPage = 'home', load?: Parameters<typeof renderWithApp>[2]) => {
   const view = renderWithApp(() => <Shell />, {}, load);
   view.app.nav.openSettings(page);
   flush();

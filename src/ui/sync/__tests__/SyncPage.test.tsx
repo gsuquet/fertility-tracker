@@ -17,8 +17,10 @@ import {
 } from '../../../utils/storageKeys';
 import { STORAGE_BLOCKED } from '../../../utils/syncFailure';
 import { Shell } from '../../app/Shell';
+import type { SettingsPage } from '../../state/nav';
 import { renderWithApp } from '../../test/render';
 import { lastSyncText, nameOf } from '../SyncPage';
+import { click, until } from '../../../test/actions';
 
 vi.mock('../../../utils/signIn', async original => ({
   ...(await original<object>()),
@@ -36,23 +38,11 @@ const owner = async () => {
   const made = await createVault(harness.relay, keyStore, 'Phone');
   return { ...harness, keyStore, record: made.record, code: made.recoveryCode };
 };
-const until = (check: () => void) =>
-  vi.waitFor(
-    () => {
-      flush();
-      check();
-    },
-    { timeout: 3000 }
-  );
-const open = (page: string, relay: RelayClient, keyStore: KeyStore) => {
+const open = (page: SettingsPage, relay: RelayClient, keyStore: KeyStore) => {
   const view = renderWithApp(() => <Shell />, {}, loadOf(relay, keyStore));
   view.app.nav.openSettings(page);
   flush();
   return view;
-};
-const click = (name: string | RegExp, where: HTMLElement = document.body) => {
-  fireEvent.click(within(where).getByRole('button', { name }));
-  flush();
 };
 const dialog = (name: string) => screen.getByRole('dialog', { name });
 const type = (where: HTMLElement, label: string, text: string) => {

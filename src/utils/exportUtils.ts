@@ -10,11 +10,9 @@ export const BACKUP_EXTENSION = 'ftbackup';
  *
  * Examples:
  * - backup: 'fertility-tracker-backup-2026-07-31.ftbackup'
- * - print single cycle: 'fertility-tracker-chart-cycle-1-2026-07-31'
- * - print all cycles: 'fertility-tracker-chart-all-cycles-2026-07-31'
  * - pdf single cycle: 'fertility-tracker-chart-cycle-1-2026-07-31.pdf'
  */
-export function getExportFilename(type: 'backup' | 'print' | 'pdf', detail?: string): string {
+export function getExportFilename(type: 'backup' | 'pdf', detail?: string): string {
   const dateStr = getTodayStr();
 
   if (type === 'backup') {
@@ -28,9 +26,7 @@ export function getExportFilename(type: 'backup' | 'print' | 'pdf', detail?: str
         .replace(/^-+|-+$/g, '')
     : '';
 
-  // The browser adds .pdf to the print file name
-  const extension = type === 'print' ? '' : `.${type}`;
-  return `fertility-tracker-chart-${cleanDetail || 'export'}-${dateStr}${extension}`;
+  return `fertility-tracker-chart-${cleanDetail || 'export'}-${dateStr}.pdf`;
 }
 
 /** Downloads a file that the app made, with the given file name */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromBase64Url, sha256, toBase64Url, utf8 } from '../bytes';
 import { lookupObjectContext, recoveryBlobContext, unwrapWithKey } from '../keyWrap';
-import type { SealedBytes } from '../keyWrap';
+import type { SealedBytes } from '../aesGcm';
 import { deriveRecoveryValues, parseRecoveryCode } from '../recoveryCode';
 import { lookupCopyOf, newRecoveryMember, readRecoveryCode } from '../recoveryMember';
 import type { RecoveryCodeReader } from '../recoveryMember';

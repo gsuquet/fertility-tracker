@@ -4,6 +4,7 @@ import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { phaseLabel } from '../i18n/labels';
 import { Icon } from '../components/Icon';
+import { PrevNext } from '../components/PrevNext';
 import { Stamp } from '../components/Stamp';
 import { DaySheet } from '../today/DaySheet';
 import { monthDays, shiftMonth } from './calendarModel';
@@ -28,26 +29,15 @@ export function Calendar() {
 
   return (
     <div class="calendar">
-      <div class="calendar-nav">
-        <button
-          type="button"
-          class="icon-button"
-          aria-label={t().previous}
-          onClick={() => setMonth(shiftMonth(month(), -1))}
-        >
-          <Icon name="left" />
-        </button>
+      <PrevNext
+        class="calendar-nav"
+        previous={t().previous}
+        next={t().next}
+        isLast={month() >= today.slice(0, 7)}
+        onMove={by => setMonth(shiftMonth(month(), by))}
+      >
         <h2>{title()}</h2>
-        <button
-          type="button"
-          class="icon-button"
-          aria-label={t().next}
-          disabled={month() >= today.slice(0, 7)}
-          onClick={() => setMonth(shiftMonth(month(), 1))}
-        >
-          <Icon name="right" />
-        </button>
-      </div>
+      </PrevNext>
       <div class="calendar-weekdays" aria-hidden="true">
         <For each={weekdays()}>{name => <span>{name}</span>}</For>
       </div>

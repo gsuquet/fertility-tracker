@@ -434,7 +434,6 @@ export const fr: Dictionary = {
     tipDate: '{date} · {code}',
     empty: 'Votre tableau apparaît dès que vous notez un jour.',
     openToday: 'Ouvrir dans Aujourd’hui',
-    print: 'Imprimer ou partager le tableau',
     more: { one: 'Afficher {n} cycle précédent', other: 'Afficher {n} cycles précédents' },
   },
   calendar: {
@@ -867,7 +866,6 @@ export const fr: Dictionary = {
     invite: 'Inviter un appareil',
     inviteHint: 'Ajoutez votre téléphone ou votre ordinateur',
     invitePartner: 'Inviter votre partenaire',
-    invitePartnerHint: 'Votre partenaire peut lire le tableau',
     invitePartnerDone: 'Votre partenaire peut maintenant lire le tableau.',
     inviteTitle: 'Inviter un appareil',
     inviteLink:
@@ -880,7 +878,6 @@ export const fr: Dictionary = {
     nameContinue: 'Continuer',
     inviteName: 'Nouvel appareil : {name}',
     devices: 'Appareils',
-    devicesHint: 'Voir ou retirer vos appareils et partenaires',
     devicesNote: 'Ces appareils et partenaires peuvent ouvrir votre tableau synchronisé.',
     deviceNoName: 'Appareil sans nom',
     deviceRecovery: 'Code de récupération',
@@ -1081,6 +1078,5 @@ export const fr: Dictionary = {
   shell: {
     sharedNote: 'Voici le tableau partagé. Vous pouvez le lire, mais pas le modifier.',
     brand: 'Suivi de fertilité',
-    chartPrint: 'Imprimer ou partager le tableau',
   },
 };

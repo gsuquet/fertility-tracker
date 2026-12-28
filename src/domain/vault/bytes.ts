@@ -37,3 +37,8 @@ export const utf8 = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder()
 export async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 }
+
+/** The SHA-256 of a text, in base64url. */
+export const digestOf = async (text: string) => toBase64Url(await sha256(utf8(text)));
+
+export const newId = (length: number) => toBase64Url(randomBytes(length));

@@ -15,8 +15,10 @@ import {
 import { serializeVaultDays } from '../../../domain/sync/vaultContent';
 import { Shell } from '../../app/Shell';
 import { setShortcutsOn } from '../../state/device';
+import type { SettingsPage } from '../../state/nav';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
+import { click } from '../../../test/actions';
 
 const pwa = vi.hoisted(() => ({
   mode: null as InstallMode,
@@ -55,15 +57,11 @@ vi.mock('../../../utils/exportUtils', async original => ({
 
 const today = getTodayStr();
 const clock = { time: 1, counter: 0, member: 'm' };
-const open = (page: string | null = 'home') => {
+const open = (page: SettingsPage | null = 'home') => {
   const view = renderWithApp(() => <Shell />);
   if (page) view.app.nav.openSettings(page);
   flush();
   return view;
-};
-const click = (name: string | RegExp, where: HTMLElement = document.body) => {
-  fireEvent.click(within(where).getByRole('button', { name }));
-  flush();
 };
 const press = (key: string, init: KeyboardEventInit = {}) => {
   fireEvent.keyDown(document.body, { key, ...init });

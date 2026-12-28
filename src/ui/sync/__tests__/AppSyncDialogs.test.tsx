@@ -4,12 +4,7 @@ import * as runner from '../../../sync/syncRunner';
 import { createMemoryKeyStore, createRelayHarness } from '../../../test/relayHarness';
 import { renderWithApp } from '../../test/render';
 import { AppSyncDialogs } from '../AppSyncDialogs';
-
-const until = (check: () => void) =>
-  vi.waitFor(() => {
-    flush();
-    check();
-  });
+import { until } from '../../../test/actions';
 
 describe('AppSyncDialogs', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));

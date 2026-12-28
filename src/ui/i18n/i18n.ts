@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from 'solid-js';
+import { createEffect, createMemo, createSignal } from 'solid-js';
 import { formatMessage } from '../../i18n/format';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_LANGUAGE_KEY } from '../../utils/storageKeys';
@@ -28,6 +28,11 @@ export function createI18n() {
   const [language, setLanguage] = createSignal<Language>(initialLanguage());
   const dict = createMemo(() => dictionaries[language()]);
   const locale = () => dict().locale;
+  createEffect(language, value => {
+    document.documentElement.lang = value;
+  });
+  const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), options);
   return {
     language,
     dict,
@@ -58,9 +63,9 @@ export function createI18n() {
         maximumFractionDigits: 1,
       }).format(n);
     },
+    /** A day and its month, for example "Sep 30". */
+    short: (iso: string) => day(iso, { day: 'numeric', month: 'short' }),
     /** A date in the words of the language, from `YYYY-MM-DD`. */
-    date(iso: string, options: Intl.DateTimeFormatOptions) {
-      return new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), options);
-    },
+    date: day,
   };
 }

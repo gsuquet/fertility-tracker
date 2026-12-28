@@ -3,9 +3,16 @@
  * module makes and reads its three stored shapes: the lookup object on the relay, the lookup copy
  * of each owner device, and the recovery blob in the header of the vault.
  */
-import { fromBase64Url, randomBytes, sha256, toBase64Url, utf8 } from './bytes';
-import { lookupObjectContext, recoveryBlobContext, unwrapWithKey, wrapWithKey } from './keyWrap';
-import type { SealedBytes } from './keyWrap';
+import { parseJson } from '../json';
+import type { SealedBytes } from './aesGcm';
+import { digestOf, fromBase64Url, newId, toBase64Url, utf8 } from './bytes';
+import {
+  ECDH,
+  lookupObjectContext,
+  recoveryBlobContext,
+  unwrapWithKey,
+  wrapWithKey,
+} from './keyWrap';
 import {
   deriveRecoveryValues,
   formatRecoveryCode,
@@ -14,16 +21,6 @@ import {
 } from './recoveryCode';
 import type { Member, VaultHeader } from './vaultObject';
 
-const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;
-const tokenHashOf = async (token: string) => toBase64Url(await sha256(utf8(token)));
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
 const parseBytes = (bytes: Uint8Array<ArrayBuffer>) =>
   parseJson(new TextDecoder().decode(bytes)) as Record<string, unknown> | undefined;
 
@@ -62,7 +59,7 @@ export async function newRecoveryMember(vaultId: string): Promise<NewRecoveryMem
   const exported = async (format: 'raw' | 'pkcs8', key: CryptoKey) =>
     toBase64Url(new Uint8Array(await crypto.subtle.exportKey(format, key)));
   const privateKey = await exported('pkcs8', pair.privateKey);
-  const id = toBase64Url(randomBytes(8));
+  const id = newId(8);
   const lookupObject = JSON.stringify(
     await wrapWithKey(utf8(vaultId), lookupKey, lookupObjectContext(lookupId))
   );
@@ -72,7 +69,7 @@ export async function newRecoveryMember(vaultId: string): Promise<NewRecoveryMem
       id,
       role: 'owner',
       publicKey: await exported('raw', pair.publicKey),
-      tokenHash: await tokenHashOf(accessToken),
+      tokenHash: await digestOf(accessToken),
     },
     lookupId,
     lookupObject,
@@ -129,7 +126,7 @@ export async function readRecoveryCode(code: string): Promise<RecoveryCodeReader
     return {
       vaultId,
       async openMember({ keyring, recoveryBlob }) {
-        const tokenHash = await tokenHashOf(accessToken);
+        const tokenHash = await digestOf(accessToken);
         const entry = keyring.find(member => member.tokenHash === tokenHash);
         if (!recoveryBlob || !entry) return 'removed';
         const blobContext = recoveryBlobContext(vaultId, lookupId);

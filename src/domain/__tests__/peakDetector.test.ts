@@ -220,4 +220,15 @@ describe('processCycleObservations', () => {
       });
     });
   });
+
+  it('sorts the days by date and gives them their cycle days', () => {
+    const days = processCycleObservations([
+      makeObservation({ date: '2026-07-25', stretch: '0' }),
+      makeObservation({ date: '2026-07-20', bleeding: 'H' }),
+    ]);
+    expect(days.map(d => [d.date, d.cycleDay])).toEqual([
+      ['2026-07-20', 1],
+      ['2026-07-25', 6],
+    ]);
+  });
 });

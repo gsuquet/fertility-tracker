@@ -1,7 +1,6 @@
 import type { CycleDay, NumberedCycle } from '../domain/cycleDays';
 import { firstDays, printedSpan, numberCycles } from '../domain/cycleDays';
 import type { Cycle } from '../types/crms';
-import { formatDateDisplay } from './dateUtils';
 
 /** The days of one row of the paper chart */
 export const PRINT_ROW_DAYS = 35;
@@ -47,7 +46,7 @@ export function printRows(numbered: NumberedCycle): CycleDay[][] {
 
 /** The short date of a cycle line, for example "Sep 30" */
 export const shortDate = (date: string, locale: string) =>
-  formatDateDisplay(date, locale, { month: 'short', day: 'numeric' });
+  new Date(`${date}T12:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 
 /** The code of a print cell: no spaces, and no AP, RAP or LAP, which the cell shows under it */
 export const printCode = (codeString: string) =>

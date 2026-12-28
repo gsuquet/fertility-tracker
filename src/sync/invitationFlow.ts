@@ -1,5 +1,6 @@
 /** The invitation on the owner device and on the new device. */
-import { randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
+import { isRecord } from '../domain/json';
+import { digestOf, newId } from '../domain/vault/bytes';
 import {
   checkAnswer,
   checkJoinRequest,
@@ -19,6 +20,7 @@ import type {
   Offer,
   Reveal,
 } from '../domain/vault/invitation';
+import { ECDH, rawPublicKey } from '../domain/vault/keyWrap';
 import type { Member } from '../domain/vault/vaultObject';
 import { VaultError, memberFor, openSession, ownerKeys, writeSession } from './deviceVault';
 import type { DeviceRecord, KeyStore } from './keyStore';
@@ -63,11 +65,6 @@ export type JoinCheck =
   | { status: 'expired' | 'refused' }
   | { status: 'confirm'; code: string; offer: Offer }
   | { status: 'answered'; code: string; offer: Offer; content: AnswerContent };
-
-const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isOffer = (value: unknown): value is Offer =>
   isRecord(value) &&
@@ -182,7 +179,7 @@ export async function approveInvitation(
   let memberId = existing?.id;
   let written = session;
   if (!memberId) {
-    memberId = toBase64Url(randomBytes(8));
+    memberId = newId(8);
     const member = await memberFor(session, keys, {
       id: memberId,
       role: owner.role,
@@ -225,11 +222,9 @@ export async function startJoin(
   name: string
 ): Promise<JoinState> {
   const pair = await crypto.subtle.generateKey(ECDH, false, ['deriveBits']);
-  const publicKey = toBase64Url(
-    new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))
-  );
-  const token = toBase64Url(randomBytes(32));
-  const tokenHash = toBase64Url(await sha256(utf8(token)));
+  const publicKey = await rawPublicKey(pair.publicKey);
+  const token = newId(32);
+  const tokenHash = await digestOf(token);
   const { request, nonce } = await makeJoinRequest(invitation, publicKey, tokenHash, name);
   await post(relay, invitation.id, 'request', request);
   return { invitation, request, nonce, privateKey: pair.privateKey, publicKey, token };

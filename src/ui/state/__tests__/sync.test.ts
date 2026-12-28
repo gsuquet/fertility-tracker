@@ -28,6 +28,7 @@ import { createCycleData } from '../cycleData';
 import type { CycleData } from '../cycleData';
 import { CHANGE_SYNC_DELAY_MS, VISIBLE_SYNC_INTERVAL_MS, createSync } from '../sync';
 import type { SyncServices } from '../sync';
+import { until } from '../../../test/actions';
 
 const clock = { time: 5, counter: 0, member: 'other' };
 
@@ -60,11 +61,6 @@ const start = (load: () => Promise<SyncServices>, data?: Parameters<typeof creat
     return { sync, data: cycle, dispose };
   });
 
-const until = (check: () => void) =>
-  vi.waitFor(() => {
-    flush();
-    check();
-  });
 const online = () => window.dispatchEvent(new Event('online'));
 const kinds = (sync: ReturnType<typeof createSync>) => sync.activity().map(e => e.kind);
 

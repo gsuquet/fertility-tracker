@@ -1,4 +1,5 @@
 /** What the sync did, for the activity list of the devices page. */
+import { parseJson } from '../json';
 export const ACTIVITY_KINDS = [
   'synced',
   'received',
@@ -35,12 +36,8 @@ const isEntry = (value: unknown): value is ActivityEntry => {
 };
 
 export function parseActivity(text: string | null): ActivityEntry[] {
-  try {
-    const value: unknown = JSON.parse(text ?? '[]');
-    return Array.isArray(value) ? value.filter(isEntry) : [];
-  } catch {
-    return [];
-  }
+  const value = parseJson(text);
+  return Array.isArray(value) ? value.filter(isEntry) : [];
 }
 
 const same = (a: ActivityEntry, b: ActivityEntry) =>

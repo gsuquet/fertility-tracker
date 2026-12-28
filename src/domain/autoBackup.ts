@@ -1,5 +1,6 @@
 import type { Observation } from '../types/crms';
 import { hasUserObservations } from './backupReminder';
+import { parseJson } from './json';
 import { serializeObservations } from './storageFormat';
 import { getDaysDifference } from '../utils/dateUtils';
 
@@ -22,16 +23,8 @@ export interface Snapshot {
 
 const DEFAULTS: AutoBackupSettings = { on: true, every: 7 };
 
-const parse = (text: string | null): unknown => {
-  try {
-    return JSON.parse(text ?? 'null');
-  } catch {
-    return null;
-  }
-};
-
 export function parseAutoBackupSettings(text: string | null): AutoBackupSettings {
-  const value = (parse(text) ?? {}) as Partial<Record<keyof AutoBackupSettings, unknown>>;
+  const value = (parseJson(text) ?? {}) as Partial<Record<keyof AutoBackupSettings, unknown>>;
   return {
     on: typeof value.on === 'boolean' ? value.on : DEFAULTS.on,
     every: AUTO_BACKUP_INTERVALS.find(n => n === value.every) ?? DEFAULTS.every,
@@ -44,7 +37,7 @@ const isSnapshot = (value: unknown): value is Snapshot => {
 };
 
 export function parseSnapshots(text: string | null): Snapshot[] {
-  const value = parse(text);
+  const value = parseJson(text);
   return Array.isArray(value) ? value.filter(isSnapshot) : [];
 }
 

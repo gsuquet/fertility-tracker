@@ -7,8 +7,8 @@ import { isUpdateReady, subscribeToUpdate } from '../../pwa/registerServiceWorke
 import type { Observation } from '../../types/crms';
 import { getTodayStr } from '../../utils/dateUtils';
 import { isHapticsEnabled, subscribeToHaptics } from '../../utils/haptics';
-import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_SHORTCUTS_OFF_KEY } from '../../utils/storageKeys';
+import { storedChoice } from '../../utils/storedChoice';
 
 /** A value of a module outside Solid, kept up to date while the component lives. */
 function external<T>(subscribe: (listener: () => void) => () => void, get: () => T) {
@@ -22,26 +22,17 @@ export const useInstallMode = () => external(subscribeToInstall, getInstallMode)
 export const useBadgeOn = () => external(subscribeToBadge, isBadgeEnabled);
 export const useHapticsOn = () => external(subscribeToHaptics, isHapticsEnabled);
 
-// The shortcuts choice, in memory too for a browser that cannot save it
-let memoryOff: boolean | null = null;
-const [shortcutsVersion, setShortcutsVersion] = createSignal(0);
+const off = storedChoice(STORAGE_SHORTCUTS_OFF_KEY);
 
 /** True while the keyboard shortcuts are on. They are on by default (WCAG 2.1.4). */
-export const shortcutsOn = () => {
-  shortcutsVersion();
-  return !(memoryOff ?? readStorage(STORAGE_SHORTCUTS_OFF_KEY) === 'true');
-};
-
-export function setShortcutsOn(on: boolean) {
-  memoryOff = writeStorage(STORAGE_SHORTCUTS_OFF_KEY, String(!on)) ? null : !on;
-  setShortcutsVersion(v => v + 1);
-}
+export const useShortcutsOn = () => external(off.subscribe, () => !off.get());
+export const setShortcutsOn = (on: boolean) => off.set(!on);
 
 /** Runs the action of a shortcut key while the shortcuts are on. */
 export function useShortcuts(actions: Record<ShortcutId, () => void>) {
   onSettled(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !shortcutsOn()) return;
+      if (event.defaultPrevented || off.get()) return;
       const id = shortcutFor(event);
       if (!id || isShortcutBlocked(id, event.target)) return;
       event.preventDefault();

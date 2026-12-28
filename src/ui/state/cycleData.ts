@@ -1,7 +1,7 @@
 import { createMemo, createSignal, onSettled } from 'solid-js';
 import { mergeObservations } from '../../domain/backupImport';
 import type { ImportMode } from '../../domain/backupImport';
-import { BACKUP_SNOOZE_DAYS, hasUserObservations } from '../../domain/backupReminder';
+import { BACKUP_SNOOZE_DAYS, hasUserObservations, isBackupDue } from '../../domain/backupReminder';
 import { groupObservationsIntoCycles } from '../../domain/cycleBoundaryDetector';
 import { buildDemoObservations } from '../../domain/demoData';
 import { parseObservationData, serializeObservations } from '../../domain/storageFormat';
@@ -15,6 +15,7 @@ import {
 import { undoChange } from '../../domain/undoChange';
 import type { Observation, ObservationInput } from '../../types/crms';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
+import { downloadBackupFile } from '../../utils/exportUtils';
 import {
   onStorageFailure,
   readStorage,
@@ -123,6 +124,12 @@ export function createCycleData() {
     };
   });
 
+  const markBackedUp = () => {
+    const today = getTodayStr();
+    writeStorage(LAST_BACKUP_KEY, today);
+    setLastBackupDate(today);
+  };
+
   return {
     /** True for the shared chart of a partner, which this device only reads. */
     readOnly: false as boolean,
@@ -167,11 +174,24 @@ export function createCycleData() {
       if (initial.recoveryKept) removeStorage(RECOVERY_KEY);
       setRecoveryData(null);
     },
-    markBackedUp() {
-      const today = getTodayStr();
-      writeStorage(LAST_BACKUP_KEY, today);
-      setLastBackupDate(today);
+    markBackedUp,
+    /** Downloads the chart as a plain backup file. */
+    backUp() {
+      downloadBackupFile(serializeObservations(current, 2));
+      markBackedUp();
     },
+    /** True when the last copy is old. A snooze hides only the notice, so the status passes null. */
+    backupDue: (snooze = snoozedUntil()) =>
+      isBackupDue(
+        {
+          lastBackupDate: lastBackupDate(),
+          lastSyncDate: lastSyncDate(),
+          reminderStart: reminderStart(),
+          snoozedUntil: snooze,
+        },
+        observations(),
+        getTodayStr()
+      ),
     snoozeBackupReminder() {
       const until = addDays(getTodayStr(), BACKUP_SNOOZE_DAYS);
       writeStorage(SNOOZE_KEY, until);

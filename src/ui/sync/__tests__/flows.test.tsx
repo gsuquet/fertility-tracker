@@ -16,6 +16,7 @@ import { renderWithApp } from '../../test/render';
 import { serializeConflicts } from '../../../domain/sync/syncStorage';
 import { STORAGE_SYNC_CONFLICTS_KEY } from '../../../utils/storageKeys';
 import { ConflictsDialog, InviteDialog, JoinDialog } from '../flows';
+import { until } from '../../../test/actions';
 
 vi.mock('../../../utils/signIn', async original => ({
   ...(await original<object>()),
@@ -39,15 +40,6 @@ const loadOf = (relay: RelayClient, keyStore: KeyStore) => async () => ({
 });
 const inviteKeys = (objects: Map<string, unknown>) =>
   [...objects.keys()].filter(key => key.startsWith('invites/'));
-
-const until = (check: () => void) =>
-  vi.waitFor(
-    () => {
-      flush();
-      check();
-    },
-    { timeout: 3000 }
-  );
 
 const renderInvite = (
   relay: RelayClient,

@@ -25,7 +25,6 @@ export function MissedDays() {
       getTodayStr()
     );
   });
-  const short = (date: string) => i18n.date(date, { day: 'numeric', month: 'short' });
   /** The sightings of the only missed day. */
   const waiting = () => (dates().length === 1 ? sightings.on(dates()[0] as string).length : 0);
   const title = () => {
@@ -33,11 +32,11 @@ export function MissedDays() {
     if (!waiting()) return i18n.plural(t().title, dates().length);
     return first === addDays(getTodayStr(), -1)
       ? t().yesterday
-      : i18n.format(t().noCode, { date: short(first) });
+      : i18n.format(t().noCode, { date: i18n.short(first) });
   };
   const text = () => {
     if (waiting()) return i18n.plural(t().sightings, waiting());
-    const all = dates().map(short);
+    const all = dates().map(i18n.short);
     // One more date takes no more room than "and 1 more"
     if (all.length <= NAMED + 1) return i18n.list(all);
     const others = i18n.format(t().others, { n: all.length - NAMED });

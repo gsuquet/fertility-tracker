@@ -44,8 +44,7 @@
       },
       "correctness": {
         "noUnusedVariables": "error",
-        "noUnusedImports": "error",
-        "useExhaustiveDependencies": "error"
+        "noUnusedImports": "error"
       }
     }
   },
@@ -86,24 +85,6 @@
         "rules": {
           "style": {
             "noNonNullAssertion": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "src/styles/views/calendar.css",
-        "src/styles/views/chart.css",
-        "src/styles/views/cycle-picker.css",
-        "src/styles/views/header.css",
-        "src/styles/views/modals.css",
-        "src/styles/views/print.css",
-        "src/styles/views/today.css"
-      ],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noImportantStyles": "off"
           }
         }
       }

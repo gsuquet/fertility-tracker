@@ -23,7 +23,6 @@ export function DayCard(props: { day: DayView }) {
   /** Sightings that wait for the code of the day. */
   const waits = () => seen().length > 0 && !(props.day.obs && hasObservationCode(props.day.obs));
   const isToday = () => props.day.date === getTodayStr();
-  const short = (date: string) => i18n.date(date, { day: 'numeric', month: 'short' });
   const name = () =>
     stampName(i18n.dict(), props.day.kind, {
       peak: peakMark(props.day),
@@ -35,7 +34,7 @@ export function DayCard(props: { day: DayView }) {
     if (props.day.phase === 'unusual') return i18n.format(t().unusual, { stamp });
     const { count, countsFrom } = props.day;
     if (!countsFrom) return stamp;
-    return i18n.format(t().countsFrom, { n: count as number, date: short(countsFrom) });
+    return i18n.format(t().countsFrom, { n: count as number, date: i18n.short(countsFrom) });
   };
 
   const extras = createMemo(() => {
@@ -81,7 +80,7 @@ export function DayCard(props: { day: DayView }) {
     const undo = data.saveObservation(copy);
     haptic('success');
     nav.showToast(
-      i18n.format(t().savedAs, { date: short(props.day.date), code: previous() as string }),
+      i18n.format(t().savedAs, { date: i18n.short(props.day.date), code: previous() as string }),
       undo
     );
   };
@@ -89,7 +88,7 @@ export function DayCard(props: { day: DayView }) {
   const addIntercourse = () => {
     const undo = data.saveObservation({ ...props.day.obs, intercourse: true });
     haptic('success');
-    nav.showToast(i18n.format(t().addedI, { date: short(props.day.date) }), undo);
+    nav.showToast(i18n.format(t().addedI, { date: i18n.short(props.day.date) }), undo);
   };
 
   return (
@@ -148,7 +147,7 @@ export function DayCard(props: { day: DayView }) {
                     >
                       {isToday()
                         ? t().logTodayButton
-                        : i18n.format(t().logDay, { date: short(props.day.date) })}
+                        : i18n.format(t().logDay, { date: i18n.short(props.day.date) })}
                     </button>
                     <button
                       type="button"

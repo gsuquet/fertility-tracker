@@ -1,4 +1,5 @@
 /** The invite routes: the messages of one invitation between the new device and an owner. */
+import { isRecord, parseJson } from '../domain/json';
 import type { RelayBucket } from './bucket';
 import {
   CREATE_ONLY,
@@ -6,11 +7,9 @@ import {
   fail,
   hasBytes,
   isId,
-  isRecord,
   noContent,
   ok,
   ownerOf,
-  parseJson,
   tokenHashOf,
 } from './common';
 

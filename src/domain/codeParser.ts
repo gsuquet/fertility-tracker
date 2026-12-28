@@ -36,50 +36,19 @@ export interface ParsedCodeResult {
  * Formats structured observation components into a clean, canonical Creighton code string.
  */
 export function formatCodeString(obs: ObservationInput): string {
-  const parts: string[] = [];
-
-  // 1. Bleeding
-  if (obs.bleeding) {
-    parts.push(obs.bleeding);
-  }
-
-  // 2. Mucus stretch + Modifiers (e.g. 10KL or 2W or 0)
-  let mucusToken = '';
-  if (obs.stretch) {
-    mucusToken = obs.stretch;
-    if (obs.modifiers && obs.modifiers.length > 0) {
-      mucusToken += obs.modifiers.join('');
-    }
-  } else if (obs.modifiers && obs.modifiers.length > 0) {
-    mucusToken = obs.modifiers.join('');
-  }
-
-  // 3. Frequency (e.g. X1, X2, X3, AD) - concatenated directly to mucus token if present
-  if (obs.frequency) {
-    if (mucusToken) {
-      mucusToken += obs.frequency;
-    } else {
-      parts.push(obs.frequency);
-    }
-  }
-
-  if (mucusToken) {
+  const mucus = `${obs.stretch ?? ''}${obs.modifiers?.join('') ?? ''}`;
+  // The frequency follows the mucus code without a space: 10KLX3
+  const observed = `${mucus}${obs.frequency ?? ''}`;
+  return [
+    obs.bleeding,
     // A lone appearance code that is also a bleeding code (B, L) gets a dash,
     // so that the parser does not read it as bleeding.
-    parts.push(isCodeIn(BLEEDING_CODES, mucusToken) ? `-${mucusToken}` : mucusToken);
-  }
-
-  // 4. Intercourse marker ('I')
-  if (obs.intercourse) {
-    parts.push('I');
-  }
-
-  // 5. Symptoms (AP, RAP, LAP), each as its own token
-  if (obs.symptoms) {
-    parts.push(...obs.symptoms);
-  }
-
-  return parts.join(' ').trim();
+    isCodeIn(BLEEDING_CODES, observed) ? `-${observed}` : observed,
+    obs.intercourse && 'I',
+    ...(obs.symptoms ?? []),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**

@@ -1,11 +1,14 @@
 /** A new vault for this device, and the vault store of the sync engine. */
 import type { KnownVault, VaultStore } from '../domain/sync/engine';
 import type { VaultDay } from '../domain/sync/vaultContent';
-import { randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
+import { importAesKey } from '../domain/vault/aesGcm';
+import { digestOf, newId, randomBytes } from '../domain/vault/bytes';
 import { openName, sealName } from '../domain/vault/deviceName';
 import {
+  ECDH,
   earlierKeyContext,
   importEcdhPublicKey,
+  rawPublicKey,
   unwrapKey,
   unwrapWithKey,
   wrapKey,
@@ -47,14 +50,7 @@ export class VaultError extends Error {
   }
 }
 
-const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;
-const newId = (bytes: number) => toBase64Url(randomBytes(bytes));
-const digestOf = async (text: string) => toBase64Url(await sha256(utf8(text)));
-const rawPublicKey = async (key: CryptoKey) =>
-  toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
 const pkcs8 = async (key: CryptoKey) => new Uint8Array(await crypto.subtle.exportKey('pkcs8', key));
-const importDataKey = (raw: Uint8Array<ArrayBuffer>) =>
-  crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 
 const contextOf = (
   vaultId: string,
@@ -98,7 +94,7 @@ export async function createVault(
     earlierKeys: [],
     recoveryBlob: await recovery.sealBlob(signingPublicKey, 1),
     days: [],
-    dataKey: await importDataKey(rawDataKey),
+    dataKey: await importAesKey(rawDataKey),
     signingKey: signing.privateKey,
   });
 
@@ -127,10 +123,10 @@ export async function createVault(
   return { record, recoveryCode: recovery.code };
 }
 
-/** The last vault that the device read or wrote, with the keys of the device. */
 /** The part of the key store that a session uses. */
 export type RecordSaver = Pick<KeyStore, 'save'>;
 
+/** The last vault that the device read or wrote, with the keys of the device. */
 export interface VaultSession {
   record: DeviceRecord;
   header: VaultHeader;
@@ -181,7 +177,7 @@ async function readSession(
     contextOf(record.vaultId, entry.id, opened.header.keyId, 'data')
   );
   if (!rawDataKey) throw new VaultError('keys');
-  const dataKey = await importDataKey(rawDataKey);
+  const dataKey = await importAesKey(rawDataKey);
   const days = await decryptVaultDays(opened, dataKey);
   if (!days) throw new VaultError('content');
   const next: DeviceRecord = {
@@ -245,7 +241,7 @@ async function wrapEntry(
     tokenHash,
     dataKey: await wrapKey(raw.dataKey, publicKey, context('data')),
   };
-  if (name) entry.name = await sealName(name, await importDataKey(raw.dataKey), context('name'));
+  if (name) entry.name = await sealName(name, await importAesKey(raw.dataKey), context('name'));
   if (member.role === 'owner') {
     entry.signingKey = await wrapKey(raw.signingKey, publicKey, context('signing'));
     if (raw.lookup) entry.lookup = await wrapKey(raw.lookup, publicKey, context('lookup'));
@@ -305,7 +301,7 @@ export async function writeRekeyed(
   const { vaultId } = record;
   const keyId = newId(8);
   const rawDataKey = randomBytes(32);
-  const dataKey = await importDataKey(rawDataKey);
+  const dataKey = await importAesKey(rawDataKey);
   const earlierKeys = [
     ...(await Promise.all(
       header.earlierKeys.map(async earlier => {
@@ -381,25 +377,32 @@ export async function writeRekeyed(
     dataKey,
     signingKey,
   });
-  const result = await relay.putVault(vaultId, record.token, text, session.etag);
-  if (!result.ok && result.status === 412) return null;
-  if (!result.ok) throw new VaultError('relay', result);
-  const next: DeviceRecord = {
-    ...record,
-    trustedSigningKey: signingPublicKey,
-    last: { counter, digest: await digestOf(text) },
-  };
-  await keyStore.save(next);
-  const written = readVaultObject(text) as { header: VaultHeader };
-  return {
-    record: next,
-    header: written.header,
-    etag: result.etag as string,
-    days: session.days,
+  return putSession(relay, keyStore, session, text, {
+    record: { ...record, trustedSigningKey: signingPublicKey },
     rawDataKey,
     dataKey,
-    entry: written.header.keyring.find(member => member.id === record.memberId) as Member,
-  };
+  });
+}
+
+/** Writes the sealed text and saves the record. Null when the vault changed (`412`). */
+async function putSession(
+  relay: RelayClient,
+  keyStore: RecordSaver,
+  session: VaultSession,
+  text: string,
+  change: Partial<VaultSession>
+): Promise<VaultSession | null> {
+  const { vaultId, token, memberId } = session.record;
+  const result = await relay.putVault(vaultId, token, text, session.etag);
+  if (!result.ok && result.status === 412) return null;
+  if (!result.ok) throw new VaultError('relay', result);
+  const { header } = readVaultObject(text) as { header: VaultHeader };
+  const next = { ...session, ...change, header, etag: result.etag as string };
+  const last = { counter: header.counter, digest: await digestOf(text) };
+  const record: DeviceRecord = { ...next.record, last };
+  await keyStore.save(record);
+  const entry = header.keyring.find(member => member.id === memberId) as Member;
+  return { ...next, record, entry };
 }
 
 /** Writes the next vault with the days and the keyring. Null when the vault changed (`412`). */
@@ -418,17 +421,7 @@ export async function writeSession(
   };
   const days = change.days ?? session.days;
   const text = await sealVault({ ...header, days, dataKey: session.dataKey, signingKey });
-  const { record } = session;
-  const result = await relay.putVault(record.vaultId, record.token, text, session.etag);
-  if (!result.ok && result.status === 412) return null;
-  if (!result.ok) throw new VaultError('relay', result);
-  const next: DeviceRecord = {
-    ...record,
-    last: { counter: header.counter, digest: await digestOf(text) },
-  };
-  await keyStore.save(next);
-  const written = readVaultObject(text) as { header: VaultHeader };
-  return { ...session, record: next, header: written.header, etag: result.etag as string, days };
+  return putSession(relay, keyStore, session, text, { days });
 }
 
 /**

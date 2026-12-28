@@ -1,8 +1,8 @@
 import type { JSX } from '@solidjs/web';
 import { Show, createSignal } from 'solid-js';
-import { BACKUP_REMINDER_DAYS, isBackupDue } from '../../domain/backupReminder';
+import { BACKUP_REMINDER_DAYS } from '../../domain/backupReminder';
 import { getTodayStr } from '../../utils/dateUtils';
-import { downloadBackupFile } from '../../utils/exportUtils';
+import { downloadBlob } from '../../utils/exportUtils';
 import { Confirm } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { useUpdateReady, useInstallMode } from '../state/device';
@@ -20,14 +20,11 @@ function Notice(props: { role: 'alert' | 'note'; text: string; children: JSX.Ele
   );
 }
 
-function downloadRecovery(text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `fertility-tracker-data-recovery-${getTodayStr()}.txt`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const downloadRecovery = (text: string) =>
+  downloadBlob(
+    new Blob([text], { type: 'text/plain' }),
+    `fertility-tracker-data-recovery-${getTodayStr()}.txt`
+  );
 
 function Recovery(props: { text: string }) {
   const { i18n, data } = useApp();
@@ -55,7 +52,6 @@ function Recovery(props: { text: string }) {
           title={t().deleteTitle}
           body={t().deleteBody}
           ok={t().deleteCopy}
-          cancel={i18n.dict().app.cancel}
           danger
           onOk={() => data.dismissRecovery()}
           onCancel={() => setAsking(false)}
@@ -111,23 +107,8 @@ export function Notices() {
   const { i18n, data } = useApp();
   const t = () => i18n.dict().notices;
   const updateReady = useUpdateReady();
-  const backUp = () => {
-    downloadBackupFile(data.exportDataJson());
-    data.markBackedUp();
-  };
-  const backupDue = () =>
-    isBackupDue(
-      {
-        lastBackupDate: data.lastBackupDate(),
-        lastSyncDate: data.lastSyncDate(),
-        reminderStart: data.backupReminderStart(),
-        snoozedUntil: data.backupSnoozedUntil(),
-      },
-      data.observations(),
-      getTodayStr()
-    );
   const backUpButton = () => (
-    <button type="button" class="button-primary" onClick={backUp}>
+    <button type="button" class="button-primary" onClick={() => data.backUp()}>
       {t().backUpNow}
     </button>
   );
@@ -139,7 +120,7 @@ export function Notices() {
           {backUpButton()}
         </Notice>
       </Show>
-      <Show when={!data.saveFailed() && backupDue()}>
+      <Show when={!data.saveFailed() && data.backupDue()}>
         <Notice
           role="note"
           text={

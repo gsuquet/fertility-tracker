@@ -1,5 +1,5 @@
-import { readStorage, writeStorage } from './storage';
 import { STORAGE_HAPTICS_OFF_KEY } from './storageKeys';
+import { storedChoice } from './storedChoice';
 
 /** The kind of a vibration: `light` for a tap, `success` for a save. */
 export type HapticKind = 'light' | 'success';
@@ -12,27 +12,12 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 /** True when the browser has the Vibration API. Safari on iOS does not have it. */
 export const isHapticsSupported = (): boolean => typeof navigator.vibrate === 'function';
 
-// The on/off choice. It is in memory too, for a browser that cannot save it.
-let memoryOff: boolean | null = null;
-const listeners = new Set<() => void>();
+const off = storedChoice(STORAGE_HAPTICS_OFF_KEY);
 
 /** True while the user has the vibrations on. They are on by default. */
-export const isHapticsEnabled = () =>
-  !(memoryOff ?? readStorage(STORAGE_HAPTICS_OFF_KEY) === 'true');
-
-/** Calls the listener when the vibrations are turned on or off. Returns the unsubscribe. */
-export const subscribeToHaptics = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-/** Turns the vibrations on or off. They are on by default. */
-export const setHapticsEnabled = (on: boolean): void => {
-  memoryOff = writeStorage(STORAGE_HAPTICS_OFF_KEY, String(!on)) ? null : !on;
-  for (const listener of listeners) listener();
-};
+export const isHapticsEnabled = () => !off.get();
+export const setHapticsEnabled = (on: boolean): void => off.set(!on);
+export const subscribeToHaptics = off.subscribe;
 
 /**
  * Gives a short vibration. Does nothing without the Vibration API, when the user turned the

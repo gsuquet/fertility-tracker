@@ -120,4 +120,24 @@ describe('appLock', () => {
     expect(changed({ iv: 'AAAA' })).toBeNull();
     expect(changed({ key: '*' })).toBeNull();
   });
+
+  it('opens nothing when the browser cannot make the key', async () => {
+    const { record } = await createLock(PASSCODE);
+    const raw = (await unlockBytes(record, PASSCODE)) as Uint8Array<ArrayBuffer>;
+    const secret = randomBytes(32).buffer;
+    const salt = toBase64Url(randomBytes(32));
+    const withKey = await withPasskey(record, raw, { id: 'AAAA', salt, secret });
+    const deriveKey = vi.spyOn(crypto.subtle, 'deriveKey').mockRejectedValue(new Error('no'));
+    expect(await unlock(record, PASSCODE)).toBeNull();
+    expect(await unlockBytes(record, PASSCODE)).toBeNull();
+    expect(await unlockWithPasskey(withKey, secret)).toBeNull();
+    deriveKey.mockRestore();
+    const importKey = crypto.subtle.importKey.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle, 'importKey').mockImplementation(((...args: unknown[]) =>
+      args[2] === 'AES-GCM'
+        ? Promise.reject(new Error('no'))
+        : importKey(...(args as Parameters<typeof importKey>))) as typeof importKey);
+    expect(await unlockWithPasskey(withKey, secret)).toBeNull();
+    vi.restoreAllMocks();
+  });
 });

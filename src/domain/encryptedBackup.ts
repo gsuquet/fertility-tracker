@@ -5,6 +5,7 @@
  * days the user recorded. Only WebCrypto and CompressionStream: no cryptography library.
  */
 
+import { isRecord, parseJson } from './json';
 import { compressAndPad, unpadAndDecompress } from './vault/paddedGzip';
 
 /** The shortest password that **Back up with a password** accepts. */
@@ -92,17 +93,9 @@ export async function encryptBackup(text: string, password: string): Promise<str
   });
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** Reads the fields of an encrypted backup file. Null when the text is not one. */
 export function parseEncryptedBackup(text: string): EncryptedBackup | null {
-  let file: unknown;
-  try {
-    file = JSON.parse(text);
-  } catch {
-    return null;
-  }
+  const file = parseJson(text);
   if (!isRecord(file) || file.encryptedBackup !== FORMAT_VERSION) return null;
   const { kdf, cipher } = file;
   if (!isRecord(kdf) || kdf.name !== 'PBKDF2' || kdf.hash !== 'SHA-256') return null;

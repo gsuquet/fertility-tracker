@@ -68,11 +68,8 @@
     --phase-none-bg: #efebe3;
     --phase-none-ink: #3a4250;
 
-    --radius-sm: 10px;
-    --radius-md: 12px;
     --radius-lg: 16px;
     --radius-xl: 20px;
-    --target: 44px;
     --shadow-float: 0 6px 18px rgba(26, 34, 48, 0.25);
   }
 

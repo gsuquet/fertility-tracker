@@ -12,6 +12,7 @@ import { Icon } from '../components/Icon';
 import { Stamp } from '../components/Stamp';
 import type { DayView } from '../model/day';
 import { dayView } from '../model/day';
+import { phaseText } from '../i18n/labels';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
 import { MucusReminder } from './MucusReminder';
@@ -23,16 +24,6 @@ import './catchUp.css';
 const WEEK = 7;
 const weekFrom = (start: string) => Array.from({ length: WEEK }, (_, i) => addDays(start, i));
 
-function usePhase() {
-  const { i18n } = useApp();
-  return (day: DayView) => {
-    const { phases } = i18n.dict().today;
-    return day.phase === 'count'
-      ? i18n.format(phases.count, { n: day.count as number })
-      : phases[day.phase];
-  };
-}
-
 /** Seven days with their stamps, around the day in question. */
 function Week(props: {
   days: DayView[];
@@ -41,7 +32,6 @@ function Week(props: {
   onOpen: (date: string) => void;
 }) {
   const { i18n } = useApp();
-  const phase = usePhase();
   return (
     <div class="catch-week">
       <For each={props.days} keyed={day => day.date}>
@@ -53,7 +43,7 @@ function Week(props: {
             aria-current={props.current === day().date ? 'date' : undefined}
             aria-label={i18n.format(i18n.dict().calendar.cell, {
               date: i18n.date(day().date, { weekday: 'long', day: 'numeric', month: 'long' }),
-              phase: phase(day()),
+              phase: phaseText(i18n, day()),
             })}
             onClick={() => props.onOpen(day().date)}
           >
@@ -79,7 +69,6 @@ function Step(props: {
   const { i18n, data, lock, sightings } = useApp();
   const t = () => i18n.dict().catchUp;
   const form = createLogForm(() => props.date, data);
-  const phase = usePhase();
   const [startError, setStartError] = createSignal(false);
   const [describes, setDescribes] = createSignal(false);
   const ready = () => hasObservationCode(form.fields()) && !form.missingStretch();
@@ -266,7 +255,10 @@ function Step(props: {
           aria-live="polite"
         >
           {ready()
-            ? i18n.format(t().willShow, { code: form.code(), phase: phase(form.preview()) })
+            ? i18n.format(t().willShow, {
+                code: form.code(),
+                phase: phaseText(i18n, form.preview()),
+              })
             : form.missingStretch()
               ? i18n.dict().log.stretchNeeded
               : t().pick}
@@ -355,7 +347,7 @@ export function CatchUpSheet(props: { dates: string[] }) {
                   <div class="catch-peak">
                     <strong>
                       {i18n.format(t().peakConfirmed, {
-                        date: i18n.date(date(), { day: 'numeric', month: 'short' }),
+                        date: i18n.short(date()),
                       })}
                     </strong>
                     <span>{t().peakWhy}</span>

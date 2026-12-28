@@ -326,7 +326,6 @@ function Dialogs(props: { panel: Panel }) {
           title={s().deleteSharedTitle}
           body={s().deleteSharedMessage}
           ok={s().deleteSharedConfirm}
-          cancel={i18n.dict().app.cancel}
           danger
           onOk={() => void p.deleteShared()}
           onCancel={close}
@@ -337,7 +336,6 @@ function Dialogs(props: { panel: Panel }) {
           title={reading() ? s().stopViewingTitle : s().turnOffTitle}
           body={reading() ? s().stopViewingMessage : s().turnOffMessage}
           ok={reading() ? s().stopViewing : s().turnOffConfirm}
-          cancel={i18n.dict().app.cancel}
           danger
           onOk={() => void p.turnOff()}
           onCancel={close}
@@ -363,7 +361,6 @@ function Dialogs(props: { panel: Panel }) {
             title={i18n.format(s().removeTitle, { name: nameOf(s(), open().remove) })}
             body={open().remove.role === 'owner' ? s().removeOwnerMessage : s().removeMessage}
             ok={s().deviceRemove}
-            cancel={i18n.dict().app.cancel}
             danger
             onOk={() => {
               close();
