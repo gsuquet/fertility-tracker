@@ -29,6 +29,7 @@ export const en = {
     previous: 'Previous day',
     next: 'Next day',
     jump: 'Today',
+    backToToday: 'back to today',
     cycle: 'Cycle {n}',
     day: 'Day {n}',
     noCycle: 'No cycle yet',
@@ -621,6 +622,7 @@ export const en = {
     whatsNew: 'What is new',
     goodToKnow: 'Good to know',
     releaseNotes: [
+      'On a phone, the date and the buttons at the top float over the page too. The date turns blue on a past day, and a tap on it goes back to today',
       'On a phone, the menu floats over the page as a rounded bar',
       'The menu has larger labels and a clearer mark on the current page. With a large text size, or on a past day, all its buttons stay on the screen',
       'A warning when the parts of a code contradict each other, for example 0KX1. You can still save the code',

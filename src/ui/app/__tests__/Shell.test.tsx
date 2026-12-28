@@ -20,9 +20,9 @@ describe('Shell', () => {
     await userEvent.click(next);
     expect(app.nav.selected()).toBe(addDays(today, -1));
 
-    const title = screen.getByRole('heading', { level: 1 });
-    await userEvent.click(title.querySelector('button') as HTMLButtonElement);
+    await userEvent.click(header.getByRole('button', { name: /, back to today$/ }));
     expect(app.nav.selected()).toBe(today);
+    expect(header.queryByRole('button', { name: /back to today/ })).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Previous day' }));
     await userEvent.click(header.getByRole('button', { name: 'Today' }));

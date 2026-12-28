@@ -1,6 +1,7 @@
 const PATHS = {
   left: 'M15 6l-6 6l6 6',
   right: 'M9 6l6 6l-6 6',
+  return: 'M9 14l-5-5l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   plus: 'M12 5v14M5 12h14',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1l1-4z',
   close: 'M6 6l12 12M18 6l-12 12',
