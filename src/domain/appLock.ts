@@ -114,8 +114,12 @@ export async function unlockBytes(
   record: LockRecord,
   passcode: string
 ): Promise<Uint8Array<ArrayBuffer> | null> {
-  const wrapping = await derivePasswordKey(passcode, utf8(record.salt), record.iterations);
-  return openBytes(wrapping, { iv: record.iv, data: record.key }, wrapData(record));
+  try {
+    const wrapping = await derivePasswordKey(passcode, utf8(record.salt), record.iterations);
+    return await openBytes(wrapping, { iv: record.iv, data: record.key }, wrapData(record));
+  } catch {
+    return null;
+  }
 }
 
 const passkeyData = (id: string) => utf8(`fertility-tracker-lock-passkey:${FORMAT}:${id}`);
@@ -143,9 +147,13 @@ export async function unlockWithPasskey(
   const { passkey } = record;
   if (!passkey) return null;
   const { id, iv, key } = passkey;
-  const wrapping = await passkeyWrapping(secret, id);
-  const raw = await openBytes(wrapping, { iv, data: key }, passkeyData(id));
-  return raw && importAesKey(raw);
+  try {
+    const wrapping = await passkeyWrapping(secret, id);
+    const raw = await openBytes(wrapping, { iv, data: key }, passkeyData(id));
+    return raw && (await importAesKey(raw));
+  } catch {
+    return null;
+  }
 }
 
 /** The lock record without its passkey. */

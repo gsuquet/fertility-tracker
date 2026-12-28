@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import { Show, createSignal } from 'solid-js';
 import { getTodayStr } from '../../utils/dateUtils';
 import { eraseDevice } from '../../utils/eraseDevice';
@@ -17,6 +18,7 @@ import { DevicesPage, PartnerPage } from '../sync/SyncPage';
 import { ScopeDialog } from './scopeDialog';
 import { Group, Row, Toggle, useAgo } from './rows';
 import { useLayer } from '../state/history';
+import type { SettingsPage } from '../state/nav';
 import './settings.css';
 
 function Status() {
@@ -221,7 +223,7 @@ function Layer(props: { close: () => void }) {
   return null;
 }
 
-const PAGES = {
+const PAGES: Record<SettingsPage, (props: object) => JSX.Element> = {
   home: Home,
   backup: BackupPage,
   restore: RestorePage,
@@ -236,12 +238,11 @@ const PAGES = {
   about: AboutPage,
   lock: LockPage,
 };
-type SettingsPage = keyof typeof PAGES;
 
 /** The settings, as a page that replaces the tab, with a page for each group of choices. */
-export function Settings(props: { page: string }) {
+export function Settings(props: { page: SettingsPage }) {
   const page = () => {
-    const Page = PAGES[props.page as SettingsPage];
+    const Page = PAGES[props.page];
     return <Page />;
   };
   const { nav } = useApp();

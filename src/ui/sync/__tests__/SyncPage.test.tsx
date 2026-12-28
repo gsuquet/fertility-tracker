@@ -17,6 +17,7 @@ import {
 } from '../../../utils/storageKeys';
 import { STORAGE_BLOCKED } from '../../../utils/syncFailure';
 import { Shell } from '../../app/Shell';
+import type { SettingsPage } from '../../state/nav';
 import { renderWithApp } from '../../test/render';
 import { lastSyncText, nameOf } from '../SyncPage';
 import { click, until } from '../../../test/actions';
@@ -37,7 +38,7 @@ const owner = async () => {
   const made = await createVault(harness.relay, keyStore, 'Phone');
   return { ...harness, keyStore, record: made.record, code: made.recoveryCode };
 };
-const open = (page: string, relay: RelayClient, keyStore: KeyStore) => {
+const open = (page: SettingsPage, relay: RelayClient, keyStore: KeyStore) => {
   const view = renderWithApp(() => <Shell />, {}, loadOf(relay, keyStore));
   view.app.nav.openSettings(page);
   flush();

@@ -1,10 +1,13 @@
 import { createSignal, untrack } from 'solid-js';
+import type { Dictionary } from '../i18n/i18n';
 import { runViewTransition } from './transition';
 import type { Observation } from '../../types/crms';
 import { getTodayStr } from '../../utils/dateUtils';
 
 export type Tab = 'today' | 'chart' | 'calendar' | 'insights';
 export const TABS: readonly Tab[] = ['today', 'chart', 'calendar', 'insights'];
+
+export type SettingsPage = 'home' | keyof Dictionary['settings']['pages'];
 
 /** The page of a hash such as `#chart`. `#analytics` is the name of 1.x. Else Today. */
 export const parseTabHash = (hash: string): Tab =>
@@ -29,7 +32,7 @@ export function createNav() {
   const [sighting, setSighting] = createSignal<{ date: string; id: number | null } | null>(null);
   const [catchUp, setCatchUp] = createSignal<string[] | null>(null);
   const [guide, setGuide] = createSignal<GuideKey | null>(null);
-  const [settings, setSettings] = createSignal<string | null>(null);
+  const [settings, setSettings] = createSignal<SettingsPage | null>(null);
   const [toast, setToast] = createSignal<Toast | null>(null);
   const [launched, setLaunched] = createSignal<{ text: string } | null>(null);
   return {
@@ -74,7 +77,7 @@ export function createNav() {
     closeCatchUp: () => setCatchUp(null),
     openGuide: (key: GuideKey) => setGuide(key),
     closeGuide: () => setGuide(null),
-    openSettings: (page = 'home') => setSettings(page),
+    openSettings: (page: SettingsPage = 'home') => setSettings(page),
     closeSettings: () => setSettings(null),
     showToast: (text: string, undo?: () => void) => setToast({ text, undo }),
     hideToast: () => setToast(null),
