@@ -145,15 +145,22 @@ for (const [language, texts] of Object.entries({ en, fr })) {
   });
 }
 
-test('Keeps the header on one row at 320 px, on a past day in French', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await openApp(page, { [STORAGE_LANGUAGE_KEY]: 'fr' }, fr);
-  await page.getByRole('button', { name: fr.today.previous }).click();
-  const tops = await page
-    .locator('.header-pill')
-    .evaluateAll(pills => pills.map(pill => pill.getBoundingClientRect().top));
-  expect(tops).toEqual([8, 8]);
-});
+for (const width of [320, 360]) {
+  test(`At ${width} px, the header stays on one row with the widest French date`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await openApp(page, { [STORAGE_LANGUAGE_KEY]: 'fr' }, fr);
+    await page.clock.setFixedTime(new Date('2026-10-01T12:00:00Z'));
+    await page.reload();
+    await page.getByRole('button', { name: fr.today.previous }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('mer. 30 sept.');
+    const tops = await page
+      .locator('.header-pill')
+      .evaluateAll(pills => pills.map(pill => pill.getBoundingClientRect().top));
+    expect(tops).toEqual([8, 8]);
+  });
+}
 
 const browserTextSize = { default: '100%', doubled: '200%' };
 

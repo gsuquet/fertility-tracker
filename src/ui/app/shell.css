@@ -226,8 +226,8 @@
     }
   }
   @media (max-width: 389px) {
-    .date-nav .icon-button {
-      width: 38px;
+    .header-pill .icon-button {
+      width: 36px;
     }
   }
   /* On a narrow phone, a smaller date, logo and buttons keep the header on one row. */
@@ -237,8 +237,8 @@
       height: 26px;
       margin-left: 6px;
     }
-    .header-actions .icon-button {
-      width: 38px;
+    .date-nav .icon-button {
+      width: 32px;
     }
     .date-title button {
       min-width: 88px;
