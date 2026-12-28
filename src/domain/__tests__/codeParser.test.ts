@@ -252,4 +252,14 @@ describe('parseCodeString codes without a space', () => {
   ])('gives the parts of %s that it does not read', (typed, unread) => {
     expect(parseCodeString(typed).unread).toEqual(unread);
   });
+
+  it.each([
+    ['0 ad', '0AD'],
+    ['2wx2', '2WX2'],
+    ['10klx3 i ap', '10KLX3 I AP'],
+    ['10kl x3 i ap', '10KLX3 I AP'],
+    ['h i', 'H I'],
+  ])('writes the typed code %s as %s', (typed, code) => {
+    expect(parseCodeString(typed).formattedCode).toBe(code);
+  });
 });

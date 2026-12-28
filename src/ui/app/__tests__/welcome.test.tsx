@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@solidjs/testing-library';
+import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import * as runner from '../../../sync/syncRunner';
 import { createMemoryKeyStore, createRelayHarness } from '../../../test/relayHarness';
@@ -7,6 +7,7 @@ import { STORAGE_HAS_SEEN_WELCOME_KEY } from '../../../utils/storageKeys';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { Welcome } from '../Welcome';
+import { click } from '../../../test/actions';
 
 const noRecord = async () => ({
   relay: createRelayHarness().relay,
@@ -14,10 +15,6 @@ const noRecord = async () => ({
   runner,
 });
 const never = () => new Promise<never>(() => undefined);
-const click = (name: string) => {
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
-  flush();
-};
 const open = (load: typeof noRecord | typeof never = never) =>
   renderWithApp(() => <Welcome />, {}, load, true);
 

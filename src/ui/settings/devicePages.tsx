@@ -4,9 +4,8 @@ import { disableBadge, enableBadge, needsNotificationPermission } from '../../pw
 import { promptInstall } from '../../pwa/installPrompt';
 import { applyUpdate, checkForUpdate } from '../../pwa/registerServiceWorker';
 import type { UpdateCheckResult } from '../../pwa/registerServiceWorker';
-import { downloadBackupFile } from '../../utils/exportUtils';
 import { useApp } from '../app/context';
-import { setShortcutsOn, shortcutsOn, useBadgeOn, useUpdateReady } from '../state/device';
+import { setShortcutsOn, useBadgeOn, useShortcutsOn, useUpdateReady } from '../state/device';
 import type { InstallMode } from '../../pwa/installPrompt';
 import { Toggle } from './rows';
 
@@ -34,8 +33,7 @@ export function InstallPage() {
             type="button"
             class="button-primary"
             onClick={() => {
-              downloadBackupFile(data.exportDataJson());
-              data.markBackedUp();
+              data.backUp();
               setDone(true);
             }}
           >
@@ -56,15 +54,11 @@ export function InstallPage() {
 export function ShortcutsPage() {
   const { i18n } = useApp();
   const t = () => i18n.dict().settings.shortcuts;
+  const on = useShortcutsOn();
   return (
     <>
       <div class="card settings-panel">
-        <Toggle
-          label={t().enable}
-          hint={t().enableHint}
-          checked={shortcutsOn()}
-          onChange={on => setShortcutsOn(on)}
-        />
+        <Toggle label={t().enable} hint={t().enableHint} checked={on()} onChange={setShortcutsOn} />
       </div>
       <table class="card settings-table">
         <thead>
@@ -209,8 +203,7 @@ export function UpdateCheck() {
     setResult(await checkForUpdate());
   };
   const backUp = () => {
-    downloadBackupFile(data.exportDataJson());
-    data.markBackedUp();
+    data.backUp();
     setBackedUp(true);
   };
   return (

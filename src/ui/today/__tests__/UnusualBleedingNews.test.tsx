@@ -1,18 +1,15 @@
-import { fireEvent, screen } from '@solidjs/testing-library';
+import { screen } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import { STORAGE_UNUSUAL_NEWS_SEEN_KEY } from '../../../utils/storageKeys';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { Today } from '../Today';
+import { click } from '../../../test/actions';
 
 const ago = (n: number) => addDays(getTodayStr(), -n);
 const title = 'The count after unusual bleeding';
 const seen = () => localStorage.getItem(STORAGE_UNUSUAL_NEWS_SEEN_KEY);
-const click = (name: string) => {
-  fireEvent.click(screen.getByRole('button', { name }));
-  flush();
-};
 const open = () => renderWithApp(() => <Today />).app;
 const storeUnusual = () =>
   storeObservations([

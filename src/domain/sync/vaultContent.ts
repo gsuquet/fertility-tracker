@@ -3,6 +3,7 @@
  * tombstone, its clock and the manual Peak Day with its own clock. The content comes from other
  * devices, so `parseVaultDays()` checks each field.
  */
+import { isRecord } from '../json';
 import {
   BLEEDING_CODES,
   FREQUENCY_CODES,
@@ -33,9 +34,6 @@ export interface VaultDay {
 
 const MAX_MEMBER_LENGTH = 64;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;

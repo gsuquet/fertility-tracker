@@ -6,11 +6,13 @@ import { useApp } from '../app/context';
 import { Confirm, Dialog } from '../components/Dialog';
 import { Stamp } from '../components/Stamp';
 import { stampName } from '../components/stamp';
+import { phaseText } from '../i18n/labels';
 import { guideKeyOf } from '../model/day';
+import { Toggle } from '../settings/rows';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
 import { MucusReminder } from './MucusReminder';
-import { ChipGroup, CodeWarning, StretchNeeded, pressed } from './chips';
+import { ChipGroup, CodeWarning, StretchNeeded } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 
@@ -22,7 +24,6 @@ export function LogSheet(props: { date: string }) {
   const [asking, setAsking] = createSignal<'delete' | 'discard' | null>(null);
   const [startError, setStartError] = createSignal(false);
   const long = () => i18n.date(props.date, { weekday: 'short', day: 'numeric', month: 'short' });
-  const short = () => i18n.date(props.date, { day: 'numeric', month: 'short' });
   const preview = () => form.preview();
   const previewKind = () => (form.missingStretch() ? 'empty' : preview().kind);
 
@@ -42,7 +43,7 @@ export function LogSheet(props: { date: string }) {
     haptic('success');
     nav.closeLog();
     nav.select(props.date);
-    nav.showToast(i18n.format(t().saved, { date: short() }), () => {
+    nav.showToast(i18n.format(t().saved, { date: i18n.short(props.date) }), () => {
       unsave();
       unsettle();
     });
@@ -50,7 +51,7 @@ export function LogSheet(props: { date: string }) {
   const remove = () => {
     const undo = data.deleteObservation((form.saved() as Observation).id);
     nav.closeLog();
-    nav.showToast(i18n.format(t().deleted, { date: short() }), undo);
+    nav.showToast(i18n.format(t().deleted, { date: i18n.short(props.date) }), undo);
   };
 
   onSettled(() => {
@@ -71,13 +72,6 @@ export function LogSheet(props: { date: string }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-
-  const phaseText = () => {
-    const day = preview();
-    return day.phase === 'count'
-      ? i18n.format(i18n.dict().today.phases.count, { n: day.count as number })
-      : i18n.dict().today.phases[day.phase];
-  };
 
   const decoded = () => {
     const f = form.fields();
@@ -148,7 +142,7 @@ export function LogSheet(props: { date: string }) {
                 >
                   {form.missingStretch()
                     ? t().incomplete
-                    : i18n.format(t().willShow, { phase: phaseText() })}
+                    : i18n.format(t().willShow, { phase: phaseText(i18n, preview()) })}
                 </span>
                 <span class="mono log-code">{form.code() || t().noCode}</span>
                 <span class="log-line">
@@ -252,32 +246,18 @@ export function LogSheet(props: { date: string }) {
             pick={form.frequency}
           />
           <div class="card log-switches">
-            <button
-              type="button"
-              class="switch"
-              role="switch"
-              aria-checked={pressed(form.fields().intercourse)}
-              onClick={form.intercourse}
-            >
-              <span class="switch-text">
-                {t().intercourse}
-                <small>{t().intercourseHelp}</small>
-              </span>
-              <span class="switch-track" />
-            </button>
-            <button
-              type="button"
-              class="switch"
-              role="switch"
-              aria-checked={pressed(form.fields().isManualPeak)}
-              onClick={form.peak}
-            >
-              <span class="switch-text">
-                {t().peak}
-                <small>{t().peakHelp}</small>
-              </span>
-              <span class="switch-track" />
-            </button>
+            <Toggle
+              label={t().intercourse}
+              hint={t().intercourseHelp}
+              checked={form.fields().intercourse}
+              onChange={form.intercourse}
+            />
+            <Toggle
+              label={t().peak}
+              hint={t().peakHelp}
+              checked={form.fields().isManualPeak}
+              onChange={form.peak}
+            />
           </div>
           <ChipGroup
             group="symptoms"
@@ -316,7 +296,6 @@ export function LogSheet(props: { date: string }) {
           title={t().deleteTitle}
           body={i18n.format(t().deleteBody, { date: long() })}
           ok={t().deleteOk}
-          cancel={i18n.dict().app.cancel}
           danger
           onOk={remove}
           onCancel={() => setAsking(null)}

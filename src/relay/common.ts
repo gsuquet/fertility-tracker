@@ -1,5 +1,5 @@
 /** The answers, the ids, the tokens and the owner check that the routes of the relay share. */
-import { fromBase64Url, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
+import { digestOf, fromBase64Url, toBase64Url, utf8 } from '../domain/vault/bytes';
 import { readVaultHeader } from '../domain/vault/vaultObject';
 import type { Member } from '../domain/vault/vaultObject';
 import type { RelayBucket } from './bucket';
@@ -37,17 +37,6 @@ export const noContent = () => {
   return new Response(null, { status: 204, headers });
 };
 
-export const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** True for the base64url text of exactly this number of bytes, without extra bits. */
 export const hasBytes = (value: unknown, length: number): value is string => {
   const bytes = fromBase64Url(value);
@@ -62,7 +51,7 @@ export const etagOf = (value: string) => value.replace(/^W\//, '').replaceAll('"
 
 export const tokenHashOf = async (request: Request): Promise<string | null> => {
   const match = /^Bearer (\S+)$/.exec(request.headers.get('Authorization') ?? '');
-  return match ? toBase64Url(await sha256(utf8(match[1] as string))) : null;
+  return match ? digestOf(match[1] as string) : null;
 };
 
 export const memberOf = (keyring: Member[], tokenHash: string | null) =>

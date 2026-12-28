@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal } from 'solid-js';
 import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { Icon } from '../components/Icon';
+import { PrevNext } from '../components/PrevNext';
 import { Stamp } from '../components/Stamp';
 import { stampLook } from '../components/stamp';
 import type { CycleScore, CycleSummary, Scope } from './insightsModel';
@@ -168,7 +169,6 @@ export function Insights() {
   const days = (n: number) => i18n.plural(t().days, n);
   const cycleTitle = (c: CycleSummary) =>
     i18n.format(c.isLatest ? t().cycleNow : t().cycle, { n: c.number });
-  const short = (date: string) => i18n.date(date, { day: 'numeric', month: 'short' });
 
   const sub = (all: string, one: () => string) => (chosen() ? one() : all);
   const soFar = () => (chosen()?.isLatest ? t().soFar : '');
@@ -178,32 +178,21 @@ export function Insights() {
   return (
     <div class="insights">
       <Show when={cycles().length} fallback={<p class="insights-empty">{t().empty}</p>}>
-        <div class="insights-scope">
-          <button
-            type="button"
-            class="icon-button"
-            aria-label={t().olderScope}
-            disabled={position() >= order().length - 1}
-            onClick={() => setScope(order()[position() + 1] as Scope)}
-          >
-            <Icon name="left" />
-          </button>
+        <PrevNext
+          class="insights-scope"
+          previous={t().olderScope}
+          next={t().newerScope}
+          isFirst={position() >= order().length - 1}
+          isLast={position() === 0}
+          onMove={by => setScope(order()[position() - by] as Scope)}
+        >
           <h2 aria-live="polite">
             {(() => {
               const cycle = chosen();
               return cycle ? cycleTitle(cycle) : t().all;
             })()}
           </h2>
-          <button
-            type="button"
-            class="icon-button"
-            aria-label={t().newerScope}
-            disabled={position() === 0}
-            onClick={() => setScope(order()[position() - 1] as Scope)}
-          >
-            <Icon name="right" />
-          </button>
-        </div>
+        </PrevNext>
 
         <section class="card insights-gauges">
           <Gauge
@@ -239,7 +228,7 @@ export function Insights() {
             sub={sub(t().averageDay, () => {
               const cycle = chosen();
               if (!cycle?.peakDate) return t().fromObservations;
-              const date = short(cycle.peakDate);
+              const date = i18n.short(cycle.peakDate);
               return cycle.peakOpen ? i18n.format(t().peakOpen, { date }) : date;
             })}
           />

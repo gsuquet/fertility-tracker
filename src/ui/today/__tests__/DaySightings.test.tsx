@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@solidjs/testing-library';
+import { screen } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import type { Observation } from '../../../types/crms';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
@@ -6,13 +6,10 @@ import type { Sighting } from '../../../domain/sightings';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { Today } from '../Today';
+import { click } from '../../../test/actions';
 
 const today = getTodayStr();
 const yesterday = addDays(today, -1);
-const click = (name: string | RegExp) => {
-  fireEvent.click(screen.getByRole('button', { name }));
-  flush();
-};
 type Sign = Partial<Omit<Sighting, 'id'>>;
 const clear: Sign = { stretch: '10', modifiers: ['K'] };
 const dry: Sign = { stretch: '0' };

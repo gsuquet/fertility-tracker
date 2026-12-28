@@ -13,6 +13,7 @@ import {
   handleRelay,
 } from '../handler';
 import type { RelayEnv } from '../handler';
+import { refused } from '../../test/refused';
 
 const ORIGIN = `https://${DEFAULT_RELAY_HOST}`;
 const OWNER = 'owner-token';
@@ -61,11 +62,6 @@ const setup = () => {
   return { bucket, objects, env, send };
 };
 
-const errorOf = async (response: Response) => ({
-  status: response.status,
-  ...((await response.json()) as { error?: string }),
-});
-
 /** Makes a vault in the bucket, and gives its id and ETag. */
 const created = async (send: ReturnType<typeof setup>['send']) => {
   const vaultId = newId();
@@ -83,37 +79,25 @@ describe('relay: all routes', () => {
   it('refuses a different host, and answers 503 without the bucket', async () => {
     const { send, env } = setup();
     const other = await send('/api/vaults/x', {}, 'https://fertility-tracker.pages.dev');
-    expect(await errorOf(other)).toEqual({ status: 403, error: 'host' });
+    await refused(other, 403, 'host');
     expect(other.headers.get('Cache-Control')).toBe('no-store');
     expect(other.headers.get('Content-Type')).toBe('application/json');
     env.RELAY_HOST = 'localhost';
     expect((await send('/api/recovery/x', {}, 'http://localhost:8788')).status).toBe(400);
     env.VAULTS = undefined;
-    expect(await errorOf(await send('/api/vaults/x', {}, 'http://localhost:8788'))).toEqual({
-      status: 503,
-      error: 'unavailable',
-    });
+    await refused(await send('/api/vaults/x', {}, 'http://localhost:8788'), 503, 'unavailable');
   });
 
   it('answers 404 for an unknown path, 405 for a wrong method and 400 for a wrong id', async () => {
     const { send } = setup();
     for (const path of ['/api/', '/api/other/x', '/api/vaults', '/api/vaults/a/b', '/index.html'])
-      expect(await errorOf(await send(path))).toEqual({ status: 404, error: 'notFound' });
+      await refused(await send(path), 404, 'notFound');
     const id = newId();
-    expect(await errorOf(await send(`/api/vaults/${id}`, { method: 'POST' }))).toEqual({
-      status: 405,
-      error: 'method',
-    });
-    expect(await errorOf(await send(`/api/recovery/${id}`, { method: 'POST' }))).toEqual({
-      status: 405,
-      error: 'method',
-    });
+    await refused(await send(`/api/vaults/${id}`, { method: 'POST' }), 405, 'method');
+    await refused(await send(`/api/recovery/${id}`, { method: 'POST' }), 405, 'method');
     // 15 bytes, 17 bytes, a text that is not base64url, and a text with extra bits
     for (const bad of [newId(15), newId(17), '%%%%', `${id.slice(0, 21)}B`])
-      expect(await errorOf(await send(`/api/vaults/${bad}`))).toEqual({
-        status: 400,
-        error: 'invalid',
-      });
+      await refused(await send(`/api/vaults/${bad}`), 400, 'invalid');
   });
 });
 
@@ -121,21 +105,12 @@ describe('relay: Cloudflare Access', () => {
   it('refuses each route without the Access settings or without a valid Access token', async () => {
     const { send, env } = setup();
     delete env.ACCESS_CHECK;
-    expect(await errorOf(await send(`/api/vaults/${newId()}`))).toEqual({
-      status: 503,
-      error: 'access',
-    });
+    await refused(await send(`/api/vaults/${newId()}`), 503, 'access');
     env.ACCESS_TEAM_DOMAIN = 'example.cloudflareaccess.com';
     env.ACCESS_AUD = 'aud';
-    expect(await errorOf(await send(`/api/vaults/${newId()}`))).toEqual({
-      status: 401,
-      error: 'access',
-    });
+    await refused(await send(`/api/vaults/${newId()}`), 401, 'access');
     // The host check comes first
-    expect(await errorOf(await send('/api/vaults/x', {}, 'https://other.example'))).toEqual({
-      status: 403,
-      error: 'host',
-    });
+    await refused(await send('/api/vaults/x', {}, 'https://other.example'), 403, 'host');
   });
 });
 
@@ -153,15 +128,15 @@ describe('relay: vault delete', () => {
     });
     const remove = (token?: string) =>
       send(`/api/vaults/${vaultId}`, { method: 'DELETE', ...(token ? { token } : {}) });
-    expect(await errorOf(await remove())).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await remove(READER))).toEqual({ status: 403, error: 'owner' });
+    await refused(await remove(), 401, 'token');
+    await refused(await remove(READER), 403, 'owner');
     expect(objects.has(`vaults/${vaultId}`)).toBe(true);
     const done = await remove(OWNER);
     expect(done.status).toBe(204);
     expect([...objects.keys()].filter(key => key.includes(vaultId))).toEqual([]);
     expect(objects.has(`vaults/${other.vaultId}`)).toBe(true);
     expect(objects.has(`history/${other.vaultId}/2026-11-01`)).toBe(true);
-    expect(await errorOf(await remove(OWNER))).toEqual({ status: 404, error: 'notFound' });
+    await refused(await remove(OWNER), 404, 'notFound');
   });
 });
 
@@ -203,24 +178,20 @@ describe('relay: vault routes', () => {
       token: 'other',
       headers: { 'If-None-Match': etag },
     });
-    expect(await errorOf(stranger)).toEqual({ status: 401, error: 'token' });
+    await refused(stranger, 401, 'token');
   });
 
   it('refuses a read without the token of a member, or of a vault that does not exist', async () => {
     const { send, objects } = setup();
     const { vaultId } = await created(send);
     for (const token of [undefined, 'other'])
-      expect(await errorOf(await send(`/api/vaults/${vaultId}`, token ? { token } : {}))).toEqual({
-        status: 401,
-        error: 'token',
-      });
-    expect(
-      await errorOf(await send(`/api/vaults/${vaultId}`, { headers: { Authorization: OWNER } }))
-    ).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await send(`/api/vaults/${newId()}`, { token: OWNER }))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+      await refused(await send(`/api/vaults/${vaultId}`, token ? { token } : {}), 401, 'token');
+    await refused(
+      await send(`/api/vaults/${vaultId}`, { headers: { Authorization: OWNER } }),
+      401,
+      'token'
+    );
+    await refused(await send(`/api/vaults/${newId()}`, { token: OWNER }), 404, 'notFound');
     // A stored object that is not a vault object gives no member
     objects.set(`vaults/${vaultId}`, { value: 'x', etag: 'e', customMetadata: {} });
     expect((await send(`/api/vaults/${vaultId}`, { token: OWNER })).status).toBe(401);
@@ -233,35 +204,22 @@ describe('relay: vault routes', () => {
       send(`/api/vaults/${vaultId}`, { method: 'PUT', token, headers, body });
     const create = { 'If-None-Match': '*' };
     const text = await vaultText(vaultId, 1);
-    expect(await errorOf(await put('x'.repeat(MAX_VAULT_BYTES + 1), create))).toEqual({
-      status: 413,
-      error: 'tooLarge',
-    });
-    expect(
-      await errorOf(await put(text, { ...create, 'Content-Length': `${MAX_VAULT_BYTES + 1}` }))
-    ).toEqual({ status: 413, error: 'tooLarge' });
-    expect(await errorOf(await put('x', create))).toEqual({ status: 400, error: 'invalid' });
+    await refused(await put('x'.repeat(MAX_VAULT_BYTES + 1), create), 413, 'tooLarge');
+    await refused(
+      await put(text, { ...create, 'Content-Length': `${MAX_VAULT_BYTES + 1}` }),
+      413,
+      'tooLarge'
+    );
+    await refused(await put('x', create), 400, 'invalid');
     // A valid vault object with spaces at the end is too large for a new vault
-    expect(await errorOf(await put(`${text}${' '.repeat(MAX_NEW_VAULT_BYTES)}`, create))).toEqual({
-      status: 413,
-      error: 'tooLarge',
-    });
-    expect(await errorOf(await put(await vaultText(newId(), 1), create))).toEqual({
-      status: 400,
-      error: 'invalid',
-    });
-    expect(await errorOf(await put(text, {}))).toEqual({ status: 428, error: 'condition' });
-    expect(await errorOf(await put(text, { 'If-None-Match': '"x"' }))).toEqual({
-      status: 428,
-      error: 'condition',
-    });
+    await refused(await put(`${text}${' '.repeat(MAX_NEW_VAULT_BYTES)}`, create), 413, 'tooLarge');
+    await refused(await put(await vaultText(newId(), 1), create), 400, 'invalid');
+    await refused(await put(text, {}), 428, 'condition');
+    await refused(await put(text, { 'If-None-Match': '"x"' }), 428, 'condition');
     for (const token of [READER, 'other'])
-      expect(await errorOf(await put(text, create, token))).toEqual({
-        status: 403,
-        error: 'owner',
-      });
+      await refused(await put(text, create, token), 403, 'owner');
     expect((await put(text, create)).status).toBe(200);
-    expect(await errorOf(await put(text, create))).toEqual({ status: 412, error: 'changed' });
+    await refused(await put(text, create), 412, 'changed');
   });
 
   it('updates a vault with the ETag and the next counter, for an owner only', async () => {
@@ -274,11 +232,10 @@ describe('relay: vault routes', () => {
         headers: { 'If-Match': ifMatch },
         body: await vaultText(vaultId, counter),
       });
-    expect(await errorOf(await put(2, etag, 'other'))).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await put(2, etag, READER))).toEqual({ status: 403, error: 'owner' });
-    expect(await errorOf(await put(2, '"old"'))).toEqual({ status: 412, error: 'changed' });
-    for (const counter of [1, 3])
-      expect(await errorOf(await put(counter, etag))).toEqual({ status: 409, error: 'counter' });
+    await refused(await put(2, etag, 'other'), 401, 'token');
+    await refused(await put(2, etag, READER), 403, 'owner');
+    await refused(await put(2, '"old"'), 412, 'changed');
+    for (const counter of [1, 3]) await refused(await put(counter, etag), 409, 'counter');
     const response = await put(2, etag);
     const history = objects.get(`history/${vaultId}/2026-11-04`)?.value;
     expect(history).toBe(objects.get(`vaults/${vaultId}`)?.value);
@@ -290,21 +247,21 @@ describe('relay: vault routes', () => {
     expect((await put(3, next.replaceAll('"', ''))).status).toBe(200);
     // The first write of the day stays in the history
     expect(objects.get(`history/${vaultId}/2026-11-04`)?.value).toBe(history);
-    expect(await errorOf(await put(2, etag))).toEqual({ status: 412, error: 'changed' });
+    await refused(await put(2, etag), 412, 'changed');
     // A stored object that is not a vault object gives no member
     objects.set(`vaults/${vaultId}`, { value: 'x', etag: 'e', customMetadata: {} });
-    expect(await errorOf(await put(4, '"e"'))).toEqual({ status: 401, error: 'token' });
+    await refused(await put(4, '"e"'), 401, 'token');
     const missing = newId();
-    expect(
-      await errorOf(
-        await send(`/api/vaults/${missing}`, {
-          method: 'PUT',
-          token: OWNER,
-          headers: { 'If-Match': etag },
-          body: await vaultText(missing, 2),
-        })
-      )
-    ).toEqual({ status: 404, error: 'notFound' });
+    await refused(
+      await send(`/api/vaults/${missing}`, {
+        method: 'PUT',
+        token: OWNER,
+        headers: { 'If-Match': etag },
+        body: await vaultText(missing, 2),
+      }),
+      404,
+      'notFound'
+    );
   });
 
   it('refuses an update that grows the vault too fast', async () => {
@@ -325,7 +282,7 @@ describe('relay: vault routes', () => {
     const third = await vaultText(vaultId, 3);
     const ifMatch = first.headers.get('ETag') as string;
     const grown = `${third}${' '.repeat(stored + MAX_VAULT_GROWTH_BYTES + 1 - third.length)}`;
-    expect(await errorOf(await put(grown, ifMatch))).toEqual({ status: 413, error: 'tooLarge' });
+    await refused(await put(grown, ifMatch), 413, 'tooLarge');
     expect((await put(grown.slice(0, -1), ifMatch)).status).toBe(200);
   });
 
@@ -344,7 +301,7 @@ describe('relay: vault routes', () => {
       headers: { 'If-None-Match': '*' },
       body,
     });
-    expect(await errorOf(response)).toEqual({ status: 412, error: 'changed' });
+    await refused(response, 412, 'changed');
   });
 
   it('answers 412 when a different write occurs during the update', async () => {
@@ -362,7 +319,7 @@ describe('relay: vault routes', () => {
       headers: { 'If-Match': `W/${etag}` },
       body,
     });
-    expect(await errorOf(response)).toEqual({ status: 412, error: 'changed' });
+    await refused(response, 412, 'changed');
   });
 });
 
@@ -393,7 +350,7 @@ describe('relay: recovery routes', () => {
     const deleted = await send(path, { method: 'DELETE', token: OWNER });
     expect(deleted.status).toBe(204);
     expect(deleted.headers.get('Cache-Control')).toBe('no-store');
-    expect(await errorOf(await send(path))).toEqual({ status: 404, error: 'notFound' });
+    await refused(await send(path), 404, 'notFound');
   });
 
   it('refuses a write that is too large, without a vault id, a condition or an owner token', async () => {
@@ -403,38 +360,17 @@ describe('relay: recovery routes', () => {
     const put = (headers: Record<string, string>, token?: string, body = lookup) =>
       send(path, { method: 'PUT', headers, body, ...(token ? { token } : {}) });
     const create = { 'X-Vault-Id': vaultId, 'If-None-Match': '*' };
-    expect(await errorOf(await put(create, OWNER, 'x'.repeat(MAX_RECOVERY_BYTES + 1)))).toEqual({
-      status: 413,
-      error: 'tooLarge',
-    });
-    expect(await errorOf(await put({ 'If-None-Match': '*' }, OWNER))).toEqual({
-      status: 400,
-      error: 'invalid',
-    });
-    expect(await errorOf(await put({ ...create, 'X-Vault-Id': 'x' }, OWNER))).toEqual({
-      status: 400,
-      error: 'invalid',
-    });
-    expect(await errorOf(await put(create))).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await put({ ...create, 'X-Vault-Id': newId() }, OWNER))).toEqual({
-      status: 401,
-      error: 'token',
-    });
-    expect(await errorOf(await put(create, READER))).toEqual({ status: 403, error: 'owner' });
-    expect(await errorOf(await put({ 'X-Vault-Id': vaultId }, OWNER))).toEqual({
-      status: 428,
-      error: 'condition',
-    });
-    expect(await errorOf(await put({ 'X-Vault-Id': vaultId, 'If-Match': '"x"' }, OWNER))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+    await refused(await put(create, OWNER, 'x'.repeat(MAX_RECOVERY_BYTES + 1)), 413, 'tooLarge');
+    await refused(await put({ 'If-None-Match': '*' }, OWNER), 400, 'invalid');
+    await refused(await put({ ...create, 'X-Vault-Id': 'x' }, OWNER), 400, 'invalid');
+    await refused(await put(create), 401, 'token');
+    await refused(await put({ ...create, 'X-Vault-Id': newId() }, OWNER), 401, 'token');
+    await refused(await put(create, READER), 403, 'owner');
+    await refused(await put({ 'X-Vault-Id': vaultId }, OWNER), 428, 'condition');
+    await refused(await put({ 'X-Vault-Id': vaultId, 'If-Match': '"x"' }, OWNER), 404, 'notFound');
     expect((await put(create, OWNER)).status).toBe(200);
-    expect(await errorOf(await put(create, OWNER))).toEqual({ status: 412, error: 'changed' });
-    expect(await errorOf(await put({ 'X-Vault-Id': vaultId, 'If-Match': '"x"' }, OWNER))).toEqual({
-      status: 412,
-      error: 'changed',
-    });
+    await refused(await put(create, OWNER), 412, 'changed');
+    await refused(await put({ 'X-Vault-Id': vaultId, 'If-Match': '"x"' }, OWNER), 412, 'changed');
   });
 
   it('answers 412 when a different write occurs during the creation', async () => {
@@ -451,7 +387,7 @@ describe('relay: recovery routes', () => {
       headers: { 'X-Vault-Id': vaultId, 'If-None-Match': '*' },
       body: lookup,
     });
-    expect(await errorOf(response)).toEqual({ status: 412, error: 'changed' });
+    await refused(response, 412, 'changed');
   });
 
   it('refuses a change by an owner of a different vault', async () => {
@@ -466,16 +402,16 @@ describe('relay: recovery routes', () => {
       body: lookup,
     });
     const etag = response.headers.get('ETag') as string;
-    expect(
-      await errorOf(
-        await send(path, {
-          method: 'PUT',
-          token: OWNER,
-          headers: { 'X-Vault-Id': second.vaultId, 'If-Match': etag },
-          body: lookup,
-        })
-      )
-    ).toEqual({ status: 403, error: 'owner' });
+    await refused(
+      await send(path, {
+        method: 'PUT',
+        token: OWNER,
+        headers: { 'X-Vault-Id': second.vaultId, 'If-Match': etag },
+        body: lookup,
+      }),
+      403,
+      'owner'
+    );
   });
 
   it('refuses a change of an object without a vault id in its metadata', async () => {
@@ -490,34 +426,22 @@ describe('relay: recovery routes', () => {
       headers: { 'X-Vault-Id': vaultId, 'If-Match': `"${written?.etag}"` },
       body: lookup,
     });
-    expect(await errorOf(put)).toEqual({ status: 403, error: 'owner' });
-    expect(await errorOf(await send(path, { method: 'DELETE', token: OWNER }))).toEqual({
-      status: 401,
-      error: 'token',
-    });
+    await refused(put, 403, 'owner');
+    await refused(await send(path, { method: 'DELETE', token: OWNER }), 401, 'token');
   });
 
   it('refuses a delete of an object that does not exist, or without an owner token', async () => {
     const { send } = setup();
     const { vaultId } = await created(send);
     const path = `/api/recovery/${newId()}`;
-    expect(await errorOf(await send(path, { method: 'DELETE', token: OWNER }))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+    await refused(await send(path, { method: 'DELETE', token: OWNER }), 404, 'notFound');
     await send(path, {
       method: 'PUT',
       token: OWNER,
       headers: { 'X-Vault-Id': vaultId, 'If-None-Match': '*' },
       body: lookup,
     });
-    expect(await errorOf(await send(path, { method: 'DELETE' }))).toEqual({
-      status: 401,
-      error: 'token',
-    });
-    expect(await errorOf(await send(path, { method: 'DELETE', token: READER }))).toEqual({
-      status: 403,
-      error: 'owner',
-    });
+    await refused(await send(path, { method: 'DELETE' }), 401, 'token');
+    await refused(await send(path, { method: 'DELETE', token: READER }), 403, 'owner');
   });
 });

@@ -12,36 +12,13 @@ describe('exportUtils', () => {
     expect(filename).not.toContain(' ');
   });
 
-  it('generates clean lowercase dash-separated print filenames for cycles', () => {
-    const today = getTodayStr();
-    const singleFilename = getExportFilename('print', 'cycle-1');
-    expect(singleFilename).toBe(`fertility-tracker-chart-cycle-1-${today}`);
-    expect(singleFilename).toEqual(singleFilename.toLowerCase());
-    expect(singleFilename).not.toContain('_');
-
-    const multiFilename = getExportFilename('print', 'all-cycles');
-    expect(multiFilename).toBe(`fertility-tracker-chart-all-cycles-${today}`);
-
-    const rawInputFilename = getExportFilename('print', 'Cycle #2 (Special)');
-    expect(rawInputFilename).toBe(`fertility-tracker-chart-cycle-2-special-${today}`);
-  });
-
-  it('uses a generic print filename when the detail is missing or has no letters or digits', () => {
-    expect(getExportFilename('print')).toMatch(
-      /^fertility-tracker-chart-export-\d{4}-\d{2}-\d{2}$/
-    );
-    expect(getExportFilename('print', '***')).toMatch(/^fertility-tracker-chart-export-/);
-  });
-
-  it('gives the PDF file the print file name with .pdf', () => {
-    expect(getExportFilename('pdf', 'cycle-2')).toBe(
-      `fertility-tracker-chart-cycle-2-${getTodayStr()}.pdf`
-    );
-  });
-
-  it('names a chart file without a detail export', () => {
-    expect(getExportFilename('pdf')).toMatch(
-      /^fertility-tracker-chart-export-\d{4}-\d{2}-\d{2}\.pdf$/
+  it.each([
+    ['Cycle #2 (Special)', 'cycle-2-special'],
+    ['***', 'export'],
+    [undefined, 'export'],
+  ])('names the PDF file of %s', (detail, name) => {
+    expect(getExportFilename('pdf', detail)).toBe(
+      `fertility-tracker-chart-${name}-${getTodayStr()}.pdf`
     );
   });
 });

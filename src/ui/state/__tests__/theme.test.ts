@@ -59,10 +59,12 @@ describe('createTheme', () => {
     meta.name = 'theme-color';
     document.head.append(meta);
     const theme = createRoot(() => createTheme());
-    theme.apply('dark');
+    theme.choose('dark');
+    flush();
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(meta.content).toBe('#14181f');
-    theme.apply('light');
+    theme.choose('light');
+    flush();
     expect(meta.content).toBe('#f8f6f1');
     meta.remove();
   });

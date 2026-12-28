@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@solidjs/testing-library';
+import { screen, within } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { applyUpdate } from '../../../pwa/registerServiceWorker';
 import { VaultError } from '../../../sync/deviceVault';
@@ -8,6 +8,7 @@ import * as storage from '../../../utils/storage';
 import type { App } from '../context';
 import { renderWithApp } from '../../test/render';
 import { Shell } from '../Shell';
+import { click } from '../../../test/actions';
 
 const update = vi.hoisted(() => ({ ready: false, listeners: new Set<() => void>() }));
 vi.mock('../../../pwa/registerServiceWorker', () => ({
@@ -26,10 +27,6 @@ vi.mock('../../../utils/signIn', async original => ({
 
 const TEXT = 'A new version is ready.';
 const banner = () => screen.queryByText(TEXT);
-const click = (name: string) => {
-  fireEvent.click(screen.getByRole('button', { name }));
-  flush();
-};
 const start = () => {
   const result = renderWithApp(() => <Shell />);
   flush();

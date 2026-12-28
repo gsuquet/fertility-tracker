@@ -10,6 +10,7 @@ import { STORAGE_SNAPSHOTS_KEY } from '../../../utils/storageKeys';
 import { Shell } from '../../app/Shell';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
+import { until } from '../../../test/actions';
 
 vi.mock('../../../utils/exportUtils', async original => ({
   ...(await original<object>()),
@@ -26,11 +27,6 @@ const days = [
   { id: 'b', date: today, stretch: '0' as const },
 ];
 
-const until = (check: () => void) =>
-  vi.waitFor(() => {
-    flush();
-    check();
-  });
 const openBackup = () => {
   const view = renderWithApp(
     () => <Shell />,

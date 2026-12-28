@@ -1,3 +1,5 @@
+import { createListeners } from '../utils/storedChoice';
+
 /**
  * How the browser installs the app: `prompt` (Chromium, from `beforeinstallprompt`), `ios`
  * (the steps of the Share menu) or null (installed, or the browser cannot install it).
@@ -37,11 +39,7 @@ export const isIosSafari = (): boolean => isIos() && !OTHER_IOS_BROWSERS.test(na
 /** The kept `beforeinstallprompt` event. It can show the prompt one time. */
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 let installedNow = false;
-const listeners = new Set<() => void>();
-
-const notify = () => {
-  for (const listener of listeners) listener();
-};
+const { notify, subscribe } = createListeners();
 
 window.addEventListener('beforeinstallprompt', event => {
   // Keep the event for the Install button, and stop the mini-infobar of the browser
@@ -62,13 +60,7 @@ export const getInstallMode = (): InstallMode => {
   return isIosSafari() ? 'ios' : null;
 };
 
-/** Calls the listener when the install mode can change. Returns the unsubscribe. */
-export const subscribeToInstall = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+export const subscribeToInstall = subscribe;
 
 /** Shows the install prompt of the browser. The event is then used, so the mode changes. */
 export async function promptInstall(): Promise<void> {

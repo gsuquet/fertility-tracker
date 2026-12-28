@@ -2,9 +2,9 @@ import { haptic } from '../../utils/haptics';
 import { For, Match, Show, Switch, createEffect, onSettled } from 'solid-js';
 import { addDays, getTodayStr } from '../../utils/dateUtils';
 import { Icon } from '../components/Icon';
-import type { IconName } from '../components/Icon';
+import { PrevNext } from '../components/PrevNext';
 import type { Dictionary } from '../i18n/i18n';
-import type { Tab } from '../state/nav';
+import { TABS } from '../state/nav';
 import { Calendar } from '../calendar/Calendar';
 import { Chart } from '../chart/Chart';
 import { GuideSheet } from '../guide/GuideSheet';
@@ -34,7 +34,7 @@ import { TopBanner } from './TopBanner';
 import { AppContext, useApp } from './context';
 import './shell.css';
 
-const TABS: Tab[] = ['today', 'chart', 'calendar', 'insights'];
+const PAGES = { today: Today, chart: Chart, calendar: Calendar, insights: Insights };
 
 function Header() {
   const { i18n, nav, sync } = useApp();
@@ -82,30 +82,19 @@ function Header() {
           )}
         </Match>
         <Match when={nav.tab() === 'today'}>
-          <div class="date-nav">
-            <button
-              type="button"
-              class="icon-button"
-              aria-label={t().today.previous}
-              onClick={() => nav.select(addDays(nav.selected(), -1))}
-            >
-              <Icon name="left" />
-            </button>
+          <PrevNext
+            class="date-nav"
+            previous={t().today.previous}
+            next={t().today.next}
+            isLast={isToday()}
+            onMove={by => nav.select(addDays(nav.selected(), by))}
+          >
             <h1 class="date-title" tabindex="-1">
               <button type="button" onClick={() => nav.select(getTodayStr())}>
                 {i18n.date(nav.selected(), { weekday: 'short', day: 'numeric', month: 'short' })}
               </button>
             </h1>
-            <button
-              type="button"
-              class="icon-button"
-              aria-label={t().today.next}
-              disabled={isToday()}
-              onClick={() => nav.select(addDays(nav.selected(), 1))}
-            >
-              <Icon name="right" />
-            </button>
-          </div>
+          </PrevNext>
         </Match>
       </Switch>
       <div class="grow" />
@@ -148,7 +137,7 @@ function TabBar() {
               nav.go(tab);
             }}
           >
-            <Icon name={tab as IconName} />
+            <Icon name={tab} />
             <span>{i18n.dict().app.tabs[tab]}</span>
           </button>
         )}
@@ -161,22 +150,10 @@ function TabBar() {
 function Tabs() {
   const app = useApp();
   const shared = createSharedData(app.data, app.sync.sharedDays);
-  const tabs = () => (
-    <Switch>
-      <Match when={app.nav.tab() === 'today'}>
-        <Today />
-      </Match>
-      <Match when={app.nav.tab() === 'chart'}>
-        <Chart />
-      </Match>
-      <Match when={app.nav.tab() === 'calendar'}>
-        <Calendar />
-      </Match>
-      <Match when={app.nav.tab() === 'insights'}>
-        <Insights />
-      </Match>
-    </Switch>
-  );
+  const tabs = () => {
+    const Page = PAGES[app.nav.tab()];
+    return <Page />;
+  };
   return (
     <>
       <Notices />

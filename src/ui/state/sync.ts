@@ -1,3 +1,4 @@
+import { parseJson } from '../../domain/json';
 import { createEffect, createSignal, onSettled } from 'solid-js';
 import { addActivity, parseActivity } from '../../domain/sync/activity';
 import type { ActivityEntry } from '../../domain/sync/activity';
@@ -66,14 +67,8 @@ const storedSyncTime = (): number | null => {
 };
 const storedConflicts = () => parseConflicts(readStorage(STORAGE_SYNC_CONFLICTS_KEY));
 const storedSharedDays = (): ObservationInput[] | null => {
-  const text = readStorage(STORAGE_SHARED_CHART_KEY);
-  if (text === null) return null;
-  try {
-    const days = parseVaultDays(JSON.parse(text));
-    return days && toObservationInputs(days);
-  } catch {
-    return null;
-  }
+  const days = parseVaultDays(parseJson(readStorage(STORAGE_SHARED_CHART_KEY)));
+  return days && toObservationInputs(days);
 };
 
 /** A question to the user before the sync deletes days on this device. */

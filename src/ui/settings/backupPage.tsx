@@ -179,7 +179,6 @@ function AutoBackups() {
                   title={title()}
                   body={body()}
                   ok={t().restore}
-                  cancel={i18n.dict().app.cancel}
                   onOk={() => void confirm(snapshot())}
                   onCancel={() => setAsking(null)}
                 />

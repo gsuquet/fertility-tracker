@@ -1,3 +1,4 @@
+import { parseJson } from './json';
 import { BLEEDING_CODES, MODIFIER_CODES, STRETCH_CODES, isCodeIn } from '../types/crms';
 import type { BleedingCode, FrequencyCode, MucusModifier, MucusStretch } from '../types/crms';
 import { formatCodeString } from './codeParser';
@@ -131,14 +132,6 @@ const readSighting = (value: unknown, index: number): Sighting | null => {
     modifiers: Array.isArray(modifiers) ? modifiers.filter(m => isCodeIn(MODIFIER_CODES, m)) : [],
   };
   return TIME.test(sighting.time) && hasObservationCode(sighting) ? sighting : null;
-};
-
-const parseJson = (text: string | null): unknown => {
-  try {
-    return JSON.parse(text ?? 'null');
-  } catch {
-    return null;
-  }
 };
 
 /** Reads the stored sightings. An entry that is not valid is left out. */

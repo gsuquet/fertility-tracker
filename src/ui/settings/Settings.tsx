@@ -1,5 +1,4 @@
-import { Match, Show, Switch, createSignal } from 'solid-js';
-import { isBackupDue } from '../../domain/backupReminder';
+import { Show, createSignal } from 'solid-js';
 import { getTodayStr } from '../../utils/dateUtils';
 import { eraseDevice } from '../../utils/eraseDevice';
 import { useApp } from '../app/context';
@@ -20,21 +19,6 @@ import { Group, Row, Toggle, useAgo } from './rows';
 import { useLayer } from '../state/history';
 import './settings.css';
 
-export type SettingsPage =
-  | 'home'
-  | 'backup'
-  | 'restore'
-  | 'export'
-  | 'devices'
-  | 'partner'
-  | 'language'
-  | 'theme'
-  | 'reminders'
-  | 'install'
-  | 'shortcuts'
-  | 'about'
-  | 'lock';
-
 function Status() {
   const { i18n, data, nav } = useApp();
   const t = () => i18n.dict().settings.status;
@@ -47,17 +31,7 @@ function Status() {
   const state = () => {
     if (!data.observations().length) return 'empty';
     if (!lastCopy()) return 'never';
-    const due = isBackupDue(
-      {
-        lastBackupDate: data.lastBackupDate(),
-        lastSyncDate: data.lastSyncDate(),
-        reminderStart: data.backupReminderStart(),
-        snoozedUntil: null,
-      },
-      data.observations(),
-      getTodayStr()
-    );
-    return due ? 'due' : 'safe';
+    return data.backupDue(null) ? 'due' : 'safe';
   };
   const ok = () => state() === 'safe' || state() === 'empty';
   const sub = () => {
@@ -214,7 +188,6 @@ function Home() {
           title={t().deleteAllTitle}
           body={i18n.format(t().deleteAllBody, { n: data.observations().length })}
           ok={t().deleteAllOk}
-          cancel={i18n.dict().app.cancel}
           danger
           onOk={() => void confirmDelete()}
           onCancel={() => setAsking(null)}
@@ -234,7 +207,6 @@ function Home() {
           title={t().eraseTitle}
           body={t().eraseBody}
           ok={t().eraseOk}
-          cancel={i18n.dict().app.cancel}
           danger
           onOk={() => void erase()}
           onCancel={() => setAsking(null)}
@@ -249,8 +221,29 @@ function Layer(props: { close: () => void }) {
   return null;
 }
 
+const PAGES = {
+  home: Home,
+  backup: BackupPage,
+  restore: RestorePage,
+  export: ExportPage,
+  devices: DevicesPage,
+  partner: PartnerPage,
+  language: LanguagePage,
+  theme: ThemePage,
+  reminders: RemindersPage,
+  install: InstallPage,
+  shortcuts: ShortcutsPage,
+  about: AboutPage,
+  lock: LockPage,
+};
+type SettingsPage = keyof typeof PAGES;
+
 /** The settings, as a page that replaces the tab, with a page for each group of choices. */
 export function Settings(props: { page: string }) {
+  const page = () => {
+    const Page = PAGES[props.page as SettingsPage];
+    return <Page />;
+  };
   const { nav } = useApp();
   // Back goes from a page of the settings to their home, then out of the settings
   useLayer(() => nav.closeSettings());
@@ -259,44 +252,7 @@ export function Settings(props: { page: string }) {
       <Show when={props.page !== 'home'}>
         <Layer close={() => nav.openSettings()} />
       </Show>
-      <Switch fallback={<Home />}>
-        <Match when={props.page === 'backup'}>
-          <BackupPage />
-        </Match>
-        <Match when={props.page === 'restore'}>
-          <RestorePage />
-        </Match>
-        <Match when={props.page === 'export'}>
-          <ExportPage />
-        </Match>
-        <Match when={props.page === 'devices'}>
-          <DevicesPage />
-        </Match>
-        <Match when={props.page === 'partner'}>
-          <PartnerPage />
-        </Match>
-        <Match when={props.page === 'language'}>
-          <LanguagePage />
-        </Match>
-        <Match when={props.page === 'theme'}>
-          <ThemePage />
-        </Match>
-        <Match when={props.page === 'reminders'}>
-          <RemindersPage />
-        </Match>
-        <Match when={props.page === 'install'}>
-          <InstallPage />
-        </Match>
-        <Match when={props.page === 'shortcuts'}>
-          <ShortcutsPage />
-        </Match>
-        <Match when={props.page === 'about'}>
-          <AboutPage />
-        </Match>
-        <Match when={props.page === 'lock'}>
-          <LockPage />
-        </Match>
-      </Switch>
+      {page()}
     </div>
   );
 }

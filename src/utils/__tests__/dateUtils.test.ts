@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getTodayStr, addDays, formatDateDisplay, getDaysDifference } from '../dateUtils';
+import { getTodayStr, addDays, getDaysDifference } from '../dateUtils';
 
 describe('dateUtils', () => {
   describe('getTodayStr', () => {
@@ -10,52 +10,21 @@ describe('dateUtils', () => {
   });
 
   describe('addDays', () => {
-    it('advances date by +1 day', () => {
-      expect(addDays('2026-07-29', 1)).toBe('2026-07-30');
-    });
-
-    it('rewinds date by -1 day without skipping', () => {
-      expect(addDays('2026-07-29', -1)).toBe('2026-07-28');
-    });
-
-    it('handles month boundary going forward', () => {
-      expect(addDays('2026-07-31', 1)).toBe('2026-08-01');
-    });
-
-    it('handles month boundary going backward', () => {
-      expect(addDays('2026-08-01', -1)).toBe('2026-07-31');
-    });
-
-    it('handles year boundary going forward', () => {
-      expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
-    });
-
-    it('handles year boundary going backward', () => {
-      expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
-    });
-
-    it('handles leap years correctly', () => {
-      expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
-      expect(addDays('2028-02-29', 1)).toBe('2028-03-01');
+    it.each([
+      ['a day forward', '2026-07-29', 1, '2026-07-30'],
+      ['a day back', '2026-07-29', -1, '2026-07-28'],
+      ['into the next month', '2026-07-31', 1, '2026-08-01'],
+      ['into the month before', '2026-08-01', -1, '2026-07-31'],
+      ['into the next year', '2026-12-31', 1, '2027-01-01'],
+      ['into the year before', '2027-01-01', -1, '2026-12-31'],
+      ['onto a leap day', '2028-02-28', 1, '2028-02-29'],
+      ['past a leap day', '2028-02-29', 1, '2028-03-01'],
+    ])('goes %s', (_, from, days, to) => {
+      expect(addDays(from, days)).toBe(to);
     });
 
     it('handles invalid date strings gracefully', () => {
       expect(addDays('invalid-date', 1)).toBe('invalid-date');
-    });
-  });
-
-  describe('formatDateDisplay', () => {
-    it('formats date to long English locale display', () => {
-      const formatted = formatDateDisplay('2026-07-29', 'en-US');
-      expect(formatted).toContain('July');
-      expect(formatted).toContain('29');
-      expect(formatted).toContain('2026');
-    });
-
-    it('formats date to French locale display', () => {
-      const formatted = formatDateDisplay('2026-07-29', 'fr-FR');
-      expect(formatted.toLowerCase()).toContain('juillet');
-      expect(formatted).toContain('2026');
     });
   });
 
@@ -75,14 +44,6 @@ describe('dateUtils', () => {
   });
 
   describe('invalid input', () => {
-    it('returns the input from formatDateDisplay when the date is not valid', () => {
-      expect(formatDateDisplay('2026-07')).toBe('2026-07');
-    });
-
-    it('returns the input from formatDateDisplay when the locale is not valid', () => {
-      expect(formatDateDisplay('2026-07-01', 'not a locale!')).toBe('2026-07-01');
-    });
-
     it('returns 0 from getDaysDifference when a date is not valid', () => {
       expect(getDaysDifference('2026-07-01', 'xx')).toBe(0);
       expect(getDaysDifference('xx', '2026-07-01')).toBe(0);

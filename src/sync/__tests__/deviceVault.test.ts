@@ -15,8 +15,9 @@ import { openVault, readVaultObject, sealVault } from '../../domain/vault/vaultO
 import type { Member, VaultHeader } from '../../domain/vault/vaultObject';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
 import { joinMember } from '../../test/joinMember';
-import { VaultError, createVault, openSession, renewToken, vaultStoreOf } from '../deviceVault';
+import { createVault, openSession, renewToken, vaultStoreOf } from '../deviceVault';
 import type { DeviceRecord } from '../keyStore';
+import { reasonOf } from '../../test/vaultReads';
 
 const days: VaultDay[] = [
   { date: '2026-10-01', day: { bleeding: 'H' }, clock: { time: 5, counter: 0, member: 'm' } },
@@ -27,16 +28,6 @@ const created = async () => {
   const keyStore = createMemoryKeyStore();
   const { record, recoveryCode } = await createVault(harness.relay, keyStore, 'Phone');
   return { ...harness, keyStore, record, recoveryCode };
-};
-
-const reasonOf = async (promise: Promise<unknown>) => {
-  try {
-    await promise;
-  } catch (error) {
-    if (error instanceof VaultError) return { reason: error.reason, ...error.detail };
-    throw error;
-  }
-  throw new Error('No error');
 };
 
 /** Writes a new vault in the bucket, signed with the key of the device, with a changed header. */

@@ -48,6 +48,17 @@ describe('isFertileMucus', () => {
 });
 
 describe('calculateStamp', () => {
+  it.each(['H', 'M', 'L', 'VL'] as const)('returns RED for %s without mucus', bleeding => {
+    expect(calculateStamp(bleeding)).toBe('RED');
+  });
+
+  it.each(['0', '2', '2W', '4'] as const)('returns DARK_GREEN for stretch %s', s => {
+    expect(calculateStamp(undefined, s)).toBe('DARK_GREEN');
+    expect(calculateStamp(undefined, s, ['K'])).toBe('WHITE_BABY');
+    expect(calculateStamp(undefined, s, ['L'])).toBe('WHITE_BABY');
+    expect(calculateStamp(undefined, s, ['C/K'])).toBe('WHITE_BABY');
+  });
+
   it('returns RED for brown bleeding with no mucus', () => {
     expect(calculateStamp('B')).toBe('RED');
   });

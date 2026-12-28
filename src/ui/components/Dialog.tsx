@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { onSettled } from 'solid-js';
+import { useApp } from '../app/context';
 import { useLayer } from '../state/history';
 import { attachSheetDrag } from './gestures';
 import './dialog.css';
@@ -59,7 +60,8 @@ export function Confirm(props: {
   title: string;
   body: string;
   ok: string;
-  cancel: string;
+  /** Else Cancel. The lock screen passes its own, because it has no app services. */
+  cancel?: string;
   danger?: boolean;
   onOk: () => void;
   onCancel: () => void;
@@ -71,7 +73,7 @@ export function Confirm(props: {
       <p>{props.body}</p>
       <div class="confirm-actions">
         <button type="button" class="button-secondary" onClick={() => props.onCancel()}>
-          {props.cancel}
+          {props.cancel ?? useApp().i18n.dict().app.cancel}
         </button>
         <button
           type="button"

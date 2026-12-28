@@ -3,6 +3,7 @@ import { getTodayStr } from '../../utils/dateUtils';
 import { haptic } from '../../utils/haptics';
 import { useApp } from '../app/context';
 import { Stamp } from '../components/Stamp';
+import { Toggle } from '../settings/rows';
 import { pressed } from './chips';
 import type { LogForm } from './logForm';
 
@@ -53,19 +54,12 @@ export function BleedingQuestion(props: { form: LogForm; error: boolean }) {
         <Match when={props.form.bleedingQuestion() === 'started'}>{question(t().started)}</Match>
         <Match when={props.form.bleedingQuestion() === 'inPeriod'}>
           <div class="card log-switches">
-            <button
-              type="button"
-              class="switch"
-              role="switch"
-              aria-checked={pressed(isStart() === false)}
-              onClick={() => props.form.cycleStart(isStart() === false ? undefined : false)}
-            >
-              <span class="switch-text">
-                {t().unusual}
-                <small>{t().unusualHint}</small>
-              </span>
-              <span class="switch-track" />
-            </button>
+            <Toggle
+              label={t().unusual}
+              hint={t().unusualHint}
+              checked={isStart() === false}
+              onChange={unusual => props.form.cycleStart(unusual ? false : undefined)}
+            />
           </div>
         </Match>
       </Switch>

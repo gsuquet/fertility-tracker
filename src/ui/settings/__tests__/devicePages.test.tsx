@@ -17,6 +17,7 @@ import { Shell } from '../../app/Shell';
 import { setShortcutsOn } from '../../state/device';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
+import { click } from '../../../test/actions';
 
 const pwa = vi.hoisted(() => ({
   mode: null as InstallMode,
@@ -60,10 +61,6 @@ const open = (page: string | null = 'home') => {
   if (page) view.app.nav.openSettings(page);
   flush();
   return view;
-};
-const click = (name: string | RegExp, where: HTMLElement = document.body) => {
-  fireEvent.click(within(where).getByRole('button', { name }));
-  flush();
 };
 const press = (key: string, init: KeyboardEventInit = {}) => {
   fireEvent.keyDown(document.body, { key, ...init });

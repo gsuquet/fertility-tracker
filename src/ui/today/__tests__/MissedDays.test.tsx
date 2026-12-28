@@ -1,16 +1,13 @@
-import { fireEvent, screen } from '@solidjs/testing-library';
+import { screen } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { Today } from '../Today';
+import { click } from '../../../test/actions';
 
 const today = getTodayStr();
 const ago = (n: number) => addDays(today, -n);
-const click = (name: string) => {
-  fireEvent.click(screen.getByRole('button', { name }));
-  flush();
-};
 const open = (cycleStart?: number) => {
   if (cycleStart) {
     storeObservations([

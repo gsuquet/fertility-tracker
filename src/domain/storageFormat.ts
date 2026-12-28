@@ -1,3 +1,4 @@
+import { parseJson } from './json';
 import type { Observation } from '../types/crms';
 import { formatCodeString } from './codeParser';
 import { validateObservation } from './dataValidator';
@@ -56,13 +57,7 @@ function migrateToCurrent(parsed: unknown): unknown[] | null {
  * Calculates `codeString` again from the fields of each observation.
  */
 export function parseObservationData(text: string): ObservationData | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  const records = migrateToCurrent(parsed);
+  const records = migrateToCurrent(parseJson(text));
   if (records === null) return null;
 
   const byDate = new Map<string, Observation>();

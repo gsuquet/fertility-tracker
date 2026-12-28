@@ -1,5 +1,6 @@
 /** Removal of a member, a new recovery code and a recovery with the code. */
-import { randomBytes, sha256, toBase64Url, utf8 } from '../domain/vault/bytes';
+import { digestOf, newId } from '../domain/vault/bytes';
+import { ECDH, rawPublicKey } from '../domain/vault/keyWrap';
 import { lookupCopyOf, newRecoveryMember, readRecoveryCode } from '../domain/vault/recoveryMember';
 import { readVaultObject } from '../domain/vault/vaultObject';
 import {
@@ -16,11 +17,6 @@ import type { DeviceRecord, KeyStore } from './keyStore';
 import type { RelayClient } from './relayClient';
 import { isOutOfVault } from '../utils/syncFailure';
 
-const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;
-const newId = (bytes: number) => toBase64Url(randomBytes(bytes));
-const hashOf = async (text: string) => toBase64Url(await sha256(utf8(text)));
-const rawPublicKey = async (key: CryptoKey) =>
-  toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
 const changed = () => new VaultError('relay', { status: 412, error: 'changed' });
 
 /** A record saver in memory, for the record of the recovery member, which the device never saves. */
@@ -224,7 +220,7 @@ export async function recoverWithCode(
       id: memberId,
       role: 'owner',
       publicKey,
-      tokenHash: await hashOf(token),
+      tokenHash: await digestOf(token),
       name,
     }
   );

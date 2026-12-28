@@ -6,6 +6,7 @@ import type { Member } from '../../domain/vault/vaultObject';
 import { createMemoryBucket } from '../../test/memoryBucket';
 import { DEFAULT_RELAY_HOST, handleRelay } from '../handler';
 import { INVITE_LIFETIME_MS, MAX_MESSAGE_BYTES } from '../invites';
+import { refused, errorOf } from '../../test/refused';
 
 const OWNER = 'owner-token';
 const READER = 'reader-token';
@@ -79,11 +80,6 @@ const setup = async () => {
   };
 };
 
-const errorOf = async (response: Response) => ({
-  status: response.status,
-  ...((await response.json()) as { error?: string }),
-});
-
 describe('relay: invite routes', () => {
   it('passes the four messages in order between the new device and the owner', async () => {
     const { create, post, send, path, objects, inviteId, vaultId, request } = await setup();
@@ -111,27 +107,18 @@ describe('relay: invite routes', () => {
     // The metadata stays after each message
     expect(objects.get(`invites/${inviteId}`)?.customMetadata?.vaultId).toBe(vaultId);
     expect((await send(path, { method: 'DELETE', token: JOINER })).status).toBe(204);
-    expect(await errorOf(await send(path, { token: OWNER }))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+    await refused(await send(path, { token: OWNER }), 404, 'notFound');
   });
 
   it('refuses a new invitation without a vault id, an owner token, or with an id in use', async () => {
     const { send, path, create, vaultId } = await setup();
     const put = (headers: Record<string, string>, token?: string) =>
       send(path, { method: 'PUT', headers, ...(token ? { token } : {}) });
-    expect(await errorOf(await put({}, OWNER))).toEqual({ status: 400, error: 'invalid' });
-    expect(await errorOf(await put({ 'X-Vault-Id': vaultId }))).toEqual({
-      status: 401,
-      error: 'token',
-    });
-    expect(await errorOf(await put({ 'X-Vault-Id': vaultId }, READER))).toEqual({
-      status: 403,
-      error: 'owner',
-    });
+    await refused(await put({}, OWNER), 400, 'invalid');
+    await refused(await put({ 'X-Vault-Id': vaultId }), 401, 'token');
+    await refused(await put({ 'X-Vault-Id': vaultId }, READER), 403, 'owner');
     expect((await create()).status).toBe(200);
-    expect(await errorOf(await create())).toEqual({ status: 412, error: 'changed' });
+    await refused(await create(), 412, 'changed');
   });
 
   it('answers 412 when a different write occurs during the creation or a message', async () => {
@@ -144,88 +131,55 @@ describe('relay: invite routes', () => {
       };
     };
     race();
-    expect(await errorOf(await create())).toEqual({ status: 412, error: 'changed' });
+    await refused(await create(), 412, 'changed');
     bucket.put = put;
     race();
-    expect(await errorOf(await post('request', request))).toEqual({
-      status: 412,
-      error: 'changed',
-    });
+    await refused(await post('request', request), 412, 'changed');
   });
 
   it('refuses a message that is too large, not an object, or for an invitation that does not exist', async () => {
     const { create, post, request } = await setup();
-    expect(await errorOf(await post('request', request))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+    await refused(await post('request', request), 404, 'notFound');
     await create();
-    expect(await errorOf(await post('request', 'x'.repeat(MAX_MESSAGE_BYTES + 1)))).toEqual({
-      status: 413,
-      error: 'tooLarge',
-    });
+    await refused(await post('request', 'x'.repeat(MAX_MESSAGE_BYTES + 1)), 413, 'tooLarge');
     for (const body of ['not json', '[]', 'null'])
-      expect(await errorOf(await post('request', body))).toEqual({
-        status: 400,
-        error: 'invalid',
-      });
+      await refused(await post('request', body), 400, 'invalid');
     for (const tokenHash of [undefined, 'AA', newId(31), 7])
-      expect(await errorOf(await post('request', { ...request, tokenHash }))).toEqual({
-        status: 400,
-        error: 'invalid',
-      });
+      await refused(await post('request', { ...request, tokenHash }), 400, 'invalid');
   });
 
   it('accepts each message only from its sender, in order and one time', async () => {
     const { create, post, request } = await setup();
     await create();
-    expect(await errorOf(await post('offer', {}, OWNER))).toEqual({ status: 409, error: 'step' });
+    await refused(await post('offer', {}, OWNER), 409, 'step');
     expect((await post('request', request)).status).toBe(200);
-    expect(await errorOf(await post('request', request))).toEqual({ status: 409, error: 'step' });
-    expect(await errorOf(await post('reveal', {}, JOINER))).toEqual({ status: 409, error: 'step' });
-    expect(await errorOf(await post('offer', {}))).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await post('offer', {}, JOINER))).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await post('offer', {}, READER))).toEqual({ status: 403, error: 'owner' });
+    await refused(await post('request', request), 409, 'step');
+    await refused(await post('reveal', {}, JOINER), 409, 'step');
+    await refused(await post('offer', {}), 401, 'token');
+    await refused(await post('offer', {}, JOINER), 401, 'token');
+    await refused(await post('offer', {}, READER), 403, 'owner');
     expect((await post('offer', {}, OWNER)).status).toBe(200);
-    expect(await errorOf(await post('answer', {}, OWNER))).toEqual({ status: 409, error: 'step' });
-    expect(await errorOf(await post('reveal', {}, OWNER))).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await post('reveal', {}))).toEqual({ status: 401, error: 'token' });
+    await refused(await post('answer', {}, OWNER), 409, 'step');
+    await refused(await post('reveal', {}, OWNER), 401, 'token');
+    await refused(await post('reveal', {}), 401, 'token');
     expect((await post('reveal', {}, JOINER)).status).toBe(200);
-    expect(await errorOf(await post('answer', {}, JOINER))).toEqual({
-      status: 401,
-      error: 'token',
-    });
+    await refused(await post('answer', {}, JOINER), 401, 'token');
     expect((await post('answer', {}, OWNER)).status).toBe(200);
-    expect(await errorOf(await post('answer', {}, OWNER))).toEqual({ status: 409, error: 'step' });
+    await refused(await post('answer', {}, OWNER), 409, 'step');
   });
 
   it('gives the messages only to the new device and the owners', async () => {
     const { create, post, send, path, request } = await setup();
     await create();
     // Before the join request, only an owner can read
-    expect(await errorOf(await send(path, { token: JOINER }))).toEqual({
-      status: 401,
-      error: 'token',
-    });
+    await refused(await send(path, { token: JOINER }), 401, 'token');
     await post('request', request);
-    expect(await errorOf(await send(path))).toEqual({ status: 401, error: 'token' });
-    expect(await errorOf(await send(path, { token: 'other' }))).toEqual({
-      status: 401,
-      error: 'token',
-    });
-    expect(await errorOf(await send(path, { token: READER }))).toEqual({
-      status: 403,
-      error: 'owner',
-    });
-    expect(await errorOf(await send(path, { method: 'DELETE', token: READER }))).toEqual({
-      status: 403,
-      error: 'owner',
-    });
+    await refused(await send(path), 401, 'token');
+    await refused(await send(path, { token: 'other' }), 401, 'token');
+    await refused(await send(path, { token: READER }), 403, 'owner');
+    await refused(await send(path, { method: 'DELETE', token: READER }), 403, 'owner');
     expect((await send(path, { method: 'DELETE', token: OWNER })).status).toBe(204);
-    expect(await errorOf(await send(path, { method: 'DELETE', token: OWNER }))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+    await refused(await send(path, { method: 'DELETE', token: OWNER }), 404, 'notFound');
   });
 
   it('stops an invitation after 24 hours', async () => {
@@ -234,10 +188,7 @@ describe('relay: invite routes', () => {
     setNow(new Date(START.getTime() + INVITE_LIFETIME_MS));
     expect((await post('request', request)).status).toBe(200);
     setNow(new Date(START.getTime() + INVITE_LIFETIME_MS + 1));
-    expect(await errorOf(await send(path, { token: OWNER }))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+    await refused(await send(path, { token: OWNER }), 404, 'notFound');
     // A clock before the creation time is not valid either
     setNow(new Date(START.getTime() - 1));
     expect((await send(path, { token: OWNER })).status).toBe(404);
@@ -264,21 +215,12 @@ describe('relay: invite routes', () => {
 
   it('answers 404 for an unknown message and 405 for a wrong method', async () => {
     const { send, path } = await setup();
-    expect(await errorOf(await send(`${path}/other`, { method: 'POST' }))).toEqual({
-      status: 404,
-      error: 'notFound',
-    });
+    await refused(await send(`${path}/other`, { method: 'POST' }), 404, 'notFound');
     expect(await errorOf(await send(`/api/vaults/${newId()}/request`, { method: 'POST' }))).toEqual(
       { status: 404, error: 'notFound' }
     );
-    expect(await errorOf(await send(`${path}/request`))).toEqual({ status: 405, error: 'method' });
-    expect(await errorOf(await send(path, { method: 'POST' }))).toEqual({
-      status: 405,
-      error: 'method',
-    });
-    expect(await errorOf(await send(path, { method: 'toString' }))).toEqual({
-      status: 405,
-      error: 'method',
-    });
+    await refused(await send(`${path}/request`), 405, 'method');
+    await refused(await send(path, { method: 'POST' }), 405, 'method');
+    await refused(await send(path, { method: 'toString' }), 405, 'method');
   });
 });

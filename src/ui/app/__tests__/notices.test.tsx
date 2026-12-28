@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@solidjs/testing-library';
+import { screen } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { subscribeToUpdate } from '../../../pwa/registerServiceWorker';
 import * as storage from '../../../utils/storage';
@@ -13,6 +13,7 @@ import {
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
 import { Notices } from '../Notices';
+import { click } from '../../../test/actions';
 
 vi.mock('../../../utils/exportUtils', async original => ({
   ...(await original<object>()),
@@ -31,11 +32,6 @@ const storeBroken = (count: number) => {
   const broken = Array.from({ length: count }, () => ({ date: 5 }));
   localStorage.setItem(STORAGE_OBSERVATIONS_KEY, JSON.stringify([...stored, ...broken]));
 };
-const click = (name: string, where: HTMLElement = document.body) => {
-  fireEvent.click(within(where).getByRole('button', { name }));
-  flush();
-};
-
 describe('Notices', () => {
   beforeEach(() => {
     vi.mocked(downloadBackupFile).mockReset();

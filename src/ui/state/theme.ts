@@ -1,4 +1,4 @@
-import { createMemo, createSignal, onSettled } from 'solid-js';
+import { createEffect, createMemo, createSignal, onSettled } from 'solid-js';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_THEME_KEY } from '../../utils/storageKeys';
 
@@ -31,19 +31,20 @@ export function createTheme() {
     return () => query.removeEventListener('change', onChange);
   });
 
+  // On the page and in the browser bar
+  createEffect(effective, theme => {
+    document.documentElement.dataset.theme = theme;
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      meta.setAttribute('content', COLORS[theme]);
+    }
+  });
+
   return {
     choice,
     effective,
     choose(next: ThemeChoice) {
       writeStorage(STORAGE_THEME_KEY, next);
       setChoice(next);
-    },
-    /** Writes the theme on the page and in the browser bar. */
-    apply(theme: 'light' | 'dark') {
-      document.documentElement.dataset.theme = theme;
-      for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-        meta.setAttribute('content', COLORS[theme]);
-      }
     },
   };
 }

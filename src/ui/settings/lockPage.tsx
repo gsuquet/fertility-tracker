@@ -163,7 +163,6 @@ function LockOn(props: { record: LockRecord }) {
           title={t().offTitle}
           body={t().offBody}
           ok={t().offOk}
-          cancel={i18n.dict().app.cancel}
           danger
           onOk={() => void turnOff()}
           onCancel={() => setAsking(false)}

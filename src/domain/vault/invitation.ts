@@ -1,7 +1,9 @@
 /** The invitation that adds a member: the link, the messages, the 6-digit code and the signed answer. */
-import { fromBase64Url, randomBytes, sha256, toBase64Url, utf8 } from './bytes';
+import { isRecord, parseJson } from '../json';
+import { hkdfKey, openBytes, sealBytes } from './aesGcm';
+import type { SealedBytes } from './aesGcm';
+import { digestOf, fromBase64Url, newId, sha256, toBase64Url, utf8 } from './bytes';
 import { cleanDeviceName } from './deviceName';
-import type { SealedBytes } from './keyWrap';
 import { SIGN, importSigningPublicKey } from './signingChain';
 import type { Member } from './vaultObject';
 
@@ -48,8 +50,6 @@ const SECRET_BYTES = 32;
 const NONCE_BYTES = 32;
 const ANSWER_PREFIX = 'fertility-tracker-answer:1:';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && fromBase64Url(value) !== null;
 /** True for the base64url text of exactly this number of bytes, without extra bits. */
@@ -59,8 +59,8 @@ const hasBytes = (value: string, length: number) => {
 };
 
 export const newInvitation = (): Invitation => ({
-  id: toBase64Url(randomBytes(ID_BYTES)),
-  secret: toBase64Url(randomBytes(SECRET_BYTES)),
+  id: newId(ID_BYTES),
+  secret: newId(SECRET_BYTES),
 });
 
 export const inviteLink = (appUrl: string, invitation: Invitation): string =>
@@ -97,25 +97,14 @@ const macText = (inviteId: string, request: Omit<JoinRequest, 'mac'>) =>
   );
 
 const NAME_LABEL = 'fertility-tracker-join-name:1';
-const IV_BYTES = 12;
 
 /** The AES-GCM key of the device name in the join request, from the secret of the invitation. */
-const nameKey = async (invitation: Invitation) => {
-  const base = await crypto.subtle.importKey(
-    'raw',
+const nameKey = (invitation: Invitation) =>
+  hkdfKey(
     fromBase64Url(invitation.secret) as Uint8Array<ArrayBuffer>,
-    'HKDF',
-    false,
-    ['deriveKey']
+    utf8(NAME_LABEL),
+    utf8(invitation.id)
   );
-  return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: utf8(NAME_LABEL), info: utf8(invitation.id) },
-    base,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
-};
 
 const nameData = (invitation: Invitation, publicKey: string) =>
   utf8(`${NAME_LABEL}:${invitation.id}:${publicKey}`);
@@ -127,20 +116,14 @@ export async function makeJoinRequest(
   tokenHash: string,
   name: string
 ): Promise<{ request: JoinRequest; nonce: string }> {
-  const nonce = toBase64Url(randomBytes(NONCE_BYTES));
-  const nonceHash = toBase64Url(await sha256(utf8(nonce)));
-  const iv = randomBytes(IV_BYTES);
-  const sealed = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: nameData(invitation, publicKey) },
+  const nonce = newId(NONCE_BYTES);
+  const nonceHash = await digestOf(nonce);
+  const sealed = await sealBytes(
     await nameKey(invitation),
-    utf8(name)
+    utf8(name),
+    nameData(invitation, publicKey)
   );
-  const fields = {
-    publicKey,
-    tokenHash,
-    nonceHash,
-    name: { iv: toBase64Url(iv), data: toBase64Url(new Uint8Array(sealed)) },
-  };
+  const fields = { publicKey, tokenHash, nonceHash, name: sealed };
   const mac = await crypto.subtle.sign(
     'HMAC',
     await macKey(invitation, 'sign'),
@@ -151,19 +134,13 @@ export async function makeJoinRequest(
 
 /** The device name of the request, after the HMAC of the secret, or null when a check fails. */
 const nameOf = async (invitation: Invitation, request: JoinRequest): Promise<string | null> => {
-  const iv = fromBase64Url(request.name.iv) as Uint8Array<ArrayBuffer>;
-  if (iv.length !== IV_BYTES) return null;
-  try {
-    const bytes = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv, additionalData: nameData(invitation, request.publicKey) },
-      await nameKey(invitation),
-      fromBase64Url(request.name.data) as Uint8Array<ArrayBuffer>
-    );
-    const text = new TextDecoder().decode(bytes);
-    return cleanDeviceName(text) === text ? text : null;
-  } catch {
-    return null;
-  }
+  const bytes = await openBytes(
+    await nameKey(invitation),
+    request.name,
+    nameData(invitation, request.publicKey)
+  );
+  const text = bytes && new TextDecoder().decode(bytes);
+  return text !== null && cleanDeviceName(text) === text ? text : null;
 };
 
 /**
@@ -196,7 +173,7 @@ export async function checkJoinRequest(
 }
 
 export const makeOffer = (vaultId: string, signingPublicKey: string): Offer => ({
-  nonce: toBase64Url(randomBytes(NONCE_BYTES)),
+  nonce: newId(NONCE_BYTES),
   vaultId,
   signingPublicKey,
 });
@@ -206,7 +183,7 @@ export const makeReveal = (nonce: string): Reveal => ({ nonce });
 /** True when the nonce of the reveal has the hash of the join request. */
 export async function checkReveal(request: JoinRequest, reveal: unknown): Promise<boolean> {
   if (!isRecord(reveal) || typeof reveal.nonce !== 'string') return false;
-  return toBase64Url(await sha256(utf8(reveal.nonce))) === request.nonceHash;
+  return (await digestOf(reveal.nonce)) === request.nonceHash;
 }
 
 /** The 6-digit code that the two devices show. */
@@ -240,14 +217,6 @@ export async function signAnswer(content: AnswerContent, signingKey: CryptoKey):
   const signature = await crypto.subtle.sign(SIGN, signingKey, utf8(`${ANSWER_PREFIX}${text}`));
   return { content: text, signature: toBase64Url(new Uint8Array(signature)) };
 }
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
 
 /** The content of a valid answer for this invitation, request and offer, or null. */
 export async function checkAnswer(

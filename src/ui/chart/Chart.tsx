@@ -30,7 +30,6 @@ export function Chart() {
   const [shown, setShown] = createSignal(ROWS_PAGE);
   const today = getTodayStr();
   const chart = createMemo(() => buildChart(data.cycles(), today, align()));
-  const short = (date: string) => i18n.date(date, { day: 'numeric', month: 'short' });
 
   const hideHint = () => {
     writeStorage(STORAGE_CHART_HINT_SEEN_KEY, 'true');
@@ -154,7 +153,7 @@ export function Chart() {
         onPointerCancel={release}
       >
         <Show when={mode() === 'codes'}>
-          <span class="chart-date">{short(cell.date)}</span>
+          <span class="chart-date">{i18n.short(cell.date)}</span>
         </Show>
         <Stamp
           kind={cell.kind}
@@ -186,7 +185,7 @@ export function Chart() {
               <div>
                 <span>
                   {i18n.format(t().tipDate, {
-                    date: short(found().date),
+                    date: i18n.short(found().date),
                     code: found().obs?.codeString || t().noCode,
                   })}
                 </span>
@@ -195,7 +194,9 @@ export function Chart() {
                   {found().phase === 'unusual' ? phaseLabel(i18n, found()) : info().short}
                 </span>
                 <Show when={found().countsFrom}>
-                  {from => <span>{i18n.format(t().tipCountsFrom, { date: short(from()) })}</span>}
+                  {from => (
+                    <span>{i18n.format(t().tipCountsFrom, { date: i18n.short(from()) })}</span>
+                  )}
                 </Show>
               </div>
               <button
@@ -248,8 +249,8 @@ export function Chart() {
                 <h2>{i18n.format(row.isLatest ? t().cycleNow : t().cycle, { n: row.number })}</h2>
                 <span>
                   {i18n.format(t().range, {
-                    start: short(row.start),
-                    end: row.isLatest ? t().today : short(row.end),
+                    start: i18n.short(row.start),
+                    end: row.isLatest ? t().today : i18n.short(row.end),
                     days: i18n.plural(t().days, row.length),
                   })}
                 </span>

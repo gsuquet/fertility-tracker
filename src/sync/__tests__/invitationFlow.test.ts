@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { sha256, toBase64Url, utf8 } from '../../domain/vault/bytes';
 import { makeJoinRequest, newInvitation } from '../../domain/vault/invitation';
-import { readVaultObject } from '../../domain/vault/vaultObject';
-import type { VaultHeader } from '../../domain/vault/vaultObject';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
-import {
-  VaultError,
-  createVault,
-  memberNames,
-  openSession,
-  vaultStoreOf,
-  writeSession,
-} from '../deviceVault';
+import { createVault, memberNames, openSession, vaultStoreOf, writeSession } from '../deviceVault';
 import {
   approveInvitation,
   checkAsNewDevice,
@@ -23,6 +14,7 @@ import {
 import type { JoinState, OwnerInvitation } from '../invitationFlow';
 import type { DeviceRecord, KeyStore } from '../keyStore';
 import type { RelayClient } from '../relayClient';
+import { reasonOf, vaultHeaderOf } from '../../test/vaultReads';
 
 const days = [
   { date: '2026-10-01', day: { bleeding: 'H' }, clock: { time: 5, counter: 0, member: 'm' } },
@@ -35,28 +27,13 @@ const setup = async () => {
   const owner = vaultStoreOf(harness.relay, ownerStore, record);
   const first = await owner.read();
   await owner.write(days, first?.etag ?? null);
-  const headerOf = () =>
-    (
-      readVaultObject(harness.objects.get(`vaults/${record.vaultId}`)?.value as string) as {
-        header: VaultHeader;
-      }
-    ).header;
+  const headerOf = () => vaultHeaderOf(harness.objects, record.vaultId);
   return {
     ...harness,
     ownerStore,
     ownerRecord: (await ownerStore.load()) as DeviceRecord,
     headerOf,
   };
-};
-
-const reasonOf = async (promise: Promise<unknown>) => {
-  try {
-    await promise;
-  } catch (error) {
-    if (error instanceof VaultError) return { reason: error.reason, ...error.detail };
-    throw error;
-  }
-  throw new Error('No error');
 };
 
 /** Runs the invitation until both devices show the code. */

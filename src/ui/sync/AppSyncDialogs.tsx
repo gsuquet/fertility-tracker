@@ -30,7 +30,6 @@ export function AppSyncDialogs() {
             title={s().group}
             body={i18n.plural(s().confirmDeletions, question().count)}
             ok={s().confirmDeletionsOk}
-            cancel={i18n.dict().app.cancel}
             danger
             onOk={() => question().answer(true)}
             onCancel={() => question().answer(false)}

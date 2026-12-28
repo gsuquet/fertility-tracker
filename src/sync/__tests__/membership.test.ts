@@ -16,14 +16,7 @@ import {
 import { readVaultObject } from '../../domain/vault/vaultObject';
 import type { VaultHeader } from '../../domain/vault/vaultObject';
 import { createMemoryKeyStore, createRelayHarness } from '../../test/relayHarness';
-import {
-  VaultError,
-  createVault,
-  memberNames,
-  openSession,
-  vaultStoreOf,
-  writeSession,
-} from '../deviceVault';
+import { createVault, memberNames, openSession, vaultStoreOf, writeSession } from '../deviceVault';
 import {
   approveInvitation,
   checkAsNewDevice,
@@ -43,20 +36,11 @@ import {
   removeMember,
 } from '../membership';
 import type { RelayClient } from '../relayClient';
+import { reasonOf, vaultHeaderOf } from '../../test/vaultReads';
 
 const days = [
   { date: '2026-10-01', day: { bleeding: 'H' }, clock: { time: 5, counter: 0, member: 'm' } },
 ] as never;
-
-const reasonOf = async (promise: Promise<unknown>) => {
-  try {
-    await promise;
-  } catch (error) {
-    if (error instanceof VaultError) return { reason: error.reason, ...error.detail };
-    throw error;
-  }
-  throw new Error('No error');
-};
 
 const join = async (relay: RelayClient, ownerStore: KeyStore, role: 'owner' | 'reader') => {
   const ownerRecord = (await ownerStore.load()) as DeviceRecord;
@@ -80,12 +64,7 @@ const setup = async () => {
   const store = vaultStoreOf(harness.relay, ownerStore, record);
   const first = await store.read();
   await store.write(days, first?.etag ?? null);
-  const headerOf = () =>
-    (
-      readVaultObject(harness.objects.get(`vaults/${record.vaultId}`)?.value as string) as {
-        header: VaultHeader;
-      }
-    ).header;
+  const headerOf = () => vaultHeaderOf(harness.objects, record.vaultId);
   const owner = async () => (await ownerStore.load()) as DeviceRecord;
   return { ...harness, ownerStore, recoveryCode, headerOf, owner };
 };

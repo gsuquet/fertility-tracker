@@ -4,8 +4,10 @@
  */
 import { parseVaultDays, serializeVaultDays } from '../sync/vaultContent';
 import type { VaultDay } from '../sync/vaultContent';
-import { fromBase64Url, isBase64Url, randomBytes, sha256, toBase64Url, utf8 } from './bytes';
-import type { SealedBytes, WrappedKey } from './keyWrap';
+import { isRecord, parseJson } from '../json';
+import { digestOf, fromBase64Url, isBase64Url, randomBytes, toBase64Url, utf8 } from './bytes';
+import type { SealedBytes } from './aesGcm';
+import type { WrappedKey } from './keyWrap';
 import { compressAndPad, unpadAndDecompress } from './paddedGzip';
 import { SIGN, currentSigningKey } from './signingChain';
 import type { ChainLink } from './signingChain';
@@ -107,8 +109,6 @@ export async function sealVault(input: SealInput): Promise<string> {
   });
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && fromBase64Url(value) !== null && value.length > 0;
 const isSealed = (value: unknown): value is SealedBytes =>
@@ -152,14 +152,6 @@ const isHeader = (value: unknown): value is VaultHeader =>
   value.earlierKeys.every(key => isRecord(key) && isText(key.keyId) && isSealed(key.key)) &&
   isOptional(value.recoveryBlob, isSealed);
 
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
 export interface ReadVault {
   header: VaultHeader;
   headerText: string;
@@ -167,11 +159,8 @@ export interface ReadVault {
   signature: Uint8Array<ArrayBuffer>;
 }
 
-/**
- * The header of a vault object, or null when the object is not valid. It checks the form of the
- * ciphertext and of the signature without decoding them: the relay needs only the header.
- */
-export function readVaultHeader(text: string): VaultHeader | null {
+/** The header, its text and the encoded parts of a vault object, or null when one is not valid. */
+function partsOf(text: string) {
   const object = parseJson(text);
   if (!isRecord(object) || typeof object.header !== 'string') return null;
   const header = parseJson(object.header);
@@ -179,18 +168,22 @@ export function readVaultHeader(text: string): VaultHeader | null {
   if (!isHeader(header) || !isBase64Url(ciphertext) || !ciphertext || !isBase64Url(signature)) {
     return null;
   }
-  return header;
+  return { header, headerText: object.header, ciphertext, signature };
 }
+
+/** The header of a vault object, or null when the object is not valid. The relay needs no more. */
+export const readVaultHeader = (text: string): VaultHeader | null => partsOf(text)?.header ?? null;
 
 /** The parts of a vault object, without a signature check, or null when the object is not valid. */
 export function readVaultObject(text: string): ReadVault | null {
-  const object = parseJson(text);
-  if (!isRecord(object) || typeof object.header !== 'string') return null;
-  const header = parseJson(object.header);
-  const ciphertext = fromBase64Url(object.ciphertext);
-  const signature = fromBase64Url(object.signature);
-  if (!isHeader(header) || !ciphertext?.length || !signature) return null;
-  return { header, headerText: object.header, ciphertext, signature };
+  const parts = partsOf(text);
+  return (
+    parts && {
+      ...parts,
+      ciphertext: fromBase64Url(parts.ciphertext) as Uint8Array<ArrayBuffer>,
+      signature: fromBase64Url(parts.signature) as Uint8Array<ArrayBuffer>,
+    }
+  );
 }
 
 /** Checks the vault object. Gives the header and the ciphertext, or the reason of a refusal. */
@@ -215,7 +208,7 @@ export async function openVault(
     signedBytes(headerText, ciphertext)
   );
   if (!valid) return { refused: 'badSignature' };
-  const digest = toBase64Url(await sha256(utf8(text)));
+  const digest = await digestOf(text);
   const { last } = check;
   if (
     last &&
