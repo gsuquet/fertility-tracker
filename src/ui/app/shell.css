@@ -8,9 +8,10 @@
     background: var(--page);
   }
   .app-header {
-    height: 56px;
+    min-height: 56px;
     flex: none;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
     padding: 0 4px;
@@ -29,8 +30,41 @@
     justify-content: center;
     flex: none;
   }
-  .grow {
-    flex: 1;
+  .header-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 2px;
+  }
+  .jump {
+    margin-left: auto;
+  }
+  .jump + .header-actions {
+    margin-left: 0;
+  }
+  .jump .icon {
+    display: none;
+  }
+  /* On a phone, the way back to today takes the place of the logo, so that the arrows do not move. */
+  @media (max-width: 479px) {
+    .app-header:has(.jump) .brand,
+    .jump span {
+      display: none;
+    }
+    .jump {
+      order: -1;
+      width: 44px;
+      margin-left: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .jump .icon {
+      display: block;
+    }
+    .jump + .header-actions {
+      margin-left: auto;
+    }
   }
   .date-nav {
     display: flex;
@@ -46,14 +80,16 @@
     background: transparent;
     padding: 0 2px;
     min-width: 96px;
-    height: 44px;
-    font-size: 1.0625rem;
+    min-height: 44px;
+    font-size: min(1.0625rem, 8vw);
     font-weight: 700;
     white-space: nowrap;
   }
   .page-title {
+    flex: 1;
+    min-width: 0;
     margin: 0 0 0 12px;
-    font-size: 1.25rem;
+    font-size: min(1.25rem, 8vw);
     font-weight: 700;
   }
   .page {
@@ -62,37 +98,50 @@
     min-height: 0;
   }
   .tab-bar {
-    height: calc(60px + env(safe-area-inset-bottom, 0px));
     flex: none;
     background: var(--surface);
     border-top: 1px solid var(--line);
     display: flex;
     align-items: stretch;
-    padding: 0 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    gap: 2px;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
   }
   .tab-bar button {
-    flex: 1;
+    flex: 1 1 0;
+    min-height: 52px;
     border: 0;
+    border-radius: 14px;
     background: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    border-top: 2px solid transparent;
     color: var(--muted);
     padding: 0;
   }
+  .tab-bar button:focus-visible {
+    outline-offset: -3px;
+  }
+  /* The width of the screen limits the size, so that each label stays in its tab. */
   .tab-bar button span {
-    font-size: 0.6875rem;
+    font-size: min(0.8125rem, 3.75vw);
     font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
   }
   .tab-bar button[aria-current='page'] {
-    color: var(--accent-ink);
-    border-top-color: var(--accent-ink);
+    background: var(--current);
+    color: var(--on-current);
   }
   .tab-bar button[aria-current='page'] span {
     font-weight: 700;
+  }
+  @media (forced-colors: active) {
+    .tab-bar button[aria-current='page'] {
+      outline: 2px solid;
+      outline-offset: -2px;
+    }
   }
 }
 
@@ -213,8 +262,8 @@
     .shell {
       --page-max: 1040px;
       display: grid;
-      grid-template-columns: 216px minmax(0, 1fr);
-      grid-template-rows: 56px auto minmax(0, 1fr);
+      grid-template-columns: 13.5rem minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
       grid-template-areas: 'header header' 'rail banner' 'rail page';
     }
     .app-header {
@@ -228,7 +277,6 @@
     }
     .tab-bar {
       grid-area: rail;
-      height: auto;
       flex-direction: column;
       justify-content: flex-start;
       gap: 4px;
@@ -238,19 +286,15 @@
     }
     .tab-bar button {
       flex: none;
-      height: 44px;
+      min-height: 44px;
       flex-direction: row;
       justify-content: flex-start;
       gap: 12px;
       padding: 0 14px;
-      border-top: 0;
       border-radius: 10px;
     }
     .tab-bar button span {
       font-size: 0.9375rem;
-    }
-    .tab-bar button[aria-current='page'] {
-      background: var(--selected);
     }
     .today {
       display: grid;

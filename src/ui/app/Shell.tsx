@@ -97,28 +97,35 @@ function Header() {
           </PrevNext>
         </Match>
       </Switch>
-      <div class="grow" />
       <Show when={!nav.settings() && nav.tab() === 'today' && !isToday()}>
-        <button type="button" class="text-button" onClick={() => nav.select(getTodayStr())}>
-          {t().today.jump}
+        <button
+          type="button"
+          class="text-button jump"
+          aria-label={t().today.jump}
+          onClick={() => nav.select(getTodayStr())}
+        >
+          <Icon name="today" />
+          <span>{t().today.jump}</span>
         </button>
       </Show>
-      <button
-        type="button"
-        class="icon-button"
-        aria-label={t().app.guide}
-        onClick={() => nav.openGuide('all')}
-      >
-        <Icon name="help" stroke={1.8} />
-      </button>
-      <button
-        type="button"
-        class={['icon-button', { 'gear-attention': attention() }]}
-        aria-label={attention() ? t().app.settingsAttention : t().app.settings}
-        onClick={() => nav.openSettings()}
-      >
-        <Icon name="gear" stroke={1.8} />
-      </button>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="icon-button"
+          aria-label={t().app.guide}
+          onClick={() => nav.openGuide('all')}
+        >
+          <Icon name="help" stroke={1.8} />
+        </button>
+        <button
+          type="button"
+          class={['icon-button', { 'gear-attention': attention() }]}
+          aria-label={attention() ? t().app.settingsAttention : t().app.settings}
+          onClick={() => nav.openSettings()}
+        >
+          <Icon name="gear" stroke={1.8} />
+        </button>
+      </div>
     </header>
   );
 }
