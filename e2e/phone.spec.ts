@@ -11,15 +11,44 @@ test.describe('On a phone', () => {
     await openApp(page, { [STORAGE_OBSERVATIONS_KEY]: compatFixture('storage-v1.json') });
   });
 
-  test('keeps the tab bar at the bottom and every page in the width', async ({ page }) => {
-    const viewport = page.viewportSize();
+  test('floats the tab bar over every page, with the page in the width', async ({ page }) => {
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
     for (const name of Object.values(en.app.tabs)) {
       await openTab(page, name);
       const bar = await tabs(page).boundingBox();
-      expect(bar?.y && bar.y + bar.height).toBeCloseTo(viewport?.height ?? 0, 0);
-      const width = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(width).toBeLessThanOrEqual(viewport?.width ?? 0);
+      expect(bar).toMatchObject({ width: width - 24, x: 12 });
+      expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeCloseTo(height - 12, 0);
+      expect((await page.getByRole('main').boundingBox())?.height).toBeGreaterThan(
+        bar?.y ?? height
+      );
+      const content = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(content).toBeLessThanOrEqual(width);
     }
+  });
+
+  test('scrolls the end of every page clear of the tab bar', async ({ page }) => {
+    for (const name of Object.values(en.app.tabs)) {
+      await openTab(page, name);
+      const end = await page.getByRole('main').evaluate(main => {
+        main.scrollTop = main.scrollHeight;
+        return Math.max(...[...main.children].map(child => child.getBoundingClientRect().bottom));
+      });
+      // The scroll position is a whole number of pixels
+      expect(end).toBeLessThan(((await tabs(page).boundingBox())?.y ?? 0) + 1);
+    }
+  });
+
+  test('moves a button from behind the tab bar when it gets the focus', async ({ page }) => {
+    const button = page.getByRole('main').getByRole('button').last();
+    const end = async () => {
+      const box = await button.boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    };
+    const barTop = async () => (await tabs(page).boundingBox())?.y ?? 0;
+    await page.setViewportSize({ width: 390, height: Math.ceil(await end()) + 20 });
+    expect(await end()).toBeGreaterThan(await barTop());
+    await button.focus();
+    await expect.poll(async () => (await barTop()) - (await end())).toBeGreaterThanOrEqual(0);
   });
 
   test('swipes to the previous day on Today', async ({ page }) => {
