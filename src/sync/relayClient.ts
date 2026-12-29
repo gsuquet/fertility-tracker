@@ -18,13 +18,8 @@ export interface RelayClient {
   /** Deletes the vault and its history copies, for an owner. */
   deleteVault(vaultId: string, token: string): Promise<RelayResult>;
   getRecovery(lookupId: string): Promise<RelayResult>;
-  putRecovery(
-    lookupId: string,
-    token: string,
-    vaultId: string,
-    text: string,
-    etag: string | null
-  ): Promise<RelayResult>;
+  /** Makes a new recovery object: the relay refuses to replace one. */
+  putRecovery(lookupId: string, token: string, vaultId: string, text: string): Promise<RelayResult>;
   deleteRecovery(lookupId: string, token: string): Promise<RelayResult>;
   putInvite(inviteId: string, token: string, vaultId: string): Promise<RelayResult>;
   getInvite(inviteId: string, token: string): Promise<RelayResult>;
@@ -114,13 +109,13 @@ export function createRelayClient(
       }),
     deleteVault: (vaultId, token) => call({ method: 'DELETE', path: `vaults/${vaultId}`, token }),
     getRecovery: lookupId => call({ method: 'GET', path: `recovery/${lookupId}` }),
-    putRecovery: (lookupId, token, vaultId, text, etag) =>
+    putRecovery: (lookupId, token, vaultId, text) =>
       call({
         method: 'PUT',
         path: `recovery/${lookupId}`,
         token,
         body: text,
-        headers: { ...condition(etag), 'X-Vault-Id': vaultId },
+        headers: { ...condition(null), 'X-Vault-Id': vaultId },
       }),
     deleteRecovery: (lookupId, token) =>
       call({ method: 'DELETE', path: `recovery/${lookupId}`, token }),

@@ -1,5 +1,6 @@
 /** AES-256-GCM with a random IV, and the HKDF-SHA256 keys for it. */
-import { fromBase64Url, randomBytes, toBase64Url } from './bytes';
+import { isRecord } from '../json';
+import { fromBase64Url, isText, randomBytes, toBase64Url } from './bytes';
 
 export interface SealedBytes {
   iv: string;
@@ -7,6 +8,9 @@ export interface SealedBytes {
 }
 
 export const IV_BYTES = 12;
+
+export const isSealed = (value: unknown): value is SealedBytes =>
+  isRecord(value) && isText(value.iv) && isText(value.data);
 
 /** Encrypts the bytes. The additional data must be the same to decrypt them. */
 export async function sealBytes(

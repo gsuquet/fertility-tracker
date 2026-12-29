@@ -12,8 +12,8 @@ import {
   STORAGE_SYNC_CONFLICTS_KEY,
   STORAGE_SYNC_STATE_KEY,
 } from '../../utils/storageKeys';
-import { failureOf, isOutOfVault } from '../../utils/syncFailure';
-import type { SyncFailure } from '../../utils/syncFailure';
+import { failureOf, isOutOfVault } from '../../sync/syncFailure';
+import type { SyncFailure } from '../../sync/syncFailure';
 import type { CycleData } from './cycleData';
 import { heldOf } from './sync';
 import type { Sync, SyncHeld, SyncOutcome, SyncServices } from './sync';

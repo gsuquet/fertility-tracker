@@ -7,12 +7,38 @@ import type { InvitationRun, InviteStep, JoinDevice, JoinStep } from '../../sync
 import type { DeviceRecord } from '../../sync/keyStore';
 import type { ObservationInput } from '../../types/crms';
 import { signInAgain } from '../../utils/signIn';
-import type { SyncFailure } from '../../utils/syncFailure';
+import type { SyncFailure } from '../../sync/syncFailure';
 import { useApp } from '../app/context';
 import { Field, QrCode, StepDialog, codeText, useCopy } from './parts';
 import type { StepAction } from './parts';
 
 const appUrl = () => `${window.location.origin}${window.location.pathname}`;
+
+/** The buttons that the two sides of an invitation share. */
+function useStepActions(run: { stop: () => void; onClose: () => void; signIn: () => void }) {
+  const { i18n } = useApp();
+  const s = () => i18n.dict().sync;
+  const cancel = () => {
+    run.stop();
+    run.onClose();
+  };
+  const close = (): StepAction => ({ label: s().close, onClick: run.onClose, primary: true });
+  const reload = (): StepAction => ({ label: s().reload, onClick: run.signIn });
+  return {
+    cancel,
+    cancelAction: (): StepAction => ({ label: i18n.dict().app.cancel, onClick: cancel }),
+    close,
+    reload,
+    /** After an expired sign-in, only Reload opens the sign-in page. */
+    endActions: (failure: string) =>
+      failure === 'signIn'
+        ? [
+            { ...close(), primary: false },
+            { ...reload(), primary: true },
+          ]
+        : [close()],
+  };
+}
 
 /** Invites a device of the user, or a partner who only reads the chart. */
 export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: () => void }) {
@@ -32,20 +58,13 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
     });
     return run.stop;
   });
-  const cancel = () => {
-    run.stop();
-    props.onClose();
-  };
+  const { cancel, cancelAction, close, reload, endActions } = useStepActions({
+    stop: () => run.stop(),
+    onClose: () => props.onClose(),
+    signIn: () => signInAgain(),
+  });
 
   const title = () => (props.invited === 'owner' ? s().inviteTitle : s().invitePartner);
-  const close = (): StepAction => ({
-    label: s().close,
-    onClick: () => props.onClose(),
-    primary: true,
-  });
-  // After an expired sign-in, only this button opens the sign-in page
-  const reload = (): StepAction => ({ label: s().reload, onClick: () => signInAgain() });
-  const cancelAction = (): StepAction => ({ label: i18n.dict().app.cancel, onClick: cancel });
   const view = (): { status: string; actions: StepAction[]; alert?: string } => {
     const now = step();
     switch (now.kind) {
@@ -84,13 +103,7 @@ export function InviteDialog(props: { invited: DeviceRecord['role']; onClose: ()
         return {
           status: title(),
           alert: s()[now.message],
-          actions:
-            now.message === 'signIn'
-              ? [
-                  { ...close(), primary: false },
-                  { ...reload(), primary: true },
-                ]
-              : [close()],
+          actions: endActions(now.message),
         };
     }
   };
@@ -161,10 +174,12 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
     });
     return run.stop;
   });
-  const cancel = () => {
-    run.stop();
-    props.onClose();
-  };
+  const { cancel, cancelAction, close, endActions } = useStepActions({
+    stop: () => run.stop(),
+    onClose: () => props.onClose(),
+    // The join starts again with the same link after the sign-in
+    signIn: () => signInAgain(props.fragment),
+  });
   const submitName = () => {
     const form = document.getElementById(formId) as HTMLFormElement;
     const name = cleanDeviceName((form.elements.namedItem('name') as HTMLInputElement).value);
@@ -176,17 +191,6 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
     (step() as Extract<JoinStep, { kind: 'name' }>).submit(name);
   };
 
-  const close = (): StepAction => ({
-    label: s().close,
-    onClick: () => props.onClose(),
-    primary: true,
-  });
-  // The join starts again with the same link after the sign-in
-  const reload = (): StepAction => ({
-    label: s().reload,
-    onClick: () => signInAgain(props.fragment),
-  });
-  const cancelAction = (): StepAction => ({ label: i18n.dict().app.cancel, onClick: cancel });
   const view = (): { status: string; actions: StepAction[]; alert?: string } => {
     const now = step();
     switch (now.kind) {
@@ -218,13 +222,7 @@ export function JoinDialog(props: { fragment: string; onClose: () => void }) {
         return {
           status: s().joinTitle,
           alert: s()[now.message],
-          actions:
-            now.message === 'signIn'
-              ? [
-                  { ...close(), primary: false },
-                  { ...reload(), primary: true },
-                ]
-              : [close()],
+          actions: endActions(now.message),
         };
     }
   };

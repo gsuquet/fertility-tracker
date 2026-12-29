@@ -1,4 +1,4 @@
-import { For, Show, createSignal, onSettled, untrack } from 'solid-js';
+import { For, Show, createMemo, createSignal, onSettled, untrack } from 'solid-js';
 import { numberCycles, peakMark } from '../../domain/cycleDays';
 import { usualCodes } from '../../domain/missedDays';
 import type { PickedFields } from '../../domain/missedDays';
@@ -16,7 +16,7 @@ import { phaseText } from '../i18n/labels';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
 import { MucusReminder } from './MucusReminder';
-import { ChipGroup, CodeWarning, codeWords, pressed } from './chips';
+import { ChipGroup, CodeField, CodeWarning, codeWords, pressed } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 import './catchUp.css';
@@ -42,7 +42,7 @@ function Week(props: {
             disabled={!props.canOpen(day().date)}
             aria-current={props.current === day().date ? 'date' : undefined}
             aria-label={i18n.format(i18n.dict().calendar.cell, {
-              date: i18n.date(day().date, { weekday: 'long', day: 'numeric', month: 'long' }),
+              date: i18n.longDay(day().date),
               phase: phaseText(i18n, day()),
             })}
             onClick={() => props.onOpen(day().date)}
@@ -68,7 +68,7 @@ function Step(props: {
 }) {
   const { i18n, data, lock, sightings } = useApp();
   const t = () => i18n.dict().catchUp;
-  const form = createLogForm(() => props.date, data);
+  const form = createLogForm(() => props.date, data, sightings);
   const [startError, setStartError] = createSignal(false);
   const [describes, setDescribes] = createSignal(false);
   const ready = () => hasObservationCode(form.fields()) && !form.missingStretch();
@@ -93,16 +93,13 @@ function Step(props: {
       document.getElementById('cycle-start')?.focus();
       return;
     }
-    const unsave = form.save();
-    const unsettle = sightings.settle(props.date);
+    const undo = form.save();
     haptic('success');
-    props.onLogged(() => {
-      unsave();
-      unsettle();
-    });
+    props.onLogged(undo);
   };
 
   const tile = (code: string, fields: PickedFields, text: () => string) => {
+    const kind = createMemo(() => form.kindWith(fields));
     const isOn = () => {
       const f = form.fields();
       return (
@@ -126,7 +123,7 @@ function Step(props: {
           );
         }}
       >
-        <Stamp kind={form.kindWith(fields)} size={30} decorative />
+        <Stamp kind={kind()} size={30} decorative />
         <span>
           <span class="mono">{code}</span>
           <small>{text()}</small>
@@ -155,7 +152,7 @@ function Step(props: {
             }}
           >
             {i18n.format(t().question, {
-              date: i18n.date(props.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+              date: i18n.longDay(props.date),
             })}
           </h3>
           <Show when={form.preview().cycle}>
@@ -197,19 +194,7 @@ function Step(props: {
         </fieldset>
         <BleedingQuestion form={form} error={startError()} />
         <MucusReminder form={form} />
-        <label class="log-code-field">
-          {t().type}
-          <input
-            class="mono"
-            value={form.text() || undefined}
-            onInput={event => form.type(event.currentTarget.value)}
-            placeholder={i18n.dict().log.placeholder}
-            autocapitalize="characters"
-            autocomplete="off"
-            spellcheck={false}
-            aria-describedby="catch-code-help"
-          />
-        </label>
+        <CodeField form={form} label={t().type} describedBy="catch-code-help" />
         <p id="catch-code-help" class="log-help" aria-live="polite">
           <Show when={form.unread().length}>
             <span>{i18n.format(i18n.dict().log.unread, { parts: form.unread().join(', ') })}</span>
@@ -314,7 +299,7 @@ export function CatchUpSheet(props: { dates: string[] }) {
   };
 
   return (
-    <Dialog labelledBy="catch-title" onClose={close} class="sheet">
+    <Dialog labelledBy="catch-title" onClose={close} sheet>
       <Show
         when={current()}
         keyed

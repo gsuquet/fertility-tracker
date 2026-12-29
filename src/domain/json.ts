@@ -9,3 +9,7 @@ export const parseJson = (text: string | null): unknown => {
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** True for a whole number from 0, such as a counter or a time. */
+export const isCount = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0;

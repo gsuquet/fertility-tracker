@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { appendMissingSymptoms, formatCodeString, parseCodeString } from '../codeParser';
+import { formatCodeString, parseCodeString } from '../codeParser';
 import { BLEEDING_CODES, FREQUENCY_CODES, MODIFIER_CODES, STRETCH_CODES } from '../../types/crms';
 import type { MucusModifier, ObservationInput, SymptomCode } from '../../types/crms';
 
@@ -56,7 +56,7 @@ describe('code string round trip', () => {
       symptoms: obs.symptoms ?? [],
       intercourse: obs.intercourse ?? false,
     });
-    expect(parsed.formattedCode).toBe(formatCodeString(obs));
+    expect(formatCodeString(parsed)).toBe(formatCodeString(obs));
   });
 
   it('keeps the brown bleeding code B apart from the brown appearance code B', () => {
@@ -113,7 +113,7 @@ describe('code string round trip', () => {
                   p.frequency !== frequency ||
                   p.intercourse !== intercourse ||
                   p.symptoms.join() !== symptoms.join() ||
-                  p.formattedCode !== code
+                  formatCodeString(p) !== code
                 ) {
                   failures.push(code);
                 }
@@ -123,27 +123,7 @@ describe('code string round trip', () => {
   }, 60_000);
 
   it('shows the symptom of the direct code 10KLX3 I AP', () => {
-    expect(parseCodeString('10klx3 i ap').formattedCode).toBe('10KLX3 I AP');
-  });
-});
-
-describe('appendMissingSymptoms', () => {
-  it('appends each symptom that the stored code does not show', () => {
-    expect(appendMissingSymptoms('10KLX3 I', ['AP'])).toBe('10KLX3 I AP');
-    expect(appendMissingSymptoms('0AD RAP', ['RAP', 'LAP'])).toBe('0AD RAP LAP');
-  });
-
-  it('keeps a code that already shows all the symptoms', () => {
-    expect(appendMissingSymptoms('10KLX3 I AP', ['AP'])).toBe('10KLX3 I AP');
-    expect(appendMissingSymptoms('0AD', [])).toBe('0AD');
-  });
-
-  it('compares the symptom codes without regard to case', () => {
-    expect(appendMissingSymptoms('10kl ap', ['AP'])).toBe('10kl ap');
-  });
-
-  it('does not match a symptom code inside another token', () => {
-    expect(appendMissingSymptoms('0 RAP', ['AP'])).toBe('0 RAP AP');
+    expect(formatCodeString(parseCodeString('10klx3 i ap'))).toBe('10KLX3 I AP');
   });
 });
 
@@ -157,7 +137,6 @@ describe('parseCodeString', () => {
       symptoms: [],
       intercourse: false,
       unread: [],
-      formattedCode: '',
     });
   });
 
@@ -182,13 +161,13 @@ describe('parseCodeString', () => {
     const result = parseCodeString('6C/KC/K');
     expect(result.stretch).toBe('6');
     expect(result.modifiers).toEqual(['C/K']);
-    expect(result.formattedCode).toBe('6C/K');
+    expect(formatCodeString(result)).toBe('6C/K');
   });
 
   it('ignores duplicate and unknown modifier characters', () => {
     const result = parseCodeString('10KKZQ');
     expect(result.modifiers).toEqual(['K']);
-    expect(result.formattedCode).toBe('10K');
+    expect(formatCodeString(result)).toBe('10K');
   });
 
   it('parses lowercase input and the intercourse marker', () => {
@@ -197,7 +176,7 @@ describe('parseCodeString', () => {
     expect(result.stretch).toBe('2W');
     expect(result.frequency).toBe('X1');
     expect(result.intercourse).toBe(true);
-    expect(result.formattedCode).toBe('VL 2WX1 I');
+    expect(formatCodeString(result)).toBe('VL 2WX1 I');
   });
 });
 
@@ -226,7 +205,9 @@ describe('parseCodeString codes without a space', () => {
     ['10 K L AD', '10KLAD'],
     ['K L', 'KL'],
   ])('reads %s as %s', (typed, code) => {
-    expect(parseCodeString(typed)).toMatchObject({ formattedCode: code, unread: [] });
+    const parsed = parseCodeString(typed);
+    expect(formatCodeString(parsed)).toBe(code);
+    expect(parsed.unread).toEqual([]);
   });
 
   it('keeps L and B as appearance codes when no stretch follows', () => {
@@ -260,6 +241,6 @@ describe('parseCodeString codes without a space', () => {
     ['10kl x3 i ap', '10KLX3 I AP'],
     ['h i', 'H I'],
   ])('writes the typed code %s as %s', (typed, code) => {
-    expect(parseCodeString(typed).formattedCode).toBe(code);
+    expect(formatCodeString(parseCodeString(typed))).toBe(code);
   });
 });

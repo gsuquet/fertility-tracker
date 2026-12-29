@@ -22,11 +22,8 @@ export function isFirstBleedingDayOfSeries(
     return false;
   }
 
-  // Filter out the current observation date if updating existing
-  const otherObs = allObservations.filter(o => o.date !== obsData.date);
-
   // Find the closest observation before obsData.date
-  const priorObs = otherObs
+  const priorObs = allObservations
     .filter(o => o.date < obsData.date)
     .sort((a, b) => b.date.localeCompare(a.date))[0];
 
@@ -38,7 +35,8 @@ type CycleFields = Pick<Observation, 'date' | 'bleeding' | 'isCycleStart'>;
 /** True when the bleeding before the day at `index` already is a period, or a confirmed start. */
 function continuesPeriod(sorted: readonly CycleFields[], index: number): boolean {
   let { date } = sorted[index] as CycleFields;
-  for (const earlier of sorted.slice(0, index).reverse()) {
+  for (let i = index - 1; i >= 0; i--) {
+    const earlier = sorted[i] as CycleFields;
     if (!isSameBleeding(earlier, date)) return false;
     if (earlier.isCycleStart || isCodeIn(MENSES_BLEEDING_CODES, earlier.bleeding)) return true;
     date = earlier.date;
@@ -66,42 +64,16 @@ export function startsNewCycle(sorted: readonly CycleFields[], index: number): b
 export function groupObservationsIntoCycles(observations: Observation[]): Cycle[] {
   // Sort chronological (oldest to newest)
   const sorted = [...observations].sort((a, b) => a.date.localeCompare(b.date));
-  const [first] = sorted;
-  if (!first) return [];
-
-  const cycles: Cycle[] = [];
-  let currentCycleObs: Observation[] = [];
-  let currentCycleStartDate = first.date;
-
+  const groups: Observation[][] = [];
   for (const [i, obs] of sorted.entries()) {
-    const isNewCycle = i > 0 && startsNewCycle(sorted, i);
-
-    if (isNewCycle && currentCycleObs.length > 0) {
-      // Process and save previous cycle
-      const processedPrev = processCycleObservations(currentCycleObs);
-      cycles.push({
-        id: `cycle_${currentCycleStartDate}`,
-        startDate: currentCycleStartDate,
-        observations: processedPrev,
-      });
-
-      // Start new cycle
-      currentCycleObs = [obs];
-      currentCycleStartDate = obs.date;
-    } else {
-      currentCycleObs.push(obs);
-    }
+    if (i === 0 || startsNewCycle(sorted, i)) groups.push([obs]);
+    else (groups.at(-1) as Observation[]).push(obs);
   }
-
-  // Save final current cycle (always non-empty: the first observation starts it)
-  cycles.push({
-    id: `cycle_${currentCycleStartDate}`,
-    startDate: currentCycleStartDate,
-    observations: processCycleObservations(currentCycleObs),
-  });
-
   // Return cycles ordered newest to oldest (most recent cycle first)
-  return cycles.reverse();
+  return groups.reverse().map(days => {
+    const { date } = days[0] as Observation;
+    return { id: `cycle_${date}`, startDate: date, observations: processCycleObservations(days) };
+  });
 }
 
 /** Returns the date of the last observation of a cycle, or its start date when it is empty. */

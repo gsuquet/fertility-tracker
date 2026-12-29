@@ -137,7 +137,7 @@ export function Chart() {
         type="button"
         class={['chart-cell', { 'chart-today': isToday, 'chart-selected': selected() }]}
         aria-label={i18n.format(t().cell, {
-          date: i18n.date(cell.date, { weekday: 'short', day: 'numeric', month: 'short' }),
+          date: i18n.shortDay(cell.date),
           n: row.number,
           day: cell.cycleDay,
           phase: phaseLabel(i18n, cell),

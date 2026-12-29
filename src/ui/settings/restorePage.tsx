@@ -9,8 +9,6 @@ import { useApp } from '../app/context';
 import { Choices } from './rows';
 import { ScopeDialog } from './scopeDialog';
 
-const LONG_DATE = { day: 'numeric', month: 'long', year: 'numeric' } as const;
-
 type Step =
   | { kind: 'pick'; error?: 'invalid' }
   | { kind: 'locked'; backup: EncryptedBackup; error?: 'wrong'; working?: boolean }
@@ -167,8 +165,8 @@ function Preview(props: {
         {summary().count
           ? i18n.format(t().summary, {
               count: count(summary().count),
-              first: i18n.date(summary().firstDate as string, LONG_DATE),
-              last: i18n.date(summary().lastDate as string, LONG_DATE),
+              first: i18n.longDate(summary().firstDate as string),
+              last: i18n.longDate(summary().lastDate as string),
             })
           : t().empty}
       </p>

@@ -1,8 +1,17 @@
 /** The invitation that adds a member: the link, the messages, the 6-digit code and the signed answer. */
-import { isRecord, parseJson } from '../json';
-import { hkdfKey, openBytes, sealBytes } from './aesGcm';
+import { isCount, isRecord, parseJson } from '../json';
+import { hkdfKey, isSealed, openBytes, sealBytes } from './aesGcm';
 import type { SealedBytes } from './aesGcm';
-import { digestOf, fromBase64Url, newId, sha256, toBase64Url, utf8 } from './bytes';
+import {
+  digestOf,
+  fromBase64Url,
+  hasBytes,
+  isText,
+  newId,
+  sha256,
+  toBase64Url,
+  utf8,
+} from './bytes';
 import { cleanDeviceName } from './deviceName';
 import { SIGN, importSigningPublicKey } from './signingChain';
 import type { Member } from './vaultObject';
@@ -49,14 +58,6 @@ const ID_BYTES = 16;
 const SECRET_BYTES = 32;
 const NONCE_BYTES = 32;
 const ANSWER_PREFIX = 'fertility-tracker-answer:1:';
-
-const isText = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0 && fromBase64Url(value) !== null;
-/** True for the base64url text of exactly this number of bytes, without extra bits. */
-const hasBytes = (value: string, length: number) => {
-  const bytes = fromBase64Url(value);
-  return bytes?.length === length && toBase64Url(bytes) === value;
-};
 
 export const newInvitation = (): Invitation => ({
   id: newId(ID_BYTES),
@@ -156,9 +157,7 @@ export async function checkJoinRequest(
     !isText(request.publicKey) ||
     !isText(request.tokenHash) ||
     !isText(request.nonceHash) ||
-    !isRecord(request.name) ||
-    !isText(request.name.iv) ||
-    !isText(request.name.data) ||
+    !isSealed(request.name) ||
     !isText(request.mac)
   )
     return null;
@@ -243,9 +242,7 @@ export async function checkAnswer(
     content.publicKey !== request.publicKey ||
     !isText(content.memberId) ||
     (content.role !== 'owner' && content.role !== 'reader') ||
-    typeof content.counter !== 'number' ||
-    !Number.isSafeInteger(content.counter) ||
-    content.counter < 0
+    !isCount(content.counter)
   )
     return null;
   return content as unknown as AnswerContent;

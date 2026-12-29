@@ -46,7 +46,7 @@ export const toObservation = (obsData: ObservationInput): Observation => {
 };
 
 /** Clears the manual Peak Day on the other days of the cycle that contains `date`. */
-export const keepOneManualPeak = (list: Observation[], date: string): Observation[] => {
+const keepOneManualPeak = (list: Observation[], date: string): Observation[] => {
   const cycleDates = new Set(
     groupObservationsIntoCycles(list)
       .find(c => c.observations.some(o => o.date === date))
@@ -55,6 +55,12 @@ export const keepOneManualPeak = (list: Observation[], date: string): Observatio
   return list.map(obs =>
     obs.date !== date && cycleDates.has(obs.date) ? { ...obs, isManualPeak: false } : obs
   );
+};
+
+/** The days with this day in place of the one of its date. A manual Peak Day clears the others. */
+export const withDay = (list: Observation[], day: Observation): Observation[] => {
+  const next = [...list.filter(o => o.date !== day.date), day];
+  return day.isManualPeak ? keepOneManualPeak(next, day.date) : next;
 };
 
 /**
@@ -67,18 +73,9 @@ export const readStoredState = () => {
   const raw = readStorage(STORAGE_KEY) ?? '[]';
   const parsed = parseObservationData(raw);
   const keepCopy = () => readStorage(RECOVERY_KEY) === null && writeStorage(RECOVERY_KEY, raw);
-  if (parsed === null) {
-    return {
-      observations: [],
-      droppedCount: 0,
-      recoveryData: raw,
-      recoveryKept: keepCopy(),
-      damaged: true,
-    };
-  }
-  const observations = reprocessObservations(parsed.observations);
-  const { droppedCount } = parsed;
-  if (droppedCount > 0) {
+  const { observations: valid, droppedCount } = parsed ?? { observations: [], droppedCount: 0 };
+  const observations = reprocessObservations(valid);
+  if (parsed === null || droppedCount > 0) {
     return {
       observations,
       droppedCount,

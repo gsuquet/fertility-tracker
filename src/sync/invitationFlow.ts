@@ -1,6 +1,6 @@
 /** The invitation on the owner device and on the new device. */
 import { isRecord } from '../domain/json';
-import { digestOf, newId } from '../domain/vault/bytes';
+import { newId } from '../domain/vault/bytes';
 import {
   checkAnswer,
   checkJoinRequest,
@@ -20,7 +20,7 @@ import type {
   Offer,
   Reveal,
 } from '../domain/vault/invitation';
-import { ECDH, rawPublicKey } from '../domain/vault/keyWrap';
+import { newDeviceKeys } from '../domain/vault/keyWrap';
 import type { Member } from '../domain/vault/vaultObject';
 import { VaultError, memberFor, openSession, ownerKeys, writeSession } from './deviceVault';
 import type { DeviceRecord, KeyStore } from './keyStore';
@@ -221,13 +221,10 @@ export async function startJoin(
   invitation: Invitation,
   name: string
 ): Promise<JoinState> {
-  const pair = await crypto.subtle.generateKey(ECDH, false, ['deriveBits']);
-  const publicKey = await rawPublicKey(pair.publicKey);
-  const token = newId(32);
-  const tokenHash = await digestOf(token);
+  const { privateKey, publicKey, token, tokenHash } = await newDeviceKeys();
   const { request, nonce } = await makeJoinRequest(invitation, publicKey, tokenHash, name);
   await post(relay, invitation.id, 'request', request);
-  return { invitation, request, nonce, privateKey: pair.privateKey, publicKey, token };
+  return { invitation, request, nonce, privateKey, publicKey, token };
 }
 
 /** One check of the invitation by the new device. It sends the reveal after the offer. */

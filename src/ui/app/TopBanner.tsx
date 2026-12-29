@@ -1,7 +1,7 @@
 import { Match, Switch, createSignal } from 'solid-js';
 import { applyUpdate } from '../../pwa/registerServiceWorker';
 import { signInAgain } from '../../utils/signIn';
-import { needsSignIn } from '../../utils/syncFailure';
+import { needsSignIn } from '../../sync/syncFailure';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
 import { useUpdateReady } from '../state/device';

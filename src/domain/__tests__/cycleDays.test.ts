@@ -16,7 +16,11 @@ import {
 
 const date = '2026-10-10';
 const phase = (fields: Partial<Observation>, peakDate?: string) =>
-  dayOf(date, makeObservation({ date, ...fields }), peakDate).phase;
+  dayOf(date, makeObservation({ date, ...fields }), {
+    peakDate,
+    peakOpen: false,
+    unusual: new Set(),
+  }).phase;
 
 const cycles = groupObservationsIntoCycles([
   makeObservation({ date: '2026-10-01', bleeding: 'H' }),
@@ -30,7 +34,7 @@ const empty = { id: 'e', startDate: '2026-10-01', observations: [] };
 
 describe('dayOf', () => {
   it('gives the stamp of a day, with no observation or no code', () => {
-    expect(dayOf(date, undefined, undefined)).toEqual({
+    expect(dayOf(date, undefined, null)).toEqual({
       date,
       obs: undefined,
       kind: 'none',
@@ -39,7 +43,7 @@ describe('dayOf', () => {
       countsFrom: null,
     });
     const noCode = makeObservation({ date, stamp: 'DARK_GREEN' });
-    expect(dayOf(date, noCode, undefined)).toMatchObject({ kind: 'empty', phase: 'nocode' });
+    expect(dayOf(date, noCode, null)).toMatchObject({ kind: 'empty', phase: 'nocode' });
   });
 
   it('gives the phase of each stamp', () => {
@@ -51,7 +55,7 @@ describe('dayOf', () => {
 
   it('gives the number in the count of three', () => {
     const second = makeObservation({ date, stretch: '0', stamp: 'LIGHT_GREEN_BABY_2' });
-    expect(dayOf(date, second, undefined)).toMatchObject({ phase: 'count', count: 2 });
+    expect(dayOf(date, second, null)).toMatchObject({ phase: 'count', count: 2 });
   });
 
   it('tells a dry day after the Peak Day from one before it', () => {
@@ -133,7 +137,8 @@ describe('printedSpan and firstDays', () => {
   });
 
   it('gives days after the last observation', () => {
-    expect(firstDays(empty, 2).map(d => [d.cycleDay, d.date, d.kind])).toEqual([
+    const [numbered] = numberCycles([empty]) as [NumberedCycle];
+    expect(firstDays(numbered, 2).map(d => [d.cycleDay, d.date, d.kind])).toEqual([
       [1, '2026-10-01', 'none'],
       [2, '2026-10-02', 'none'],
     ]);
@@ -142,7 +147,7 @@ describe('printedSpan and firstDays', () => {
 
 describe('runsOf', () => {
   it('joins the days in a row with the same key', () => {
-    expect(runsOf(firstDays(completed.cycle, 5), day => day.phase)).toEqual([
+    expect(runsOf(firstDays(completed, 5), day => day.phase)).toEqual([
       { key: 'bleed', from: 1, to: 1 },
       { key: 'none', from: 2, to: 3 },
       { key: 'peak', from: 4, to: 4 },

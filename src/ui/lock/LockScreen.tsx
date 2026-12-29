@@ -85,7 +85,7 @@ export function LockScreen(props: {
             </button>
           )}
         </Show>
-        <label class="lock-field">
+        <label class="settings-field">
           {t().passcode}
           <input type="password" name="passcode" autocomplete="current-password" autofocus />
         </label>

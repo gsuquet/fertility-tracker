@@ -61,11 +61,7 @@ export function copyableCode(obs: Observation | undefined): string | null {
 export function fieldsFromObservation(obs: Observation | undefined): ObservationFields {
   if (!obs) return EMPTY_FIELDS;
   return {
-    bleeding: obs.bleeding,
-    stretch: obs.stretch,
-    modifiers: obs.modifiers ?? [],
-    frequency: obs.frequency,
-    symptoms: obs.symptoms ?? [],
+    ...codeFieldsOf(obs),
     intercourse: obs.intercourse ?? false,
     notes: obs.notes ?? '',
     isManualPeak: obs.isManualPeak ?? false,

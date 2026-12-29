@@ -57,7 +57,7 @@ export function Calendar() {
               disabled={day.date > today}
               aria-label={
                 i18n.format(t().cell, {
-                  date: i18n.date(day.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+                  date: i18n.longDay(day.date),
                   phase: phaseLabel(i18n, day),
                 }) + (day.date === today ? t().today : '')
               }

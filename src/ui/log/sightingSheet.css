@@ -31,7 +31,4 @@
     line-height: 1.4;
     color: var(--muted);
   }
-  .button-primary:disabled {
-    opacity: 0.45;
-  }
 }

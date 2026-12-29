@@ -7,73 +7,52 @@ import {
   isCodeIn,
 } from '../types/crms';
 import type { Observation, MucusModifier, SymptomCode } from '../types/crms';
+import { isIsoDate } from '../utils/dateUtils';
+import { isRecord } from './json';
 import { calculateStamp } from './stampCalculator';
-import { appendMissingSymptoms, formatCodeString } from './codeParser';
-
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+import { formatCodeString } from './codeParser';
 
 /**
- * Validates and sanitizes a single raw object into a conforming Observation record.
+ * Validates and sanitizes a single raw object into a conforming Observation record. The code text
+ * comes from the fields, not from the stored text.
  * Returns null if the object is corrupted beyond recovery (e.g. missing or invalid date).
  */
 export function validateObservation(raw: unknown): Observation | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const obj = raw as Record<string, unknown>;
-
+  if (!isRecord(raw)) return null;
   // Date is mandatory and must match YYYY-MM-DD
-  if (typeof obj.date !== 'string' || !DATE_REGEX.test(obj.date)) {
-    return null;
-  }
+  const { date } = raw;
+  if (!isIsoDate(date)) return null;
 
   // Validate or fallback optional biomarker fields
-  const bleeding = isCodeIn(BLEEDING_CODES, obj.bleeding) ? obj.bleeding : undefined;
+  const bleeding = isCodeIn(BLEEDING_CODES, raw.bleeding) ? raw.bleeding : undefined;
 
-  const stretch = isCodeIn(STRETCH_CODES, obj.stretch) ? obj.stretch : undefined;
+  const stretch = isCodeIn(STRETCH_CODES, raw.stretch) ? raw.stretch : undefined;
 
-  const modifiers: MucusModifier[] = Array.isArray(obj.modifiers)
-    ? obj.modifiers.filter((m: unknown) => isCodeIn(MODIFIER_CODES, m))
+  const modifiers: MucusModifier[] = Array.isArray(raw.modifiers)
+    ? raw.modifiers.filter((m: unknown) => isCodeIn(MODIFIER_CODES, m))
     : [];
 
-  const frequency = isCodeIn(FREQUENCY_CODES, obj.frequency) ? obj.frequency : undefined;
+  const frequency = isCodeIn(FREQUENCY_CODES, raw.frequency) ? raw.frequency : undefined;
 
-  const symptoms: SymptomCode[] = Array.isArray(obj.symptoms)
-    ? [...new Set(obj.symptoms.filter((s: unknown) => isCodeIn(SYMPTOM_CODES, s)))]
+  const symptoms: SymptomCode[] = Array.isArray(raw.symptoms)
+    ? [...new Set(raw.symptoms.filter((s: unknown) => isCodeIn(SYMPTOM_CODES, s)))]
     : [];
 
-  const intercourse: boolean = Boolean(obj.intercourse);
-  const notes: string = typeof obj.notes === 'string' ? obj.notes : '';
-  const isManualPeak: boolean = Boolean(obj.isManualPeak);
+  const intercourse: boolean = Boolean(raw.intercourse);
+  const notes: string = typeof raw.notes === 'string' ? raw.notes : '';
+  const isManualPeak: boolean = Boolean(raw.isManualPeak);
   const isCycleStart: boolean | undefined =
-    typeof obj.isCycleStart === 'boolean' ? obj.isCycleStart : undefined;
+    typeof raw.isCycleStart === 'boolean' ? raw.isCycleStart : undefined;
 
-  const cycleDay: number = typeof obj.cycleDay === 'number' && obj.cycleDay > 0 ? obj.cycleDay : 1;
+  const cycleDay: number = typeof raw.cycleDay === 'number' && raw.cycleDay > 0 ? raw.cycleDay : 1;
 
   const id: string =
-    typeof obj.id === 'string' && obj.id.trim().length > 0
-      ? obj.id
-      : `obs_${obj.date}_${Date.now()}`;
+    typeof raw.id === 'string' && raw.id.trim().length > 0 ? raw.id : `obs_${date}_${Date.now()}`;
 
   const stamp = calculateStamp(bleeding, stretch, modifiers);
-  const storedCode = typeof obj.codeString === 'string' ? obj.codeString.trim() : '';
-  // A stored lone 'B' or 'L' without bleeding is an appearance code. Rebuild it as '-B' or '-L'.
-  const upperCode = storedCode.toUpperCase();
-  const isLoneAppearanceCode =
-    !bleeding && isCodeIn(BLEEDING_CODES, upperCode) && isCodeIn(MODIFIER_CODES, upperCode);
-  const codeString =
-    typeof obj.codeString === 'string' && storedCode.length > 0 && !isLoneAppearanceCode
-      ? appendMissingSymptoms(obj.codeString, symptoms)
-      : formatCodeString({
-          bleeding,
-          stretch,
-          modifiers,
-          frequency,
-          symptoms,
-          intercourse,
-        });
-
   return {
     id,
-    date: obj.date,
+    date,
     cycleDay,
     bleeding,
     stretch,
@@ -85,6 +64,13 @@ export function validateObservation(raw: unknown): Observation | null {
     isManualPeak,
     isCycleStart,
     stamp,
-    codeString,
+    codeString: formatCodeString({
+      bleeding,
+      stretch,
+      modifiers,
+      frequency,
+      symptoms,
+      intercourse,
+    }),
   };
 }

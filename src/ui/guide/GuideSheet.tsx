@@ -1,9 +1,9 @@
 import { For, Show, createSignal } from 'solid-js';
-import { BLEEDING_CODES, FREQUENCY_CODES, STRETCH_CODES, SYMPTOM_CODES } from '../../types/crms';
 import { useApp } from '../app/context';
 import { Dialog } from '../components/Dialog';
 import { Stamp } from '../components/Stamp';
 import type { StampKind } from '../components/stamp';
+import { CODES } from '../log/chips';
 import type { GuideKey, StampKey } from '../state/nav';
 import './guide.css';
 
@@ -17,14 +17,7 @@ const KINDS: Record<StampKey, StampKind> = {
   Y: 'YELLOW',
   E: 'empty',
 };
-const MODIFIERS = ['C', 'K', 'C/K', 'L', 'G', 'P', 'Y', 'B', 'R'] as const;
-const GROUPS = [
-  ['bleeding', BLEEDING_CODES],
-  ['stretch', STRETCH_CODES],
-  ['modifiers', MODIFIERS],
-  ['frequency', FREQUENCY_CODES],
-  ['symptoms', SYMPTOM_CODES],
-] as const;
+const GROUPS = ['bleeding', 'stretch', 'modifiers', 'frequency', 'symptoms'] as const;
 
 /** What each stamp means and how to read a code. Opens on one stamp, or on the whole guide. */
 export function GuideSheet(props: { focus: GuideKey }) {
@@ -38,7 +31,7 @@ export function GuideSheet(props: { focus: GuideKey }) {
   };
 
   return (
-    <Dialog labelledBy="guide-title" onClose={() => nav.closeGuide()} class="sheet guide-sheet">
+    <Dialog labelledBy="guide-title" onClose={() => nav.closeGuide()} sheet class="guide-sheet">
       <header class="sheet-head">
         <h2 id="guide-title">{t().title}</h2>
         <button type="button" class="button-primary" onClick={() => nav.closeGuide()}>
@@ -99,12 +92,12 @@ export function GuideSheet(props: { focus: GuideKey }) {
           </p>
         </section>
         <For each={GROUPS}>
-          {([group, codes]) => (
+          {group => (
             <section class="guide-group">
               <h3>{log().groups[group].title}</h3>
               <p>{log().groups[group].hint}</p>
               <dl class="card">
-                <For each={codes as readonly string[]}>
+                <For each={CODES[group] as readonly string[]}>
                   {code => (
                     <div>
                       <dt class="mono">{code}</dt>

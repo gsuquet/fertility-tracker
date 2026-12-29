@@ -57,7 +57,7 @@ describe('Dialog', () => {
     );
     const onClose = vi.fn();
     render(() => (
-      <Dialog labelledBy="t" onClose={onClose} class="sheet">
+      <Dialog labelledBy="t" onClose={onClose} sheet>
         <header id="t">Title</header>
       </Dialog>
     ));

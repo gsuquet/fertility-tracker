@@ -4,6 +4,7 @@
  * Access application cannot open the relay to anyone.
  * See https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
  */
+import { isRecord, parseJson } from '../domain/json';
 import { fromBase64Url, utf8 } from '../domain/vault/bytes';
 
 export interface AccessEnv {
@@ -30,15 +31,9 @@ export const forgetAccessKeys = () => {
 };
 
 const jsonOf = (part: string | undefined): Record<string, unknown> | null => {
-  try {
-    const bytes = fromBase64Url(part);
-    const value: unknown = bytes ? JSON.parse(new TextDecoder().decode(bytes)) : null;
-    return typeof value === 'object' && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
+  const bytes = fromBase64Url(part);
+  const value = bytes && parseJson(new TextDecoder().decode(bytes));
+  return isRecord(value) ? value : null;
 };
 
 async function loadKeys(domain: string, fetcher: AccessFetch, now: number) {

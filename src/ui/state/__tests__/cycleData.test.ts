@@ -5,7 +5,7 @@ import { createLock } from '../../../domain/appLock';
 import { makeObservation } from '../../../test/factories';
 import { limitStorage } from '../../../test/storageQuota';
 import * as storage from '../../../utils/storage';
-import { getTodayStr } from '../../../utils/dateUtils';
+import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import {
   STORAGE_BACKUP_REMINDER_START_KEY,
   STORAGE_BACKUP_SNOOZED_UNTIL_KEY,
@@ -54,7 +54,7 @@ describe('createCycleData', () => {
       ['2026-10-02', '0'],
     ]);
     expect(saved()).toHaveLength(2);
-    expect(data.backupReminderStart()).toBe(getTodayStr());
+    expect(localStorage.getItem(STORAGE_BACKUP_REMINDER_START_KEY)).toBe(getTodayStr());
     const undo = data.deleteObservation(data.observations()[1]?.id as string);
     flush();
     expect(data.observations()).toHaveLength(1);
@@ -114,7 +114,7 @@ describe('createCycleData', () => {
     data.loadDemoData();
     flush();
     expect(data.observations()).toHaveLength(56);
-    expect(data.backupReminderStart()).toBeNull();
+    expect(localStorage.getItem(STORAGE_BACKUP_REMINDER_START_KEY)).toBeNull();
     data.clearAllData();
     flush();
     expect(data.observations()).toEqual([]);
@@ -163,7 +163,7 @@ describe('createCycleData', () => {
     const today = getTodayStr();
     expect(data.lastBackupDate()).toBe(today);
     expect(localStorage.getItem(STORAGE_LAST_BACKUP_KEY)).toBe(today);
-    expect(data.backupSnoozedUntil()).toBe(localStorage.getItem(STORAGE_BACKUP_SNOOZED_UNTIL_KEY));
+    expect(localStorage.getItem(STORAGE_BACKUP_SNOOZED_UNTIL_KEY)).toBe(addDays(today, 7));
     expect(data.lastSyncDate()).toBe(localStorage.getItem(STORAGE_LAST_SYNC_KEY));
   });
 

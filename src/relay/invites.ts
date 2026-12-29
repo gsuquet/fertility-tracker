@@ -1,17 +1,8 @@
 /** The invite routes: the messages of one invitation between the new device and an owner. */
 import { isRecord, parseJson } from '../domain/json';
+import { hasBytes } from '../domain/vault/bytes';
 import type { RelayBucket } from './bucket';
-import {
-  CREATE_ONLY,
-  bodyOf,
-  fail,
-  hasBytes,
-  isId,
-  noContent,
-  ok,
-  ownerOf,
-  tokenHashOf,
-} from './common';
+import { CREATE_ONLY, bodyOf, fail, isId, noContent, ok, ownerOf, tokenHashOf } from './common';
 
 export const INVITE_STEPS = ['request', 'offer', 'reveal', 'answer'] as const;
 export type InviteStep = (typeof INVITE_STEPS)[number];

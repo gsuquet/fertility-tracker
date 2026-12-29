@@ -1,4 +1,5 @@
 import { flushStorage } from '../utils/storage';
+import { createListeners } from '../utils/storedChoice';
 
 /**
  * The message that activates a waiting worker: `SKIP_WAITING` of src/sw/serviceWorker.ts. The page
@@ -22,20 +23,15 @@ let newWorker: ServiceWorker | null = null;
 /** True after Reload, so that the page reloads when the new worker takes control. */
 let applying = false;
 let reloaded = false;
-const listeners = new Set<() => void>();
+const { notify, subscribe } = createListeners();
 
 const setNewWorker = (worker: ServiceWorker | null) => {
   newWorker = worker;
-  for (const listener of listeners) listener();
+  notify();
 };
 
 /** Calls the listener when a new version is ready or goes away. Returns the unsubscribe. */
-export const subscribeToUpdate = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
+export const subscribeToUpdate = subscribe;
 
 /** True when a new version is installed and waits for **Reload**. */
 export const isUpdateReady = () => newWorker !== null;

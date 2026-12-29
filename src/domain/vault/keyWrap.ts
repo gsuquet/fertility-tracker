@@ -5,7 +5,7 @@
  */
 import { hkdfKey, openBytes, sealBytes } from './aesGcm';
 import type { SealedBytes } from './aesGcm';
-import { fromBase64Url, toBase64Url, utf8 } from './bytes';
+import { digestOf, fromBase64Url, newId, toBase64Url, utf8 } from './bytes';
 
 export type KeyPurpose = 'data' | 'signing' | 'lookup' | 'earlier' | 'recovery' | 'name';
 
@@ -52,6 +52,18 @@ export const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;
 export const rawPublicKey = async (key: CryptoKey) =>
   toBase64Url(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
 
+/** The key pair and the access token of a new device. The private key never leaves the device. */
+export async function newDeviceKeys() {
+  const pair = await crypto.subtle.generateKey(ECDH, false, ['deriveBits']);
+  const token = newId(32);
+  return {
+    privateKey: pair.privateKey,
+    publicKey: await rawPublicKey(pair.publicKey),
+    token,
+    tokenHash: await digestOf(token),
+  };
+}
+
 const additionalData = (context: KeyContext) =>
   utf8(
     `fertility-tracker-key:1:${context.vaultId}:${context.memberId}:${context.keyId}:${context.purpose}`
@@ -64,11 +76,18 @@ const sharedKey = async (privateKey: CryptoKey, publicKey: CryptoKey) => {
 };
 
 /** Imports a raw P-256 public key for ECDH. Null when the bytes are not a valid point. */
-export async function importEcdhPublicKey(raw: string): Promise<CryptoKey | null> {
+export const importEcdhPublicKey = (raw: string) => importRawPublicKey(raw, ECDH, []);
+
+/** Imports a raw P-256 public key. Null when the bytes are not a valid point. */
+export async function importRawPublicKey(
+  raw: string,
+  algorithm: EcKeyImportParams,
+  usages: KeyUsage[]
+): Promise<CryptoKey | null> {
   const bytes = fromBase64Url(raw);
   if (!bytes) return null;
   try {
-    return await crypto.subtle.importKey('raw', bytes, ECDH, true, []);
+    return await crypto.subtle.importKey('raw', bytes, algorithm, true, usages);
   } catch {
     return null;
   }

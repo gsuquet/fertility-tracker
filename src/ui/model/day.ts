@@ -1,7 +1,7 @@
 import type { Day, NumberedCycle } from '../../domain/cycleDays';
 import { cycleDayOf, cycleOn, dayOf } from '../../domain/cycleDays';
 import { groupObservationsIntoCycles } from '../../domain/cycleBoundaryDetector';
-import { keepOneManualPeak, toObservation } from '../../domain/storedObservations';
+import { toObservation, withDay } from '../../domain/storedObservations';
 import type { Cycle, Observation, ObservationInput } from '../../types/crms';
 import type { StampKey } from '../state/nav';
 
@@ -14,7 +14,7 @@ export function dayView(observations: Observation[], cycles: Cycle[], date: stri
   const obs = observations.find(o => o.date === date);
   const cycle = cycleOn(cycles, date);
   return {
-    ...dayOf(date, obs, cycle?.peakDate, cycle?.peakOpen, cycle?.unusual),
+    ...dayOf(date, obs, cycle),
     cycle,
     cycleDay: cycle ? cycleDayOf(cycle.cycle, date) : undefined,
   };
@@ -25,11 +25,7 @@ export function chartWith(
   observations: Observation[],
   input: ObservationInput
 ): (date: string) => DayView {
-  const day = toObservation(input);
-  const list = [...observations.filter(o => o.date !== day.date), day];
-  const cycles = groupObservationsIntoCycles(
-    day.isManualPeak ? keepOneManualPeak(list, day.date) : list
-  );
+  const cycles = groupObservationsIntoCycles(withDay(observations, toObservation(input)));
   const days = cycles.flatMap(c => c.observations);
   return date => dayView(days, cycles, date);
 }

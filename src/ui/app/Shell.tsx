@@ -19,7 +19,7 @@ import { LogSheet } from '../log/LogSheet';
 import { SightingSheet } from '../log/SightingSheet';
 import { Today } from '../today/Today';
 import { AppSyncDialogs } from '../sync/AppSyncDialogs';
-import { needsAttention } from '../../utils/syncFailure';
+import { needsAttention } from '../../sync/syncFailure';
 import {
   clearLaunchShortcut,
   listenForLaunches,
@@ -51,8 +51,7 @@ function Header() {
   const t = () => i18n.dict();
   const isToday = () => nav.selected() === getTodayStr();
   const isPastDay = () => !nav.settings() && nav.tab() === 'today' && !isToday();
-  const date = () =>
-    i18n.date(nav.selected(), { weekday: 'short', day: 'numeric', month: 'short' });
+  const date = () => i18n.shortDay(nav.selected());
   return (
     <header class="app-header">
       <div class={['header-pill header-place', { 'past-day': isPastDay() }]}>

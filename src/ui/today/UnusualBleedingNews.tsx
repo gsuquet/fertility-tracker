@@ -22,9 +22,7 @@ export function UnusualBleedingNews() {
       if (readStorage(STORAGE_UNUSUAL_NEWS_SEEN_KEY) === 'true') return [];
       const own = hasUserObservations(data.observations()) ? data.cycles() : [];
       const dates = numberCycles(own).flatMap(cycle =>
-        firstDays(cycle.cycle, printedSpan(cycle).length).flatMap(day =>
-          day.countsFrom ? day.date : []
-        )
+        firstDays(cycle, printedSpan(cycle).length).flatMap(day => (day.countsFrom ? day.date : []))
       );
       if (!dates.length) writeStorage(STORAGE_UNUSUAL_NEWS_SEEN_KEY, 'true');
       return dates;

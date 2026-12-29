@@ -1,7 +1,6 @@
-import { getMucusScore, SCORE_DAYS } from '../../domain/mucusScore';
+import { getMucusScore } from '../../domain/mucusScore';
 import type { CycleDay, NumberedCycle, Phase, Run } from '../../domain/cycleDays';
 import { daysOfCycle, numberCycles, runsOf } from '../../domain/cycleDays';
-import { hasObservationCode } from '../../domain/stampCalculator';
 import type { Cycle } from '../../types/crms';
 
 export type Scope = 'all' | number;
@@ -9,8 +8,6 @@ export type Scope = 'all' | number;
 export interface CycleSummary {
   number: number;
   isLatest: boolean;
-  start: string;
-  end: string;
   length: number;
   peakDay: number | null;
   peakDate: string | null;
@@ -30,7 +27,7 @@ const average = (values: number[]) =>
   values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
 
 const summarize = (cycle: NumberedCycle, today: string): CycleSummary => {
-  const { start, end, length, days, peak } = daysOfCycle(cycle, today);
+  const { length, days, peak } = daysOfCycle(cycle, today);
   const stamps = { R: 0, G: 0, W: 0, L: 0 };
   for (const day of days) {
     if (day.kind === 'RED') stamps.R += 1;
@@ -41,8 +38,6 @@ const summarize = (cycle: NumberedCycle, today: string): CycleSummary => {
   return {
     number: cycle.number,
     isLatest: cycle.isLatest,
-    start,
-    end,
     length,
     peakDay: peak ? peak.cycleDay : null,
     peakDate: peak ? peak.date : null,
@@ -75,9 +70,9 @@ export interface Gauges {
  * The four numbers of the insights. For all cycles they are averages: the length, the days after
  * Peak and intercourse use the completed cycles, the Peak Day uses every confirmed one.
  */
-export function gaugesOf(cycles: CycleSummary[], scope: Scope): Gauges {
+export function gaugesOf(cycles: CycleSummary[], chosen: CycleSummary | null): Gauges {
   const completed = cycles.filter(c => !c.isLatest);
-  if (scope === 'all') {
+  if (!chosen) {
     return {
       length: average(completed.map(c => c.length)),
       afterPeak: average(completed.flatMap(c => (c.afterPeak === null ? [] : [c.afterPeak]))),
@@ -86,46 +81,22 @@ export function gaugesOf(cycles: CycleSummary[], scope: Scope): Gauges {
       completed: completed.length,
     };
   }
-  const cycle = cycles.find(c => c.number === scope) as CycleSummary;
   return {
-    length: cycle.length,
-    afterPeak: cycle.afterPeak,
-    peakDay: cycle.peakDay,
-    intercourse: cycle.intercourse,
+    length: chosen.length,
+    afterPeak: chosen.afterPeak,
+    peakDay: chosen.peakDay,
+    intercourse: chosen.intercourse,
     completed: completed.length,
   };
 }
 
-/** The days per stamp of the cycles in scope. */
-export function stampsOf(cycles: CycleSummary[], scope: Scope) {
-  const chosen = scope === 'all' ? cycles : cycles.filter(c => c.number === scope);
+/** The days per stamp of the chosen cycle, or of all of them. */
+export function stampsOf(cycles: CycleSummary[], chosen: CycleSummary | null) {
   const totals = { R: 0, G: 0, W: 0, L: 0 };
-  for (const cycle of chosen) {
+  for (const cycle of chosen ? [chosen] : cycles) {
     for (const key of ['R', 'G', 'W', 'L'] as const) totals[key] += cycle.stamps[key];
   }
   return { totals, total: totals.R + totals.G + totals.W + totals.L };
-}
-
-/** The mucus cycle score, or the reason why a cycle has none. */
-export type CycleScore =
-  | { status: 'noPeak' }
-  | { status: 'open' }
-  | { status: 'missing'; logged: number }
-  | { status: 'ready'; value: number; points: number[]; sum: number };
-
-/**
- * The average mucus score of the Peak Day and the five days before it, from 0 to 16. It waits for a
- * confirmed Peak Day and needs a code on each of the six days: a missing day is never a dry day.
- */
-export function cycleScoreOf({ days, peakDay, peakOpen }: CycleSummary): CycleScore {
-  if (peakDay === null) return { status: 'noPeak' };
-  if (peakOpen) return { status: 'open' };
-  const points = days
-    .slice(Math.max(0, peakDay - SCORE_DAYS), peakDay)
-    .flatMap(({ obs }) => (obs && hasObservationCode(obs) ? [getMucusScore(obs)] : []));
-  if (points.length < SCORE_DAYS) return { status: 'missing', logged: points.length };
-  const sum = points.reduce((a, b) => a + b, 0);
-  return { status: 'ready', value: Math.round((sum / SCORE_DAYS) * 10) / 10, points, sum };
 }
 
 export interface Bar {

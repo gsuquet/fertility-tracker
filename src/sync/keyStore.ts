@@ -1,7 +1,7 @@
 /** The device record of the sync in IndexedDB. */
 import type { Member } from '../domain/vault/vaultObject';
 import { openText, sealText } from '../utils/storage';
-import { STORAGE_BLOCKED } from '../utils/syncFailure';
+import { STORAGE_BLOCKED } from './syncFailure';
 
 export interface DeviceRecord {
   vaultId: string;

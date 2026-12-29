@@ -1,6 +1,5 @@
-import { parseJson } from './json';
+import { isRecord, parseJson } from './json';
 import type { Observation } from '../types/crms';
-import { formatCodeString } from './codeParser';
 import { validateObservation } from './dataValidator';
 
 /**
@@ -40,8 +39,8 @@ export function serializeObservations(
 function migrateToCurrent(parsed: unknown): unknown[] | null {
   // Version 0: a bare array of observations.
   if (Array.isArray(parsed)) return parsed;
-  if (!parsed || typeof parsed !== 'object') return null;
-  const { schemaVersion, observations } = parsed as Record<string, unknown>;
+  if (!isRecord(parsed)) return null;
+  const { schemaVersion, observations } = parsed;
   const isKnownVersion =
     typeof schemaVersion === 'number' &&
     Number.isInteger(schemaVersion) &&
@@ -54,7 +53,6 @@ function migrateToCurrent(parsed: unknown): unknown[] | null {
 /**
  * Reads stored or backed-up observations in a supported format. Returns null when the
  * text is not JSON, is not a supported format, or comes from a newer schema version.
- * Calculates `codeString` again from the fields of each observation.
  */
 export function parseObservationData(text: string): ObservationData | null {
   const records = migrateToCurrent(parseJson(text));
@@ -65,7 +63,7 @@ export function parseObservationData(text: string): ObservationData | null {
   for (const record of records) {
     const obs = validateObservation(record);
     if (obs) {
-      byDate.set(obs.date, { ...obs, codeString: formatCodeString(obs) });
+      byDate.set(obs.date, obs);
     } else {
       droppedCount++;
     }
