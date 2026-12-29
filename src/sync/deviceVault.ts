@@ -5,10 +5,9 @@ import { importAesKey } from '../domain/vault/aesGcm';
 import { digestOf, newId, randomBytes } from '../domain/vault/bytes';
 import { openName, sealName } from '../domain/vault/deviceName';
 import {
-  ECDH,
   earlierKeyContext,
   importEcdhPublicKey,
-  rawPublicKey,
+  newDeviceKeys,
   unwrapKey,
   unwrapWithKey,
   wrapKey,
@@ -68,15 +67,12 @@ export async function createVault(
   const vaultId = newId(16);
   const keyId = newId(8);
   const rawDataKey = randomBytes(32);
-  const device = await crypto.subtle.generateKey(ECDH, false, ['deriveBits']);
-  const publicKey = await rawPublicKey(device.publicKey);
+  const { privateKey, publicKey, token, tokenHash } = await newDeviceKeys();
   const signing = await newSigningChain();
   const signingPublicKey = signing.chain[0]?.publicKey as string;
-  const token = newId(32);
   const deviceId = newId(8);
   const recovery = await newRecoveryMember(vaultId);
   const raw = { dataKey: rawDataKey, signingKey: await pkcs8(signing.privateKey) };
-  const tokenHash = await digestOf(token);
   const text = await sealVault({
     vaultId,
     keyId,
@@ -100,13 +96,7 @@ export async function createVault(
 
   const written = await relay.putVault(vaultId, token, text, null);
   if (!written.ok) throw new VaultError('relay', written);
-  const lookup = await relay.putRecovery(
-    recovery.lookupId,
-    token,
-    vaultId,
-    recovery.lookupObject,
-    null
-  );
+  const lookup = await relay.putRecovery(recovery.lookupId, token, vaultId, recovery.lookupObject);
   if (!lookup.ok) throw new VaultError('relay', lookup);
 
   const record: DeviceRecord = {
@@ -114,7 +104,7 @@ export async function createVault(
     memberId: deviceId,
     role: 'owner',
     token,
-    privateKey: device.privateKey,
+    privateKey,
     publicKey,
     trustedSigningKey: signingPublicKey,
     last: { counter: 1, digest: await digestOf(text) },

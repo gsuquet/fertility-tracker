@@ -4,8 +4,17 @@
  */
 import { parseVaultDays, serializeVaultDays } from '../sync/vaultContent';
 import type { VaultDay } from '../sync/vaultContent';
-import { isRecord, parseJson } from '../json';
-import { digestOf, fromBase64Url, isBase64Url, randomBytes, toBase64Url, utf8 } from './bytes';
+import { isCount, isRecord, parseJson } from '../json';
+import {
+  digestOf,
+  fromBase64Url,
+  isBase64Url,
+  isText,
+  randomBytes,
+  toBase64Url,
+  utf8,
+} from './bytes';
+import { IV_BYTES, isSealed } from './aesGcm';
 import type { SealedBytes } from './aesGcm';
 import type { WrappedKey } from './keyWrap';
 import { compressAndPad, unpadAndDecompress } from './paddedGzip';
@@ -71,8 +80,6 @@ export interface OpenCheck {
   last: { counter: number; digest?: string } | null;
 }
 
-const IV_BYTES = 12;
-
 const vaultAad = (vaultId: string, keyId: string, counter: number) =>
   utf8(`fertility-tracker-vault:${VAULT_FORMAT}:${vaultId}:${keyId}:${counter}`);
 
@@ -109,10 +116,6 @@ export async function sealVault(input: SealInput): Promise<string> {
   });
 }
 
-const isText = (value: unknown): value is string =>
-  typeof value === 'string' && fromBase64Url(value) !== null && value.length > 0;
-const isSealed = (value: unknown): value is SealedBytes =>
-  isRecord(value) && isText(value.iv) && isText(value.data);
 const isWrapped = (value: unknown): value is WrappedKey =>
   isSealed(value) && isText((value as unknown as Record<string, unknown>).epk);
 const isOptional = (value: unknown, check: (value: unknown) => boolean) =>
@@ -139,9 +142,7 @@ const isHeader = (value: unknown): value is VaultHeader =>
   value.format === VAULT_FORMAT &&
   isText(value.vaultId) &&
   isText(value.keyId) &&
-  typeof value.counter === 'number' &&
-  Number.isSafeInteger(value.counter) &&
-  value.counter >= 0 &&
+  isCount(value.counter) &&
   isText(value.iv) &&
   Array.isArray(value.keyring) &&
   value.keyring.every(isMember) &&

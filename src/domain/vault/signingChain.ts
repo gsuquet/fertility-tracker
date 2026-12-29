@@ -3,6 +3,7 @@
  * before it. A member walks the chain from the newest key that it accepted to the current key.
  */
 import { fromBase64Url, toBase64Url, utf8 } from './bytes';
+import { importRawPublicKey, rawPublicKey } from './keyWrap';
 
 export interface ChainLink {
   publicKey: string;
@@ -17,20 +18,11 @@ const linkText = (vaultId: string, index: number, publicKey: string) =>
   utf8(`fertility-tracker-chain:1:${vaultId}:${index}:${publicKey}`);
 
 /** Imports a raw P-256 public key for ECDSA. Null when the bytes are not a valid point. */
-export async function importSigningPublicKey(raw: string): Promise<CryptoKey | null> {
-  const bytes = fromBase64Url(raw);
-  if (!bytes) return null;
-  try {
-    return await crypto.subtle.importKey('raw', bytes, ECDSA, true, ['verify']);
-  } catch {
-    return null;
-  }
-}
+export const importSigningPublicKey = (raw: string) => importRawPublicKey(raw, ECDSA, ['verify']);
 
 const newKeyPair = async () => {
   const pair = await crypto.subtle.generateKey(ECDSA, true, ['sign', 'verify']);
-  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
-  return { privateKey: pair.privateKey, publicKey: toBase64Url(raw) };
+  return { privateKey: pair.privateKey, publicKey: await rawPublicKey(pair.publicKey) };
 };
 
 /** A new signing key pair and a chain of one link. */

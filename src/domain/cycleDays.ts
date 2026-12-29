@@ -51,6 +51,9 @@ export interface NumberedCycle {
   unusual: ReadonlySet<string>;
 }
 
+/** What a day needs of its cycle. */
+type CycleMarks = Pick<NumberedCycle, 'peakDate' | 'peakOpen' | 'unusual'>;
+
 export interface CycleSpan {
   start: string;
   end: string;
@@ -103,39 +106,27 @@ export const peakMark = ({ phase }: Pick<Day, 'phase'>): PeakMark =>
 const stampKindOf = (obs: Observation | undefined): StampKind =>
   !obs ? 'none' : showsEmptyStamp(obs) ? 'empty' : obs.stamp;
 
-function phaseOf(
-  obs: Observation | undefined,
-  kind: StampKind,
-  peakDate: string | undefined,
-  peakOpen: boolean,
-  isUnusual: boolean
-): Phase {
+function phaseOf(obs: Observation | undefined, kind: StampKind, cycle: CycleMarks | null): Phase {
   if (!obs) return 'none';
-  if (obs.isPeakDay) return peakOpen ? 'peakOpen' : 'peak';
+  if (obs.isPeakDay) return cycle?.peakOpen ? 'peakOpen' : 'peak';
   if (kind === 'empty') return 'nocode';
-  if (kind === 'RED') return isUnusual ? 'unusual' : 'bleed';
+  if (kind === 'RED') return cycle?.unusual.has(obs.date) ? 'unusual' : 'bleed';
   if (kind === 'WHITE_BABY') return 'fertile';
   if (kind === 'YELLOW') return 'yellow';
   if (kind.startsWith('LIGHT_GREEN')) return 'count';
-  return !peakOpen && peakDate && obs.date > peakDate ? 'post' : 'dry';
+  return cycle?.peakDate && !cycle.peakOpen && obs.date > cycle.peakDate ? 'post' : 'dry';
 }
 
-export function dayOf(
-  date: string,
-  obs: Observation | undefined,
-  peakDate: string | undefined,
-  peakOpen = false,
-  unusual?: ReadonlySet<string>
-): Day {
+export function dayOf(date: string, obs: Observation | undefined, cycle: CycleMarks | null): Day {
   const kind = stampKindOf(obs);
   const count = kind.startsWith('LIGHT_GREEN') ? Number(kind.slice(-1)) : null;
   return {
     date,
     obs,
     kind,
-    phase: phaseOf(obs, kind, peakDate, peakOpen, unusual?.has(date) ?? false),
+    phase: phaseOf(obs, kind, cycle),
     count,
-    countsFrom: countedBleeding(date, count, unusual),
+    countsFrom: countedBleeding(date, count, cycle?.unusual),
   };
 }
 
@@ -202,20 +193,19 @@ export function shownSpan(numbered: NumberedCycle, today: string, reach?: string
 }
 
 /** The first `length` days of a cycle. */
-export function firstDays(cycle: Cycle, length: number, peakOpen = false): CycleDay[] {
+export function firstDays(numbered: NumberedCycle, length: number): CycleDay[] {
+  const { cycle } = numbered;
   const byDate = new Map(cycle.observations.map(o => [o.date, o]));
-  const peakDate = peakOf(cycle)?.date;
-  const unusual = unusualBleedingDates(cycle.observations);
   return Array.from({ length }, (_, index) => {
     const date = addDays(cycle.startDate, index);
-    return { ...dayOf(date, byDate.get(date), peakDate, peakOpen, unusual), cycleDay: index + 1 };
+    return { ...dayOf(date, byDate.get(date), numbered), cycleDay: index + 1 };
   });
 }
 
 /** The days of a cycle, as the chart, the ring and the insights show them. */
 export function daysOfCycle(cycle: NumberedCycle, today: string, reach?: string): CycleDays {
   const span = shownSpan(cycle, today, reach);
-  const days = firstDays(cycle.cycle, span.length, cycle.peakOpen);
+  const days = firstDays(cycle, span.length);
   return { ...span, days, peak: days.find(day => peakMark(day)) };
 }
 

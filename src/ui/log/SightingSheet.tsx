@@ -3,10 +3,11 @@ import { sightingCode } from '../../domain/sightings';
 import type { Sighting } from '../../domain/sightings';
 import { hasObservationCode, needsStretch } from '../../domain/stampCalculator';
 import { haptic } from '../../utils/haptics';
+import { MODIFIER_CODES } from '../../types/crms';
 import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { Dialog } from '../components/Dialog';
-import { ChipGroup, CodeWarning, MODIFIERS, StretchNeeded, codeWords } from './chips';
+import { ChipGroup, CodeWarning, StretchNeeded, codeWords } from './chips';
 import './logSheet.css';
 import './sightingSheet.css';
 
@@ -54,14 +55,14 @@ export function SightingSheet(props: { date: string; id: number | null }) {
   };
 
   return (
-    <Dialog labelledBy="sighting-title" onClose={() => nav.closeSighting()} class="sheet">
+    <Dialog labelledBy="sighting-title" onClose={() => nav.closeSighting()} sheet>
       <header class="log-head">
         <button type="button" class="text-button" onClick={() => nav.closeSighting()}>
           {i18n.dict().app.cancel}
         </button>
         <div class="log-title">
           <h2 id="sighting-title">{saved ? t().change : t().add}</h2>
-          <span>{i18n.date(props.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          <span>{i18n.shortDay(props.date)}</span>
         </div>
         <button type="button" class="button-primary" disabled={!ready()} onClick={save}>
           {saved ? i18n.dict().log.save : t().save}
@@ -115,7 +116,7 @@ export function SightingSheet(props: { date: string; id: number | null }) {
           isOn={code => sign().modifiers.includes(code)}
           pick={code =>
             change({
-              modifiers: MODIFIERS.filter(m => sign().modifiers.includes(m) !== (m === code)),
+              modifiers: MODIFIER_CODES.filter(m => sign().modifiers.includes(m) !== (m === code)),
             })
           }
         >

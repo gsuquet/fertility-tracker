@@ -38,7 +38,7 @@ export const withoutNotes = (cycles: NumberedCycle[]): NumberedCycle[] =>
  */
 export function printRows(numbered: NumberedCycle): CycleDay[][] {
   const count = Math.max(1, Math.ceil(printedSpan(numbered).length / PRINT_ROW_DAYS));
-  const days = firstDays(numbered.cycle, count * PRINT_ROW_DAYS);
+  const days = firstDays(numbered, count * PRINT_ROW_DAYS);
   return Array.from({ length: count }, (_, row) =>
     days.slice(row * PRINT_ROW_DAYS, (row + 1) * PRINT_ROW_DAYS)
   );

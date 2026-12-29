@@ -8,8 +8,6 @@ import { Confirm } from '../components/Dialog';
 import { Choices, Toggle, useAgo } from './rows';
 import { ScopeDialog } from './scopeDialog';
 
-const LONG_DATE = { day: 'numeric', month: 'long', year: 'numeric' } as const;
-
 function FileBackup() {
   const { i18n, data, nav } = useApp();
   const t = () => i18n.dict().settings.backup;
@@ -96,7 +94,7 @@ function AutoBackups() {
   const ago = useAgo();
   const [asking, setAsking] = createSignal<Snapshot | null>(null);
   const [shared, setShared] = createSignal(false);
-  const longDate = (snapshot: Snapshot) => i18n.date(snapshot.date, LONG_DATE);
+  const longDate = (snapshot: Snapshot) => i18n.longDate(snapshot.date);
   const restore = (snapshot: Snapshot) => {
     const undo = data.restore(backups.observationsOf(snapshot));
     setAsking(null);

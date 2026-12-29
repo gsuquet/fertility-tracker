@@ -13,6 +13,9 @@
     background: var(--primary);
     color: var(--on-primary);
   }
+  .button-primary:disabled {
+    opacity: 0.45;
+  }
   .button-secondary {
     border: 1px solid var(--line-strong);
     background: var(--surface);

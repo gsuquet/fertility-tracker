@@ -29,7 +29,6 @@ export interface ParsedCodeResult {
   intercourse: boolean;
   /** The parts of the text that are not in the result. */
   unread: string[];
-  formattedCode: string;
 }
 
 /**
@@ -49,16 +48,6 @@ export function formatCodeString(obs: ObservationInput): string {
   ]
     .filter(Boolean)
     .join(' ');
-}
-
-/**
- * Appends each symptom code that a stored code string does not show yet.
- * Code strings saved before symptoms were formatted lack them.
- */
-export function appendMissingSymptoms(codeString: string, symptoms: SymptomCode[]): string {
-  const tokens = codeString.trim().toUpperCase().split(/\s+/);
-  const missing = symptoms.filter(sym => !tokens.includes(sym));
-  return [codeString.trim(), ...missing].join(' ');
 }
 
 /**
@@ -165,15 +154,6 @@ export function parseCodeString(input: string): ParsedCodeResult {
     if (skipped) unread.push(skipped);
   }
 
-  const formattedCode = formatCodeString({
-    bleeding,
-    stretch,
-    modifiers,
-    frequency,
-    symptoms,
-    intercourse,
-  });
-
   return {
     bleeding,
     stretch,
@@ -182,6 +162,5 @@ export function parseCodeString(input: string): ParsedCodeResult {
     symptoms,
     intercourse,
     unread,
-    formattedCode,
   };
 }

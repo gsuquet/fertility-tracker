@@ -10,6 +10,8 @@ export function Dialog(props: {
   labelledBy: string;
   describedBy?: string;
   onClose: () => void;
+  /** A sheet comes from the bottom of a phone, and closes with a drag down of its header. */
+  sheet?: boolean;
   class?: string;
   role?: 'alertdialog';
   children: JSX.Element;
@@ -19,10 +21,7 @@ export function Dialog(props: {
   useLayer(() => props.onClose());
   onSettled(() => {
     dialog.showModal();
-    // A sheet on a phone closes with a drag down of its header
-    const stopDrag = props.class?.split(' ').includes('sheet')
-      ? attachSheetDrag(dialog, () => props.onClose())
-      : undefined;
+    const stopDrag = props.sheet ? attachSheetDrag(dialog, () => props.onClose()) : undefined;
     // Chrome closes the dialog at a repeated Escape, also when `onClose` kept it
     const reopen = () => dialog.showModal();
     dialog.addEventListener('close', reopen);
@@ -42,7 +41,7 @@ export function Dialog(props: {
           props.onClose();
         });
       }}
-      class={['dialog', props.class]}
+      class={['dialog', { sheet: props.sheet }, props.class]}
       role={props.role}
       aria-labelledby={props.labelledBy}
       aria-describedby={props.describedBy}

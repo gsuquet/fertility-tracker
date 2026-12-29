@@ -75,12 +75,12 @@ describe('dataValidator Domain Engine', () => {
       modifiers: ['K', 'L'],
       frequency: 'X3',
       symptoms: ['AP'],
-      codeString: '10KLX3 custom AP',
+      codeString: '10KLX3 AP',
       stamp: 'WHITE_BABY',
     });
   });
 
-  it('adds the symptoms to a stored code string that lacks them', () => {
+  it('makes the code again from the fields', () => {
     const result = validateObservation({
       date: '2026-09-05',
       stretch: '10',
@@ -116,17 +116,16 @@ describe('dataValidator Domain Engine', () => {
     expect(result?.codeString).toBe('0 AP LAP');
   });
 
-  it('makes a code string with the symptoms when it is missing', () => {
+  it('makes the code when it is missing', () => {
     const result = validateObservation({ date: '2026-09-06', stretch: '0', symptoms: ['LAP'] });
     expect(result?.codeString).toBe('0 LAP');
   });
 
-  it('replaces a blank id and a blank code string', () => {
+  it('replaces a blank id', () => {
     const result = validateObservation({
       id: '  ',
       date: '2026-09-04',
       stretch: '0',
-      codeString: ' ',
     });
     expect(result?.id).toMatch(/^obs_2026-09-04_\d+$/);
     expect(result?.codeString).toBe('0');

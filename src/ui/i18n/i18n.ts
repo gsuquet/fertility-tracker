@@ -21,6 +21,20 @@ const initialLanguage = (): Language => {
   return navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en';
 };
 
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * One formatter for each language and form: it is slow to make, and a chart writes hundreds of
+ * dates. In UTC, because the browser can change its time zone while the page is open.
+ */
+const dateFormat = (locale: string, options: Intl.DateTimeFormatOptions) => {
+  const key = `${locale} ${JSON.stringify(options)}`;
+  const format =
+    dateFormats.get(key) ?? new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
+  dateFormats.set(key, format);
+  return format;
+};
+
 export type I18n = ReturnType<typeof createI18n>;
 
 /** The language of the pages, saved with the key and the values of 1.x. */
@@ -31,8 +45,11 @@ export function createI18n() {
   createEffect(language, value => {
     document.documentElement.lang = value;
   });
-  const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString(locale(), options);
+  const day = (iso: string, options: Intl.DateTimeFormatOptions) => {
+    const noon = new Date(`${iso}T12:00:00Z`);
+    // An impossible stored date: format() throws for it
+    return Number.isNaN(noon.getTime()) ? String(noon) : dateFormat(locale(), options).format(noon);
+  };
   return {
     language,
     dict,
@@ -65,6 +82,12 @@ export function createI18n() {
     },
     /** A day and its month, for example "Sep 30". */
     short: (iso: string) => day(iso, { day: 'numeric', month: 'short' }),
+    /** For example "Wed, Sep 30". */
+    shortDay: (iso: string) => day(iso, { weekday: 'short', day: 'numeric', month: 'short' }),
+    /** For example "Wednesday, September 30". */
+    longDay: (iso: string) => day(iso, { weekday: 'long', day: 'numeric', month: 'long' }),
+    /** For example "September 30, 2026". */
+    longDate: (iso: string) => day(iso, { day: 'numeric', month: 'long', year: 'numeric' }),
     /** A date in the words of the language, from `YYYY-MM-DD`. */
     date: day,
   };

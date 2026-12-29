@@ -1,6 +1,6 @@
 /** Removal of a member, a new recovery code and a recovery with the code. */
-import { digestOf, newId } from '../domain/vault/bytes';
-import { ECDH, rawPublicKey } from '../domain/vault/keyWrap';
+import { newId } from '../domain/vault/bytes';
+import { newDeviceKeys } from '../domain/vault/keyWrap';
 import { lookupCopyOf, newRecoveryMember, readRecoveryCode } from '../domain/vault/recoveryMember';
 import { readVaultObject } from '../domain/vault/vaultObject';
 import {
@@ -15,7 +15,7 @@ import {
 import type { MemberName, OwnerKeys, RecordSaver, VaultSession } from './deviceVault';
 import type { DeviceRecord, KeyStore } from './keyStore';
 import type { RelayClient } from './relayClient';
-import { isOutOfVault } from '../utils/syncFailure';
+import { isOutOfVault } from './syncFailure';
 
 const changed = () => new VaultError('relay', { status: 412, error: 'changed' });
 
@@ -160,8 +160,7 @@ async function replaceRecovery(
     recovery.lookupId,
     record.token,
     record.vaultId,
-    recovery.lookupObject,
-    null
+    recovery.lookupObject
   );
   if (!created.ok) throw new VaultError('relay', created);
   const written = await writeRekeyed(relay, keyStore, session, keys, {
@@ -207,10 +206,8 @@ export async function recoverWithCode(
     last: { counter: opened.counter },
   });
   const keys = await ownerKeys(session);
-  const device = await crypto.subtle.generateKey(ECDH, false, ['deriveBits']);
-  const token = newId(32);
+  const { privateKey, publicKey, token, tokenHash } = await newDeviceKeys();
   const memberId = newId(8);
-  const publicKey = await rawPublicKey(device.publicKey);
   // The recovery member has no lookup copy. The device gets one, so that it can make a new code
   // later when the new code below fails.
   const member = await memberFor(
@@ -220,7 +217,7 @@ export async function recoverWithCode(
       id: memberId,
       role: 'owner',
       publicKey,
-      tokenHash: await digestOf(token),
+      tokenHash,
       name,
     }
   );
@@ -233,7 +230,7 @@ export async function recoverWithCode(
     memberId,
     role: 'owner',
     token,
-    privateKey: device.privateKey,
+    privateKey,
     publicKey,
     trustedSigningKey: written.record.trustedSigningKey,
     last: written.record.last,

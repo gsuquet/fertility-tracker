@@ -12,11 +12,14 @@ const daysJson = (days: SyncState['local']) => JSON.parse(serializeVaultDays(day
 
 /** The JSON text of a sync state. */
 export function serializeSyncState(state: SyncState): string {
+  const local = daysJson(state.local);
+  // After a sync, both are the same list
+  const base = state.base === state.local ? local : state.base && daysJson(state.base);
   return JSON.stringify({
     member: state.member,
     clock: { time: state.clock.time, counter: state.clock.counter, member: state.clock.member },
-    local: daysJson(state.local),
-    base: state.base === null ? null : daysJson(state.base),
+    local,
+    base,
     ...(state.etag === undefined ? {} : { etag: state.etag }),
   });
 }

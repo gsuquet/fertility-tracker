@@ -17,7 +17,7 @@ import {
   writeStorage,
 } from '../../utils/storage';
 import { STORAGE_LOCK_KEY } from '../../utils/storageKeys';
-import { STORAGE_BLOCKED } from '../../utils/syncFailure';
+import { STORAGE_BLOCKED } from '../../sync/syncFailure';
 import type { KeyStore } from '../../sync/keyStore';
 import type { Sync } from './sync';
 

@@ -1,19 +1,15 @@
 import { For, Show, createMemo, createSignal } from 'solid-js';
+import { cycleScoreOf } from '../../domain/mucusScore';
+import type { CycleScore } from '../../domain/mucusScore';
 import { getTodayStr } from '../../utils/dateUtils';
 import { useApp } from '../app/context';
 import { Icon } from '../components/Icon';
 import { PrevNext } from '../components/PrevNext';
 import { Stamp } from '../components/Stamp';
 import { stampLook } from '../components/stamp';
-import type { CycleScore, CycleSummary, Scope } from './insightsModel';
-import {
-  barsOf,
-  cycleScoreOf,
-  gaugesOf,
-  spansOf,
-  stampsOf,
-  summarizeCycles,
-} from './insightsModel';
+import type { CycleSummary, Scope } from './insightsModel';
+import { barsOf, gaugesOf, spansOf, stampsOf, summarizeCycles } from './insightsModel';
+import { angleOf } from '../today/ringGeometry';
 import './insights.css';
 
 const STAMP_KEYS = ['R', 'G', 'W', 'L'] as const;
@@ -23,8 +19,8 @@ const point = (radius: number, angle: number) =>
 
 /** A run of days on a small ring of `total` days. */
 function arc(from: number, to: number, total: number) {
-  const a0 = -Math.PI / 2 + (from / total) * 2 * Math.PI;
-  const a1 = -Math.PI / 2 + (to / total) * 2 * Math.PI;
+  const a0 = angleOf(from, total);
+  const a1 = angleOf(to, total);
   const large = a1 - a0 > Math.PI ? 1 : 0;
   return `M${point(45.5, a0)}A45.5 45.5 0 ${large} 1 ${point(45.5, a1)}L${point(34.5, a1)}A34.5 34.5 0 ${large} 0 ${point(34.5, a0)}Z`;
 }
@@ -75,6 +71,14 @@ function Gauge(props: {
   );
 }
 
+function useCycleTitle() {
+  const { i18n } = useApp();
+  return (cycle: CycleSummary) => {
+    const t = i18n.dict().insights;
+    return i18n.format(cycle.isLatest ? t.cycleNow : t.cycle, { n: cycle.number });
+  };
+}
+
 /** What takes the place of the score while a cycle has none, or the Peak Day of the score. */
 function useScoreText() {
   const { i18n } = useApp();
@@ -92,6 +96,7 @@ function ScoreList(props: { cycles: CycleSummary[]; onPick: (cycle: number) => v
   const { i18n } = useApp();
   const t = () => i18n.dict().insights;
   const scoreText = useScoreText();
+  const cycleTitle = useCycleTitle();
   return (
     <section class="card insights-scores">
       <div class="insights-title">
@@ -105,9 +110,7 @@ function ScoreList(props: { cycles: CycleSummary[]; onPick: (cycle: number) => v
           return (
             <button type="button" class="score-row" onClick={() => props.onPick(cycle.number)}>
               <span class="score-row-name">
-                <strong>
-                  {i18n.format(cycle.isLatest ? t().cycleNow : t().cycle, { n: cycle.number })}
-                </strong>
+                <strong>{cycleTitle(cycle)}</strong>
                 <small>{scoreText(cycle, score)}</small>
               </span>
               <b>{score.status === 'ready' ? i18n.decimal(score.value) : t().none}</b>
@@ -164,11 +167,10 @@ export function Insights() {
     const value = scope();
     return value === 'all' ? null : (cycles().find(c => c.number === value) ?? null);
   };
-  const gauges = () => gaugesOf(cycles(), chosen() ? scope() : 'all');
-  const stamps = () => stampsOf(cycles(), chosen() ? scope() : 'all');
+  const gauges = () => gaugesOf(cycles(), chosen());
+  const stamps = () => stampsOf(cycles(), chosen());
   const days = (n: number) => i18n.plural(t().days, n);
-  const cycleTitle = (c: CycleSummary) =>
-    i18n.format(c.isLatest ? t().cycleNow : t().cycle, { n: c.number });
+  const cycleTitle = useCycleTitle();
 
   const sub = (all: string, one: () => string) => (chosen() ? one() : all);
   const soFar = () => (chosen()?.isLatest ? t().soFar : '');

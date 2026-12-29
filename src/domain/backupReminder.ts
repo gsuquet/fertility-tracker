@@ -1,5 +1,5 @@
 import type { Observation } from '../types/crms';
-import { getDaysDifference } from '../utils/dateUtils';
+import { getDaysDifference, isIsoDate } from '../utils/dateUtils';
 
 /** The number of days after the last backup before the app reminds the user. */
 export const BACKUP_REMINDER_DAYS = 30;
@@ -7,7 +7,6 @@ export const BACKUP_REMINDER_DAYS = 30;
 /** The number of days that **Later** hides the reminder. */
 export const BACKUP_SNOOZE_DAYS = 7;
 
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 /** The id prefix of the demo observations. */
 export const DEMO_ID_PREFIX = 'demo_';
 
@@ -29,8 +28,7 @@ export const isUserObservation = (obs: Observation): boolean => !obs.id.startsWi
 export const hasUserObservations = (observations: Observation[]): boolean =>
   observations.some(isUserObservation);
 
-const validDate = (date: string | null): string | null =>
-  date !== null && DATE_REGEX.test(date) ? date : null;
+const validDate = (date: string | null): string | null => (isIsoDate(date) ? date : null);
 
 /**
  * True when the user has observations that are not demo data, no snooze is active, and

@@ -6,10 +6,10 @@ import { groupObservationsIntoCycles } from '../../domain/cycleBoundaryDetector'
 import { buildDemoObservations } from '../../domain/demoData';
 import { parseObservationData, serializeObservations } from '../../domain/storageFormat';
 import {
-  keepOneManualPeak,
   loadStoredState,
   reprocessObservations,
   toObservation,
+  withDay,
   writeObservations,
 } from '../../domain/storedObservations';
 import { undoChange } from '../../domain/undoChange';
@@ -67,23 +67,20 @@ export function createCycleData() {
     return known ? (chosen as string) : (cycles()[0]?.id ?? 'all');
   });
 
-  const noticeData = (list: Observation[]) => {
+  const askToPersist = (list: Observation[]) => {
     // Ask once, when there is data to keep, so that the browser does not evict it
     if (list.length > 0 && !persistRequested) {
       persistRequested = true;
       void requestPersistentStorage();
     }
-    setReminderStart(startReminder(list));
   };
-  if (current.length > 0) {
-    persistRequested = true;
-    void requestPersistentStorage();
-  }
+  askToPersist(current);
 
   const show = (list: Observation[]) => {
     current = list;
     setObservations(list);
-    noticeData(list);
+    askToPersist(list);
+    setReminderStart(startReminder(list));
   };
   const save = (list: Observation[]) => {
     setSaveFailed(!writeObservations(serializeObservations(list)));
@@ -142,15 +139,9 @@ export function createCycleData() {
     droppedCount: initial.droppedCount,
     saveFailed,
     lastBackupDate,
-    backupReminderStart: reminderStart,
-    backupSnoozedUntil: snoozedUntil,
     lastSyncDate,
 
-    saveObservation(input: ObservationInput) {
-      const day = toObservation(input);
-      const list = [...current.filter(o => o.date !== day.date), day];
-      return change(day.isManualPeak ? keepOneManualPeak(list, day.date) : list);
-    },
+    saveObservation: (input: ObservationInput) => change(withDay(current, toObservation(input))),
     /** Replaces the days with a copy of the chart. */
     restore: (list: Observation[]) => change(list),
     deleteObservation: (id: string) => change(current.filter(o => o.id !== id)),

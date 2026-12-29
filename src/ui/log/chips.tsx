@@ -1,29 +1,24 @@
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { codeConflictOf } from '../../domain/codeConflict';
-import { BLEEDING_CODES, FREQUENCY_CODES, STRETCH_CODES, SYMPTOM_CODES } from '../../types/crms';
+import {
+  BLEEDING_CODES,
+  FREQUENCY_CODES,
+  MODIFIER_CODES,
+  STRETCH_CODES,
+  SYMPTOM_CODES,
+} from '../../types/crms';
 import type { MucusModifier } from '../../types/crms';
 import { haptic } from '../../utils/haptics';
 import { useApp } from '../app/context';
 import type { Dictionary } from '../i18n/i18n';
+import type { LogForm } from './logForm';
 
-/** The appearance codes in the order of the form, which is their order in a code. */
-export const MODIFIERS = [
-  'C',
-  'K',
-  'C/K',
-  'L',
-  'G',
-  'P',
-  'Y',
-  'B',
-  'R',
-] as const satisfies readonly MucusModifier[];
-
-const CODES = {
+/** The codes of each part of a code, in the order of the form. */
+export const CODES = {
   bleeding: BLEEDING_CODES,
   stretch: STRETCH_CODES,
-  modifiers: MODIFIERS,
+  modifiers: MODIFIER_CODES,
   frequency: FREQUENCY_CODES,
   symptoms: SYMPTOM_CODES,
 } as const;
@@ -75,6 +70,26 @@ export function ChipGroup<G extends Group>(props: {
       </div>
       {props.children}
     </fieldset>
+  );
+}
+
+/** The code as text. */
+export function CodeField(props: { form: LogForm; label: string; describedBy: string }) {
+  const { i18n } = useApp();
+  return (
+    <label class="log-code-field">
+      {props.label}
+      <input
+        class="mono"
+        value={props.form.text() || undefined}
+        onInput={event => props.form.type(event.currentTarget.value)}
+        placeholder={i18n.dict().log.placeholder}
+        autocapitalize="characters"
+        autocomplete="off"
+        spellcheck={false}
+        aria-describedby={props.describedBy}
+      />
+    </label>
   );
 }
 

@@ -2,6 +2,7 @@
  * The recovery code: 128 random bits in Crockford base32 with a check character.
  * HKDF derives the lookup id, the lookup key, the wrapping key and the access token from it.
  */
+import { hkdfKey } from './aesGcm';
 import { randomBytes, sha256, toBase64Url, utf8 } from './bytes';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -58,23 +59,13 @@ export interface RecoveryValues {
 export async function deriveRecoveryValues(
   secret: Uint8Array<ArrayBuffer>
 ): Promise<RecoveryValues> {
-  const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, [
-    'deriveBits',
-    'deriveKey',
-  ]);
-  const params = (info: string) => ({
-    name: 'HKDF',
-    hash: 'SHA-256',
-    salt: utf8('fertility-tracker-recovery:1'),
-    info: utf8(info),
-  });
-  const bits = async (info: string, length: number) =>
-    new Uint8Array(await crypto.subtle.deriveBits(params(info), base, length * 8));
-  const aesKey = (info: string) =>
-    crypto.subtle.deriveKey(params(info), base, { name: 'AES-GCM', length: 256 }, false, [
-      'encrypt',
-      'decrypt',
-    ]);
+  const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']);
+  const salt = utf8('fertility-tracker-recovery:1');
+  const bits = async (info: string, length: number) => {
+    const params = { name: 'HKDF', hash: 'SHA-256', salt, info: utf8(info) };
+    return new Uint8Array(await crypto.subtle.deriveBits(params, base, length * 8));
+  };
+  const aesKey = (info: string) => hkdfKey(secret, salt, utf8(info));
   return {
     lookupId: toBase64Url(await bits('lookup-id', 16)),
     lookupKey: await aesKey('lookup-key'),

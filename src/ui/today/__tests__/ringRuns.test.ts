@@ -1,16 +1,17 @@
 import { groupObservationsIntoCycles } from '../../../domain/cycleBoundaryDetector';
-import { firstDays } from '../../../domain/cycleDays';
+import { firstDays, numberCycles } from '../../../domain/cycleDays';
 import { makeObservation } from '../../../test/factories';
-import type { Cycle } from '../../../types/crms';
+import type { NumberedCycle } from '../../../domain/cycleDays';
 import { ringRuns } from '../ringRuns';
 
-const [cycle] = groupObservationsIntoCycles([
+const cycles = groupObservationsIntoCycles([
   makeObservation({ date: '2026-10-01', bleeding: 'H' }),
   makeObservation({ date: '2026-10-04', bleeding: 'L' }),
   makeObservation({ date: '2026-10-06', stretch: '0' }),
   makeObservation({ date: '2026-10-07', stretch: '10', modifiers: ['K'] }),
   makeObservation({ date: '2026-10-08', stretch: '0' }),
-]) as [Cycle];
+]);
+const [cycle] = numberCycles(cycles) as [NumberedCycle];
 
 describe('ringRuns', () => {
   it('keeps the line of a phase over missing days, and leaves a gap between two phases', () => {
@@ -23,6 +24,8 @@ describe('ringRuns', () => {
   });
 
   it('has no runs without observations', () => {
-    expect(ringRuns(firstDays({ ...cycle, observations: [] }, 3))).toEqual([]);
+    expect(
+      ringRuns(firstDays({ ...cycle, cycle: { ...cycle.cycle, observations: [] } }, 3))
+    ).toEqual([]);
   });
 });

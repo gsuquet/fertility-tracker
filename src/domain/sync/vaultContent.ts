@@ -3,7 +3,8 @@
  * tombstone, its clock and the manual Peak Day with its own clock. The content comes from other
  * devices, so `parseVaultDays()` checks each field.
  */
-import { isRecord } from '../json';
+import { isIsoDate } from '../../utils/dateUtils';
+import { isCount, isRecord } from '../json';
 import {
   BLEEDING_CODES,
   FREQUENCY_CODES,
@@ -33,14 +34,10 @@ export interface VaultDay {
 }
 
 const MAX_MEMBER_LENGTH = 64;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-const isCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
 /** A real calendar date in the YYYY-MM-DD form. */
 const isDate = (value: unknown): value is string => {
-  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
+  if (!isIsoDate(value)) return false;
   // Each month has the days 1 to 28: only a later day needs the slower check of the calendar
   const month = Number(value.slice(5, 7));
   const day = Number(value.slice(8, 10));

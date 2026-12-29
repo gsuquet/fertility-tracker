@@ -1,5 +1,5 @@
 /** The cause of a failed sync action, as a key of the `sync` texts. */
-import type { VaultError } from '../sync/deviceVault';
+import type { VaultError } from './deviceVault';
 
 export type SyncFailure =
   'noConnection' | 'unavailable' | 'wrongHost' | 'busy' | 'badCode' | 'signIn' | 'failed';

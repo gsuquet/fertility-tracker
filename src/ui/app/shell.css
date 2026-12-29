@@ -126,6 +126,7 @@
     .shell {
       --tab-bar-bottom: max(12px, env(safe-area-inset-bottom, 0px));
       --tab-bar-room: calc(var(--tab-bar-bottom) + 64px);
+      --header-room: 60px;
     }
     .tab-bar {
       position: absolute;
@@ -142,12 +143,7 @@
       padding-bottom: var(--tab-bar-room);
       scroll-padding-bottom: calc(var(--tab-bar-room) + 8px);
     }
-  }
-  /* The header floats too, in two pills. The page starts under them and scrolls behind them. */
-  @media (width < 1024px) {
-    .shell {
-      --header-room: 60px;
-    }
+    /* The header floats too, in two pills. The page starts under them and scrolls behind them. */
     .app-header {
       position: relative;
       z-index: 1;
@@ -244,9 +240,7 @@
       min-width: 88px;
       font-size: min(0.9375rem, 8vw);
     }
-  }
-  /* On a narrow phone, rounder corners would cut the longest label. */
-  @media (max-width: 359px) {
+    /* Rounder corners would cut the longest label. */
     .tab-bar {
       border-radius: 20px;
     }

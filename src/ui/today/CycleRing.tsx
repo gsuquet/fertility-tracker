@@ -35,7 +35,7 @@ export function CycleRing(props: { cycle: NumberedCycle }) {
     const day = days()[index] as ReturnType<typeof days>[number];
     const phaseName = i18n.dict().today.phaseNames[day.phase];
     return i18n.format(t().dayText, {
-      date: i18n.date(day.date, { weekday: 'short', day: 'numeric', month: 'short' }),
+      date: i18n.shortDay(day.date),
       day: day.cycleDay,
       phase: day.count ? `${phaseName} ${day.count}` : phaseName,
     });
@@ -76,7 +76,7 @@ export function CycleRing(props: { cycle: NumberedCycle }) {
       label: distance >= 0 ? since : before,
       value: i18n.plural(t().days, Math.abs(distance)),
       line: i18n.format(open ? t().peakOpenOn : t().peakOn, {
-        date: i18n.date(peak, { day: 'numeric', month: 'short' }),
+        date: i18n.short(peak),
       }),
     };
   };

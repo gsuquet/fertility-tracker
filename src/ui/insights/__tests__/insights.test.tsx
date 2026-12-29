@@ -3,20 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { flush } from 'solid-js';
 import { parseCodeString } from '../../../domain/codeParser';
 import { groupObservationsIntoCycles } from '../../../domain/cycleBoundaryDetector';
+import { cycleScoreOf } from '../../../domain/mucusScore';
 import { reprocessObservations } from '../../../domain/storedObservations';
 import type { Observation } from '../../../types/crms';
 import { addDays, getTodayStr } from '../../../utils/dateUtils';
 import { Shell } from '../../app/Shell';
 import { storeObservations } from '../../test/data';
 import { renderWithApp } from '../../test/render';
-import {
-  barsOf,
-  cycleScoreOf,
-  gaugesOf,
-  spansOf,
-  stampsOf,
-  summarizeCycles,
-} from '../insightsModel';
+import { barsOf, gaugesOf, spansOf, stampsOf, summarizeCycles } from '../insightsModel';
 
 const today = getTodayStr();
 const at = (n: number) => addDays(today, n);
@@ -51,16 +45,16 @@ describe('insightsModel', () => {
       [2, 25, 3, 22, 1],
       [1, 30, 11, 19, 1],
     ]);
-    expect(gaugesOf(cycles, 'all')).toEqual({
+    expect(gaugesOf(cycles, null)).toEqual({
       length: 27.5,
       afterPeak: 20.5,
       peakDay: 7,
       intercourse: 1,
       completed: 2,
     });
-    expect(gaugesOf(cycles, 3)).toMatchObject({ length: 6, peakDay: null });
-    expect(stampsOf(cycles, 2).totals).toEqual({ R: 1, G: 1, W: 2, L: 1 });
-    expect(stampsOf([], 'all')).toEqual({
+    expect(gaugesOf(cycles, cycles[0]!)).toMatchObject({ length: 6, peakDay: null });
+    expect(stampsOf(cycles, cycles[1]!).totals).toEqual({ R: 1, G: 1, W: 2, L: 1 });
+    expect(stampsOf([], null)).toEqual({
       totals: { R: 0, G: 0, W: 0, L: 0 },
       total: 0,
     });
@@ -86,9 +80,9 @@ describe('insightsModel', () => {
 
   it('has nothing to average without completed cycles', () => {
     const one = summarizeCycles(toCycles().slice(0, 1), today);
-    expect(gaugesOf(one, 'all')).toMatchObject({ length: null, afterPeak: null, peakDay: null });
+    expect(gaugesOf(one, null)).toMatchObject({ length: null, afterPeak: null, peakDay: null });
     const noPeak = { ...(one[0] as (typeof one)[number]), isLatest: false };
-    expect(gaugesOf([...one, noPeak], 'all')).toMatchObject({ length: 6, afterPeak: null });
+    expect(gaugesOf([...one, noPeak], null)).toMatchObject({ length: 6, afterPeak: null });
   });
 });
 

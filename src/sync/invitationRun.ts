@@ -1,7 +1,7 @@
 /** An invitation that runs on one device: it checks the relay, tries again, cleans up and tells its step. */
 import type { ActivityEntry } from '../domain/sync/activity';
-import { failureOf } from '../utils/syncFailure';
-import type { SyncFailure } from '../utils/syncFailure';
+import { failureOf } from './syncFailure';
+import type { SyncFailure } from './syncFailure';
 import type { VaultError } from './deviceVault';
 import type { DeviceRecord, KeyStore } from './keyStore';
 import type { RelayClient } from './relayClient';

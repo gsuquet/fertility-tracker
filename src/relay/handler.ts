@@ -148,14 +148,14 @@ const postStep =
 
 const ROUTES: Record<string, Record<string, Route>> = {
   vaults: {
-    GET: (bucket, id, request) => getVault(bucket, id, request),
+    GET: getVault,
     PUT: putVault,
-    DELETE: (bucket, id, request) => deleteVault(bucket, id, request),
+    DELETE: deleteVault,
   },
   recovery: {
-    GET: (bucket, id) => getRecovery(bucket, id),
-    PUT: (bucket, id, request) => putRecovery(bucket, id, request),
-    DELETE: (bucket, id, request) => deleteRecovery(bucket, id, request),
+    GET: getRecovery,
+    PUT: putRecovery,
+    DELETE: deleteRecovery,
   },
   invites: { GET: getInvite, PUT: putInvite, DELETE: deleteInvite },
   ...Object.fromEntries(INVITE_STEPS.map(step => [`invites/${step}`, { POST: postStep(step) }])),

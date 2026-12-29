@@ -1,4 +1,5 @@
-import { parseJson } from './json';
+import { isRecord, parseJson } from './json';
+import { isIsoDate } from '../utils/dateUtils';
 import { BLEEDING_CODES, MODIFIER_CODES, STRETCH_CODES, isCodeIn } from '../types/crms';
 import type { BleedingCode, FrequencyCode, MucusModifier, MucusStretch } from '../types/crms';
 import { formatCodeString } from './codeParser';
@@ -116,11 +117,9 @@ export function suggestCode(
 export const inOrder = (sightings: readonly Sighting[]): Sighting[] =>
   [...sightings].sort((a, b) => a.time.localeCompare(b.time) || a.id - b.id);
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const objectOf = (value: unknown): Record<string, unknown> =>
-  value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+const objectOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
 const readSighting = (value: unknown, index: number): Sighting | null => {
   const { time, bleeding, stretch, modifiers } = objectOf(value);
@@ -139,7 +138,7 @@ export function parseSightings(text: string | null): SightingsByDate {
   const days: SightingsByDate = {};
   for (const [date, value] of Object.entries(objectOf(parseJson(text)))) {
     const { seen, kept } = objectOf(value);
-    if (!DATE.test(date) || !Array.isArray(seen)) continue;
+    if (!isIsoDate(date) || !Array.isArray(seen)) continue;
     const list = seen.map(readSighting).filter(s => s !== null);
     if (list.length === 0) continue;
     days[date] = { seen: list, kept: typeof kept === 'string' ? kept : undefined };
@@ -150,5 +149,5 @@ export function parseSightings(text: string | null): SightingsByDate {
 /** Reads the stored dates that the person left empty. */
 export function parseDates(text: string | null): string[] {
   const value = parseJson(text);
-  return Array.isArray(value) ? value.filter(d => typeof d === 'string' && DATE.test(d)) : [];
+  return Array.isArray(value) ? value.filter(isIsoDate) : [];
 }

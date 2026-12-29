@@ -13,6 +13,10 @@ export const getTodayStr = (): string => {
   return `${year}-${month}-${day}`;
 };
 
+/** True for a text in the YYYY-MM-DD form. It does not check that the day exists. */
+export const isIsoDate = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
 /**
  * Splits a YYYY-MM-DD string into numeric parts. Returns null when a part is missing or not a number.
  */

@@ -1,5 +1,5 @@
 /** The answers, the ids, the tokens and the owner check that the routes of the relay share. */
-import { digestOf, fromBase64Url, toBase64Url, utf8 } from '../domain/vault/bytes';
+import { digestOf, hasBytes, utf8 } from '../domain/vault/bytes';
 import { readVaultHeader } from '../domain/vault/vaultObject';
 import type { Member } from '../domain/vault/vaultObject';
 import type { RelayBucket } from './bucket';
@@ -35,12 +35,6 @@ export const noContent = () => {
   const headers = baseHeaders();
   headers.delete('Content-Type');
   return new Response(null, { status: 204, headers });
-};
-
-/** True for the base64url text of exactly this number of bytes, without extra bits. */
-export const hasBytes = (value: unknown, length: number): value is string => {
-  const bytes = fromBase64Url(value);
-  return bytes?.length === length && toBase64Url(bytes) === value;
 };
 
 export const isId = (value: string | null | undefined): value is string =>

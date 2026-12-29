@@ -12,7 +12,7 @@ import { Toggle } from '../settings/rows';
 import { keepLogDraft } from '../state/logDraft';
 import { BleedingQuestion } from './BleedingQuestion';
 import { MucusReminder } from './MucusReminder';
-import { ChipGroup, CodeWarning, StretchNeeded } from './chips';
+import { ChipGroup, CodeField, CodeWarning, StretchNeeded } from './chips';
 import { createLogForm } from './logForm';
 import './logSheet.css';
 
@@ -20,10 +20,10 @@ import './logSheet.css';
 export function LogSheet(props: { date: string }) {
   const { i18n, data, nav, lock, sightings } = useApp();
   const t = () => i18n.dict().log;
-  const form = createLogForm(() => props.date, data);
+  const form = createLogForm(() => props.date, data, sightings);
   const [asking, setAsking] = createSignal<'delete' | 'discard' | null>(null);
   const [startError, setStartError] = createSignal(false);
-  const long = () => i18n.date(props.date, { weekday: 'short', day: 'numeric', month: 'short' });
+  const long = () => i18n.shortDay(props.date);
   const preview = () => form.preview();
   const previewKind = () => (form.missingStretch() ? 'empty' : preview().kind);
 
@@ -38,15 +38,11 @@ export function LogSheet(props: { date: string }) {
       document.getElementById('cycle-start')?.focus();
       return;
     }
-    const unsave = form.save();
-    const unsettle = sightings.settle(props.date);
+    const undo = form.save();
     haptic('success');
     nav.closeLog();
     nav.select(props.date);
-    nav.showToast(i18n.format(t().saved, { date: i18n.short(props.date) }), () => {
-      unsave();
-      unsettle();
-    });
+    nav.showToast(i18n.format(t().saved, { date: i18n.short(props.date) }), undo);
   };
   const remove = () => {
     const undo = data.deleteObservation((form.saved() as Observation).id);
@@ -89,7 +85,7 @@ export function LogSheet(props: { date: string }) {
 
   return (
     <>
-      <Dialog labelledBy="log-title" onClose={close} class="sheet">
+      <Dialog labelledBy="log-title" onClose={close} sheet>
         <header class="log-head">
           <button type="button" class="text-button" onClick={close}>
             {i18n.dict().app.cancel}
@@ -166,19 +162,7 @@ export function LogSheet(props: { date: string }) {
                 </For>
               </ul>
             </Show>
-            <label class="log-code-field">
-              {t().typeCode}
-              <input
-                class="mono"
-                value={form.text() || undefined}
-                onInput={event => form.type(event.currentTarget.value)}
-                placeholder={t().placeholder}
-                autocapitalize="characters"
-                autocomplete="off"
-                spellcheck={false}
-                aria-describedby="log-code-help"
-              />
-            </label>
+            <CodeField form={form} label={t().typeCode} describedBy="log-code-help" />
             <p id="log-code-help" class="log-help" aria-live="polite">
               <Show when={form.readAs() !== null}>
                 <span>

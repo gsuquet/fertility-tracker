@@ -20,7 +20,7 @@ describe('relay client', () => {
     expect(await relay.getInvite(newId(), 't')).toMatchObject({ status: 404 });
     expect(await relay.postInvite(newId(), 'request', {})).toMatchObject({ status: 404 });
     expect(await relay.deleteInvite(newId(), 't')).toMatchObject({ status: 404 });
-    expect(await relay.putRecovery(newId(), 't', newId(), '{}', null)).toMatchObject({
+    expect(await relay.putRecovery(newId(), 't', newId(), '{}')).toMatchObject({
       status: 401,
     });
     expect(await relay.putVault(newId(), 't', 'x', null)).toMatchObject({ status: 400 });
@@ -38,7 +38,7 @@ describe('relay client', () => {
       text: '{"a":1}',
       etag: 'abc',
     });
-    await client.putRecovery('l', 'tok', 'v', 'text', null);
+    await client.putRecovery('l', 'tok', 'v', 'text');
     await client.postInvite('i', 'reveal', { nonce: 'n' }, 'tok');
     await client.postInvite('i', 'request', { tokenHash: 'h' });
     const [vault, recovery, reveal, request] = requests as [Request, Request, Request, Request];

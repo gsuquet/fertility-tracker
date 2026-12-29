@@ -3,6 +3,8 @@
  * only a range, not the exact number of days.
  */
 
+import { utf8 } from './bytes';
+
 const LENGTH_BYTES = 4;
 const PADDING_STEP = 16384;
 
@@ -14,7 +16,7 @@ const transform = async (bytes: Uint8Array<ArrayBuffer>, stream: TransformStream
 
 /** The length in 4 bytes, the gzip data of the text, then zero bytes to the next 16 KB. */
 export async function compressAndPad(text: string): Promise<Uint8Array<ArrayBuffer>> {
-  const compressed = await transform(new TextEncoder().encode(text), new CompressionStream('gzip'));
+  const compressed = await transform(utf8(text), new CompressionStream('gzip'));
   const used = LENGTH_BYTES + compressed.length;
   const padded = new Uint8Array(Math.ceil(used / PADDING_STEP) * PADDING_STEP);
   new DataView(padded.buffer).setUint32(0, compressed.length);

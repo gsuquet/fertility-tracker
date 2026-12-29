@@ -15,7 +15,7 @@ import {
   STORAGE_SYNC_ACTIVITY_KEY,
   STORAGE_SYNC_CONFLICTS_KEY,
 } from '../../../utils/storageKeys';
-import { STORAGE_BLOCKED } from '../../../utils/syncFailure';
+import { STORAGE_BLOCKED } from '../../../sync/syncFailure';
 import { Shell } from '../../app/Shell';
 import type { SettingsPage } from '../../state/nav';
 import { renderWithApp } from '../../test/render';

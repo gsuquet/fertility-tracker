@@ -8,11 +8,9 @@ import { DayCard } from './DayCard';
 export function DaySheet(props: { onClose: () => void }) {
   const { i18n, data, nav } = useApp();
   return (
-    <Dialog labelledBy="day-sheet-title" onClose={() => props.onClose()} class="sheet day-sheet">
+    <Dialog labelledBy="day-sheet-title" onClose={() => props.onClose()} sheet class="day-sheet">
       <header class="sheet-head">
-        <h2 id="day-sheet-title">
-          {i18n.date(nav.selected(), { weekday: 'long', day: 'numeric', month: 'long' })}
-        </h2>
+        <h2 id="day-sheet-title">{i18n.longDay(nav.selected())}</h2>
         <button
           type="button"
           class="icon-button"

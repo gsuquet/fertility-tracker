@@ -1,10 +1,26 @@
 import { createSignal, onSettled } from 'solid-js';
 import { inOrder, parseDates, parseSightings, suggestCode } from '../../domain/sightings';
 import type { DaySightings, Sighting, SightingsByDate } from '../../domain/sightings';
+import type { ObservationInput } from '../../types/crms';
 import { readStorage, writeStorage } from '../../utils/storage';
 import { STORAGE_LEFT_EMPTY_KEY, STORAGE_SIGHTINGS_KEY } from '../../utils/storageKeys';
+import type { CycleData } from './cycleData';
 
 export type Sightings = ReturnType<typeof createSightings>;
+
+/** Saves the code of a day, which settles its sightings. Returns the undo of both. */
+export function saveSettled(
+  data: CycleData,
+  sightings: Sightings,
+  input: ObservationInput & { date: string }
+) {
+  const unsave = data.saveObservation(input);
+  const unsettle = sightings.settle(input.date);
+  return () => {
+    unsave();
+    unsettle();
+  };
+}
 
 /** What was seen in the day, and the days left empty. Both stay on this device: no sync, no backup. */
 export function createSightings() {

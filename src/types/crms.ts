@@ -31,7 +31,8 @@ export const FERTILE_STRETCH_CODES = [
   ...PEAK_TYPE_STRETCH_CODES,
 ] as const satisfies readonly MucusStretch[];
 
-export const MODIFIER_CODES = ['B', 'C', 'C/K', 'G', 'K', 'L', 'P', 'R', 'Y'] as const;
+/** The appearance codes in the order of the form, which is their order in a code. */
+export const MODIFIER_CODES = ['C', 'K', 'C/K', 'L', 'G', 'P', 'Y', 'B', 'R'] as const;
 export type MucusModifier = (typeof MODIFIER_CODES)[number];
 
 /** Appearance codes that show blood in the mucus: brown and red. */

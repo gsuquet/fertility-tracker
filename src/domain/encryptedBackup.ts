@@ -6,6 +6,8 @@
  */
 
 import { isRecord, parseJson } from './json';
+import { IV_BYTES } from './vault/aesGcm';
+import { fromBase64, randomBytes, toBase64, utf8 } from './vault/bytes';
 import { compressAndPad, unpadAndDecompress } from './vault/paddedGzip';
 
 /** The shortest password that **Back up with a password** accepts. */
@@ -19,7 +21,6 @@ const MAX_ITERATIONS = 10000000;
 
 const FORMAT_VERSION = 1;
 const SALT_BYTES = 16;
-const IV_BYTES = 12;
 
 /** The fields of an encrypted backup file that the decryption needs. */
 export interface EncryptedBackup {
@@ -30,17 +31,11 @@ export interface EncryptedBackup {
   data: Uint8Array<ArrayBuffer>;
 }
 
-const toBase64 = (bytes: Uint8Array): string => {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-};
-
 /** The bytes of a base64 text, or null when the text is not base64. */
-const fromBase64 = (value: unknown): Uint8Array<ArrayBuffer> | null => {
+const bytesOf = (value: unknown): Uint8Array<ArrayBuffer> | null => {
   if (typeof value !== 'string') return null;
   try {
-    return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+    return fromBase64(value);
   } catch {
     return null;
   }
@@ -48,9 +43,7 @@ const fromBase64 = (value: unknown): Uint8Array<ArrayBuffer> | null => {
 
 /** Binds the salt and the iterations to the ciphertext: a change of either makes the decryption fail. */
 const additionalData = (iterations: number, saltText: string) =>
-  new TextEncoder().encode(
-    `fertility-tracker-encrypted-backup:${FORMAT_VERSION}:${iterations}:${saltText}`
-  );
+  utf8(`fertility-tracker-encrypted-backup:${FORMAT_VERSION}:${iterations}:${saltText}`);
 
 /** The AES-256-GCM key of a password, with PBKDF2-SHA256. The app lock uses it too. */
 export const derivePasswordKey = async (
@@ -58,13 +51,7 @@ export const derivePasswordKey = async (
   salt: Uint8Array<ArrayBuffer>,
   iterations: number
 ) => {
-  const base = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveKey']
-  );
+  const base = await crypto.subtle.importKey('raw', utf8(password), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
     base,
@@ -76,8 +63,8 @@ export const derivePasswordKey = async (
 
 /** Encrypts the JSON text of a backup with the password. Gives the JSON text of the file. */
 export async function encryptBackup(text: string, password: string): Promise<string> {
-  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
-  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const salt = randomBytes(SALT_BYTES);
+  const iv = randomBytes(IV_BYTES);
   const saltText = toBase64(salt);
   const key = await derivePasswordKey(password, salt, PBKDF2_ITERATIONS);
   const ciphertext = await crypto.subtle.encrypt(
@@ -109,9 +96,9 @@ export function parseEncryptedBackup(text: string): EncryptedBackup | null {
   ) {
     return null;
   }
-  const salt = fromBase64(kdf.salt);
-  const iv = fromBase64(cipher.iv);
-  const data = fromBase64(file.data);
+  const salt = bytesOf(kdf.salt);
+  const iv = bytesOf(cipher.iv);
+  const data = bytesOf(file.data);
   if (salt?.length !== SALT_BYTES || iv?.length !== IV_BYTES || !data?.length) return null;
   return { iterations, salt, saltText: kdf.salt as string, iv, data };
 }

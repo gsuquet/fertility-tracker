@@ -6,8 +6,6 @@ import { getTodayStr } from '../../utils/dateUtils';
 import { selectPrintCycles, withoutNotes } from '../../utils/printCycles';
 import { useApp } from '../app/context';
 
-const SHORT_DATE = { day: 'numeric', month: 'short' } as const;
-
 /** The chart of the chosen cycles as a PDF file or on paper, as the practitioner reads it. */
 export function ExportPage() {
   const { i18n, data, nav } = useApp();
@@ -73,7 +71,7 @@ export function ExportPage() {
                     {isLatest ? <span class="settings-tag">{t().current}</span> : null}
                   </span>
                   <small>
-                    {i18n.date(cycle.startDate, SHORT_DATE)} – {i18n.date(span.end, SHORT_DATE)} ·{' '}
+                    {i18n.short(cycle.startDate)} – {i18n.short(span.end)} ·{' '}
                     {i18n.plural(t().days, span.length)}
                   </small>
                 </span>

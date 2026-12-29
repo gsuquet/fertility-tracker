@@ -5,8 +5,8 @@ import type { DeviceEntry } from '../../sync/membership';
 import { readStorage } from '../../utils/storage';
 import { STORAGE_SHARED_READ_KEY } from '../../utils/storageKeys';
 import { signInAgain } from '../../utils/signIn';
-import { failureCodeOf, failureOf, isStale, isStorageBlocked } from '../../utils/syncFailure';
-import type { SyncFailure } from '../../utils/syncFailure';
+import { failureCodeOf, failureOf, isStale, isStorageBlocked } from '../../sync/syncFailure';
+import type { SyncFailure } from '../../sync/syncFailure';
 import { useApp } from '../app/context';
 import { Confirm } from '../components/Dialog';
 import { Group, Row } from '../settings/rows';
@@ -115,13 +115,13 @@ function useSyncPanel() {
     setBusy(false);
   };
 
+  const loadPanel = async () => {
+    const found = await reload();
+    if (found?.role === 'owner') void loadMembers();
+  };
+
   onSettled(() => {
-    reload().then(
-      found => {
-        if (found?.role === 'owner') void loadMembers();
-      },
-      error => (isStorageBlocked(error) ? setBlocked(true) : failWith(error))
-    );
+    loadPanel().catch(error => (isStorageBlocked(error) ? setBlocked(true) : failWith(error)));
   });
 
   return {
@@ -160,9 +160,7 @@ function useSyncPanel() {
       }),
     joined: () => {
       setDialog(null);
-      void reload().then(found => {
-        if (found?.role === 'owner') void loadMembers();
-      });
+      void loadPanel();
     },
     loadMembers,
     syncNow: async () => {
@@ -272,7 +270,7 @@ function Dialogs(props: { panel: Panel }) {
   const of = <K extends string>(key: K) => {
     const open = p.dialog();
     return typeof open === 'object' && open !== null && key in open
-      ? (open as Record<K, unknown>)
+      ? (open as Extract<Dialog, Record<K, unknown>>)
       : null;
   };
   const close = () => p.setDialog(null);
@@ -341,7 +339,7 @@ function Dialogs(props: { panel: Panel }) {
           onCancel={close}
         />
       </Match>
-      <Match when={of('invite') as { invite: DeviceRecord['role'] } | null}>
+      <Match when={of('invite')}>
         {open => (
           <InviteDialog
             invited={open().invite}
@@ -352,10 +350,10 @@ function Dialogs(props: { panel: Panel }) {
           />
         )}
       </Match>
-      <Match when={of('join') as { join: string } | null}>
+      <Match when={of('join')}>
         {open => <JoinDialog fragment={open().join} onClose={p.joined} />}
       </Match>
-      <Match when={of('remove') as { remove: DeviceEntry } | null}>
+      <Match when={of('remove')}>
         {open => (
           <Confirm
             title={i18n.format(s().removeTitle, { name: nameOf(s(), open().remove) })}
@@ -370,7 +368,7 @@ function Dialogs(props: { panel: Panel }) {
           />
         )}
       </Match>
-      <Match when={of('code') as { code: string } | null}>
+      <Match when={of('code')}>
         {open => <RecoveryCodeDialog code={open().code} onDone={close} />}
       </Match>
     </Switch>

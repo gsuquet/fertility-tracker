@@ -9,6 +9,7 @@ import { digestOf, fromBase64Url, newId, toBase64Url, utf8 } from './bytes';
 import {
   ECDH,
   lookupObjectContext,
+  rawPublicKey,
   recoveryBlobContext,
   unwrapWithKey,
   wrapWithKey,
@@ -56,9 +57,8 @@ export async function newRecoveryMember(vaultId: string): Promise<NewRecoveryMem
   const secret = newRecoverySecret();
   const { lookupId, lookupKey, wrappingKey, accessToken } = await deriveRecoveryValues(secret);
   const pair = await crypto.subtle.generateKey(ECDH, true, ['deriveBits']);
-  const exported = async (format: 'raw' | 'pkcs8', key: CryptoKey) =>
-    toBase64Url(new Uint8Array(await crypto.subtle.exportKey(format, key)));
-  const privateKey = await exported('pkcs8', pair.privateKey);
+  const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
+  const privateKey = toBase64Url(new Uint8Array(pkcs8));
   const id = newId(8);
   const lookupObject = JSON.stringify(
     await wrapWithKey(utf8(vaultId), lookupKey, lookupObjectContext(lookupId))
@@ -68,7 +68,7 @@ export async function newRecoveryMember(vaultId: string): Promise<NewRecoveryMem
     member: {
       id,
       role: 'owner',
-      publicKey: await exported('raw', pair.publicKey),
+      publicKey: await rawPublicKey(pair.publicKey),
       tokenHash: await digestOf(accessToken),
     },
     lookupId,

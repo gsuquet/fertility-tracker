@@ -1,6 +1,7 @@
 import { createMemo, createSignal } from 'solid-js';
 import type { NumberedCycle } from '../../domain/cycleDays';
 import { formatCodeString, parseCodeString } from '../../domain/codeParser';
+import type { PickedFields } from '../../domain/missedDays';
 import type { CodeFields, ObservationFields } from '../../domain/observationForm';
 import {
   bleedingQuestion,
@@ -23,9 +24,14 @@ import type {
 import { addDays } from '../../utils/dateUtils';
 import { chartWith } from '../model/day';
 import type { CycleData } from '../state/cycleData';
+import { saveSettled } from '../state/sightings';
+import type { Sightings } from '../state/sightings';
 
 const toggle = <T>(items: T[], item: T) =>
   items.includes(item) ? items.filter(i => i !== item) : [...items, item];
+
+const sameValues = <T extends object>(a: T, b: T) =>
+  (Object.keys({ ...a, ...b }) as (keyof T)[]).every(key => a[key] === b[key]);
 
 const squash = (code: string) => code.toUpperCase().replace(/\s+/g, '');
 
@@ -42,7 +48,7 @@ export type LogForm = ReturnType<typeof createLogForm>;
  * The form of one day. The typed code and the chips write the same fields. The preview shows the
  * day as it will be saved, with the other days of the cycle.
  */
-export function createLogForm(date: () => string, data: CycleData) {
+export function createLogForm(date: () => string, data: CycleData, sightings: Sightings) {
   // A sync makes new objects for the same days: only another content starts the form again
   const saved = createMemo(() => data.observations().find(o => o.date === date()), {
     equals: (a, b) => a?.id === b?.id && !hasFieldChanges(fieldsFromObservation(a), b),
@@ -60,8 +66,22 @@ export function createLogForm(date: () => string, data: CycleData) {
 
   const input = () => ({ ...fields(), id: saved()?.id, date: date(), codeString: code() });
 
-  const shown = createMemo(() => chartWith(data.observations(), input()));
+  // The chart is slow to make: a new note, or another code for a tile, does not make it again
+  const charted = createMemo(() => ({ ...input(), notes: '' }), { equals: sameValues });
+  const shown = createMemo(() => chartWith(data.observations(), charted()));
   const preview = createMemo(() => shown()(date()));
+
+  const marks = createMemo(
+    () => {
+      const { isManualPeak, isCycleStart } = fields();
+      return { isManualPeak, isCycleStart, id: saved()?.id, date: date() };
+    },
+    { equals: sameValues }
+  );
+  const bleeding = createMemo(() => fields().bleeding);
+  const question = createMemo(() =>
+    bleedingQuestion({ date: date(), bleeding: bleeding() }, data.observations())
+  );
 
   const picks = createMemo(() => {
     const out: QuickPick[] = [];
@@ -95,8 +115,8 @@ export function createLogForm(date: () => string, data: CycleData) {
     /** Another day of the chart, with the day of the form in it. */
     dayOn: (other: string) => shown()(other),
     /** The stamp of the day with another code. */
-    kindWith: (pick: Partial<CodeFields>) =>
-      chartWith(data.observations(), { ...input(), ...pick, codeString: undefined })(date()).kind,
+    kindWith: (pick: PickedFields) =>
+      chartWith(data.observations(), { ...marks(), ...pick })(date()).kind,
     picks,
     stampOf: (pick: CodeFields) => calculateStamp(pick.bleeding, pick.stretch, pick.modifiers),
     dirty: () => hasFieldChanges(fields(), saved()),
@@ -104,8 +124,7 @@ export function createLogForm(date: () => string, data: CycleData) {
     readAs: () => (text().trim() && squash(text()) !== squash(code()) ? code() : null),
     /** The typed parts that the form cannot read. */
     unread: () => parseCodeString(text()).unread,
-    bleedingQuestion: () =>
-      bleedingQuestion({ date: date(), bleeding: fields().bleeding }, data.observations()),
+    bleedingQuestion: question,
     /** The day shows as bleeding that is not the period. */
     isUnusual: () => (preview().cycle as NumberedCycle).unusual.has(date()),
     /** The day and the three days after it. A day without a code shows as a dry day. */
@@ -121,7 +140,7 @@ export function createLogForm(date: () => string, data: CycleData) {
     /** The appearance is there, but not the stretch or the feel. */
     missingStretch: () => needsStretch(fields()),
     type(value: string) {
-      const { formattedCode: _, unread: __, ...parsed } = parseCodeString(value);
+      const { unread: _, ...parsed } = parseCodeString(value);
       setText(value);
       setFields(prev => ({ ...prev, ...parsed }));
     },
@@ -139,7 +158,8 @@ export function createLogForm(date: () => string, data: CycleData) {
     peak: () => update({ isManualPeak: !fields().isManualPeak }),
     cycleStart: (isCycleStart: boolean | undefined) => update({ isCycleStart }),
     notes: (notes: string) => update({ notes }),
-    save: () => data.saveObservation(input()),
+    /** Saves the day and returns its undo. */
+    save: () => saveSettled(data, sightings, input()),
     /** The day of the form, not saved. */
     draft: () => toObservation(input()),
     /** Puts a day in the form without saving it. */

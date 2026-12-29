@@ -2,6 +2,7 @@ import { formatMessage } from '../i18n/format';
 import type { StampType } from '../types/crms';
 import type { NumberedCycle } from '../domain/cycleDays';
 import { peakOf, printedSpan } from '../domain/cycleDays';
+import { fromBase64 } from '../domain/vault/bytes';
 import type { SaveResult } from './exportUtils';
 import { getExportFilename, saveFile } from './exportUtils';
 import { makeImagePdf } from './pdfFile';
@@ -341,8 +342,8 @@ export function layoutChartImage(
       label: t.labels.intercourse,
       draw: x => mark(x + SAMPLE / 2, y + SAMPLE / 2, 8, IMAGE_COLORS.ink, 'I'),
     },
+    { label: t.chartStrip.legendPain, draw: () => [] },
   ];
-  legend.push({ label: t.chartStrip.legendPain, draw: () => [] });
   let x = PAD;
   for (const item of legend) {
     const width = SAMPLE + 6 + measure(item.label, font(12));
@@ -444,20 +445,7 @@ export const imageScale = (layout: ChartImageLayout) =>
 /** The JPEG quality of the image in the PDF file: the text stays sharp */
 export const PDF_JPEG_QUALITY = 0.92;
 
-/** What became of the chart file. It is `failed` also when the browser cannot make the image. */
-export type ChartFileResult = SaveResult;
-
-/** The bytes of a `data:` address in base64 */
-function dataUrlBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
-  // A loop is much faster than Uint8Array.from with a function, for an image of some megabytes
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  return bytes;
-}
-
 interface DrawnChart {
-  bytes: Uint8Array<ArrayBuffer>;
   dataUrl: string;
   width: number;
   height: number;
@@ -483,7 +471,6 @@ function drawChart(cycles: NumberedCycle[], t: ChartImageText, type: string): Dr
   // A browser that cannot encode the canvas gives an empty address
   if (!dataUrl.startsWith(`data:${type};base64,`)) return null;
   return {
-    bytes: dataUrlBytes(dataUrl),
     dataUrl,
     width: canvas.width,
     height: canvas.height,
@@ -505,10 +492,11 @@ export async function saveChartFile(
   cycles: NumberedCycle[],
   t: ChartImageText,
   fileDetail: string
-): Promise<ChartFileResult> {
+): Promise<SaveResult> {
   const chart = drawChart(cycles, t, 'image/jpeg');
   if (!chart) return 'failed';
-  const pdf = makeImagePdf(chart.bytes, chart.width, chart.height, chart.pageBreaks);
+  const jpeg = fromBase64(chart.dataUrl.slice(chart.dataUrl.indexOf(',') + 1));
+  const pdf = makeImagePdf(jpeg, chart.width, chart.height, chart.pageBreaks);
   return saveFile(
     new Blob([pdf], { type: 'application/pdf' }),
     getExportFilename('pdf', fileDetail)

@@ -1,4 +1,4 @@
-import { For, Show, createSignal } from 'solid-js';
+import { For, Show, createMemo, createSignal } from 'solid-js';
 import { peakMark } from '../../domain/cycleDays';
 import { fieldsFromObservation, needsCycleStartChoice } from '../../domain/observationForm';
 import { sightingCode, suggestCode } from '../../domain/sightings';
@@ -12,6 +12,7 @@ import { Stamp } from '../components/Stamp';
 import { codeWords, pressed } from '../log/chips';
 import { chartWith } from '../model/day';
 import type { DayView } from '../model/day';
+import { saveSettled } from '../state/sightings';
 import './daySightings.css';
 
 /** The day with a suggested code. Its marks, pain and notes stay. */
@@ -34,14 +35,10 @@ function useSuggestion() {
       nav.openLog(day.date, toObservation(next));
       return;
     }
-    const unsave = data.saveObservation(next);
-    const unsettle = sightings.settle(day.date);
+    const undo = saveSettled(data, sightings, next);
     haptic('success');
-    const date = i18n.date(day.date, { day: 'numeric', month: 'short' });
-    nav.showToast(i18n.format(message, { date, code: code.code }), () => {
-      unsave();
-      unsettle();
-    });
+    const date = i18n.short(day.date);
+    nav.showToast(i18n.format(message, { date, code: code.code }), undo);
   };
 }
 
@@ -103,7 +100,9 @@ export function SoFar(props: { day: DayView }) {
   const saveCode = useSuggestion();
   const [often, setOften] = createSignal<OftenChoice | null>(null);
   const code = () => suggestCode(sightings.on(props.day.date), often()) as Suggestion;
-  const shown = () => chartWith(data.observations(), dayWith(props.day, code()))(props.day.date);
+  const shown = createMemo(() =>
+    chartWith(data.observations(), dayWith(props.day, code()))(props.day.date)
+  );
   const isToday = () => props.day.date === getTodayStr();
   const choice = (value: OftenChoice) => (
     <button
@@ -150,7 +149,7 @@ export function SoFar(props: { day: DayView }) {
         >
           {i18n.format(isToday() ? t().saveToday : t().saveDay, {
             code: code().code,
-            date: i18n.date(props.day.date, { day: 'numeric', month: 'short' }),
+            date: i18n.short(props.day.date),
           })}
         </button>
         <p class="sightings-hint">{t().hint}</p>
